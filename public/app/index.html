@@ -278,6 +278,22 @@
     #txForm > .field.tx-actions .btn { align-self: stretch; min-width: 0; }
   }
 
+  /* Onglet Paramètres (maj39) : une ligne = un réglage, son explication, et
+     ses actions à droite. Passe en colonne sous 560px pour que les boutons
+     gardent une cible confortable au doigt. */
+  .set-row {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .set-row:last-child { border-bottom: 0; }
+  .set-row > div:first-child { min-width: 0; flex: 1 1 14rem; }
+  .set-row .sub { margin-top: 2px; }
+  @media (max-width: 560px) {
+    .set-row > div:last-child { width: 100%; }
+    .set-row > div:last-child .btn { flex: 1 1 auto; }
+  }
+
   .filters { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
   .chip {
     font-size: 12.5px; padding: 6px 12px; border-radius: 100px; border: 1px solid var(--border);
@@ -970,6 +986,7 @@
     <button class="nav-btn" data-view="planner"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="lbl">Planner financier</span></button>
     <button class="nav-btn" data-view="assistant"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg></span><span class="lbl">Assistant IA</span></button>
     <button class="nav-btn" data-view="stats"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span><span class="lbl">Statistiques</span></button>
+    <button class="nav-btn" data-view="parametres"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="lbl">Paramètres</span></button>
   </nav>
   <div class="sidebar-foot">
     <div class="user-badge">
@@ -984,17 +1001,10 @@
       <span>Thème</span>
       <button id="themeBtn" type="button">🌙 Sombre</button>
     </div>
-    <div class="theme-toggle">
-      <span>Devise</span>
-      <select id="currencySelect" style="border:1px solid var(--border); background:var(--surface-1); color:var(--text-primary); border-radius:7px; padding:4px 7px; font-size:12px;">
-        <option value="XAF">FCFA (Afrique Centrale)</option>
-        <option value="XOF">FCFA (Afrique de l'Ouest)</option>
-        <option value="EUR">Euro (€)</option>
-        <option value="USD">Dollar US ($)</option>
-        <option value="GBP">Livre sterling (£)</option>
-        <option value="CAD">Dollar canadien ($)</option>
-      </select>
-    </div>
+    <!-- La devise a déménagé dans Paramètres › Préférences (maj39) : elle se
+         règle une fois pour toutes, elle n'avait pas sa place à côté d'un
+         interrupteur qu'on actionne tous les jours. Le thème reste ici, lui,
+         parce qu'on le bascule souvent. -->
   </div>
 </aside>
 
@@ -2167,6 +2177,108 @@
     </div>
   </section>
 
+  <!-- ===================== PARAMÈTRES (maj39) =====================
+       Cet onglet rassemble des réglages qui existaient déjà mais n'étaient
+       atteignables nulle part : la suppression d'un compte, la liste des
+       appareils connectés, le code de transaction. Tout le serveur était
+       écrit ; il manquait seulement un écran. -->
+  <section class="view" id="view-parametres">
+    <div class="page-head">
+      <div>
+        <h1>Paramètres</h1>
+        <p>Vos préférences, la sécurité de votre compte, et le rangement de vos comptes et catégories.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <h3>Préférences</h3>
+      <div class="sub">La devise s'applique partout : saisie, totaux, exports. Changer de devise ne convertit aucun montant déjà enregistré.</div>
+      <div class="form-grid" style="margin-top:14px; margin-bottom:0;">
+        <div class="field">
+          <label for="currencySelect">Devise</label>
+          <select id="currencySelect">
+            <option value="XAF">FCFA (Afrique Centrale)</option>
+            <option value="XOF">FCFA (Afrique de l'Ouest)</option>
+            <option value="EUR">Euro (€)</option>
+            <option value="USD">Dollar US ($)</option>
+            <option value="GBP">Livre sterling (£)</option>
+            <option value="CAD">Dollar canadien ($)</option>
+          </select>
+        </div>
+      </div>
+      <div class="sub" style="margin-top:12px;">Le thème clair ou sombre se bascule depuis le menu, tout en bas — c'est un geste quotidien, il reste à portée de main.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <h3>Sécurité</h3>
+      <div class="sub">Deux codes différents : celui qui ouvre l'application, et celui qui autorisera les opérations sensibles.</div>
+
+      <div class="set-row">
+        <div>
+          <strong>Code de connexion</strong>
+          <div class="sub">Six chiffres. C'est lui qui ouvre POOSSER.</div>
+        </div>
+        <button type="button" class="btn btn-ghost" id="setChangeLoginPin">Changer</button>
+      </div>
+
+      <div class="set-row">
+        <div>
+          <strong>Code de transaction</strong>
+          <div class="sub">Un second code, distinct du premier. Il servira à protéger ce qui doit l'être — à commencer par les comptes masqués, à venir.</div>
+        </div>
+        <button type="button" class="btn btn-ghost" id="setToggleTxPin" aria-expanded="false" aria-controls="setTxPinForm">Définir</button>
+      </div>
+
+      <form id="setTxPinForm" class="form-grid" hidden style="margin-top:12px;">
+        <div class="field">
+          <label for="setTxPinCurrent">Code actuel</label>
+          <input type="password" id="setTxPinCurrent" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Laissez vide la première fois">
+        </div>
+        <div class="field">
+          <label for="setTxPinNew">Nouveau code (6 chiffres)</label>
+          <input type="password" id="setTxPinNew" inputmode="numeric" autocomplete="new-password" maxlength="6" required>
+        </div>
+        <div class="field">
+          <label for="setTxPinConfirm">Confirmer</label>
+          <input type="password" id="setTxPinConfirm" inputmode="numeric" autocomplete="new-password" maxlength="6" required>
+        </div>
+        <div class="field">
+          <button type="submit" class="btn btn-primary" id="setTxPinSubmit">Enregistrer le code</button>
+        </div>
+      </form>
+      <div class="sub" id="setTxPinMsg" role="status" style="margin-top:8px; min-height:18px;"></div>
+
+      <div style="margin-top:18px; border-top:1px solid var(--border); padding-top:14px;">
+        <div class="set-row" style="border:0; padding:0;">
+          <div>
+            <strong>Appareils connectés</strong>
+            <div class="sub">Chaque téléphone ou ordinateur où vous êtes resté connecté. Si vous en reconnaissez un qui n'est pas à vous, déconnectez-le.</div>
+          </div>
+          <button type="button" class="btn btn-ghost" id="setRevokeOthers">Déconnecter les autres</button>
+        </div>
+        <div id="setDevicesList" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <h3>Vos comptes</h3>
+      <div class="sub">Archiver met un compte hors service sans rien effacer : son historique reste, il ne peut simplement plus recevoir de mouvement. Supprimer n'est possible que s'il ne porte aucune opération.</div>
+      <div id="setAccountsList" style="margin-top:14px;"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <h3>Catégories et rubriques</h3>
+      <div class="sub">Renommer une catégorie mal orthographiée, ou supprimer celles que vous n'utilisez pas.</div>
+      <button type="button" class="btn btn-ghost" id="setOpenCategories" style="margin-top:12px;">Gérer les catégories</button>
+    </div>
+
+    <div class="card">
+      <h3>Abonnement</h3>
+      <div class="sub">Votre formule, ce qu'elle inclut, et ce que vous avez consommé ce mois-ci.</div>
+      <button type="button" class="btn btn-ghost" id="setOpenSubscription" style="margin-top:12px;">Voir mon abonnement</button>
+    </div>
+  </section>
+
 </main>
 
 <!-- Refus lié à la formule (PLAN_LIMIT_REACHED, PLAN_QUOTA_EXHAUSTED,
@@ -2622,6 +2734,10 @@ const AUTH_ERROR_MESSAGES = {
   TRANSFER_BACKS_SAVINGS: "Ce virement correspond à un mouvement d'épargne : passez par « − Retirer » dans le module Épargne.",
   ACCOUNT_ARCHIVED: "Ce compte est archivé : il ne peut plus recevoir de mouvement.",
   ACCOUNT_NOT_FOUND: "Compte introuvable.",
+  // Refus de suppression (maj39). Repris mot pour mot de src/i18n/fr.json,
+  // pour que l'app et le serveur disent la même chose.
+  ACCOUNT_IN_USE: "Ce compte a déjà des mouvements : archivez-le plutôt que de le supprimer.",
+  ACCOUNT_LAST_ACTIVE: "Il faut garder au moins un compte actif.",
 };
 function authErrorMessage(err){
   return AUTH_ERROR_MESSAGES[err.code] || `Une erreur est survenue (${err.code || err.message}).`;
@@ -3622,6 +3738,9 @@ function switchToView(viewName){
   }
   document.querySelectorAll('#mobileTabbar [data-tab-view]').forEach(t=>t.classList.toggle('on', t.dataset.tabView===viewName));
   setMobileNavOpen(false);
+  // Les appareils connectés se lisent au serveur : on les rafraîchit à
+  // l'ouverture de l'onglet plutôt qu'à chaque rendu général.
+  if(viewName === 'parametres' && typeof renderParametres === 'function') renderParametres();
 }
 
 // « + » (barre d'onglets) et « + Nouvelle opération » (tableau de bord) :
@@ -6669,6 +6788,197 @@ function backToAccountList(){
   renderAccounts();
 }
 document.getElementById('backToAccounts').addEventListener('click', backToAccountList);
+
+/* ===================== PARAMÈTRES (maj39) =====================
+ *
+ * Cet onglet n'invente presque rien : il donne un écran à des capacités déjà
+ * écrites côté serveur et jamais atteignables — DELETE /api/accounts/:id,
+ * GET/DELETE /auth/devices, POST /auth/transaction-pin.
+ */
+
+/** Liste des comptes avec archivage et suppression. Appelée par renderAll(),
+ *  donc toujours à jour après une action faite ailleurs. */
+function renderParametresComptes(){
+  const box = document.getElementById('setAccountsList');
+  if(!box) return;
+  // Cagnottes et caisses de secours exclues : cet argent appartient au
+  // groupe et se gère dans le module Tontine (même règle que la vue Comptes).
+  const comptes = state.accounts.filter(a => !OFF_BUDGET_TYPES.includes(a.type));
+  if(!comptes.length){ box.innerHTML = '<div class="sub">Aucun compte pour le moment.</div>'; return; }
+  box.innerHTML = comptes.map(a => `
+    <div class="set-row">
+      <div style="min-width:0;">
+        <strong>${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(a.name)}</strong>
+        ${a.archived ? ' <span class="pill">Archivé</span>' : ''}
+        <div class="sub num">${fmt(accountBalance(a.id))}</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost" data-set-archive="${a.id}">${a.archived ? '↺ Réactiver' : 'Archiver'}</button>
+        <button type="button" class="btn btn-ghost" data-set-delete="${a.id}">Supprimer</button>
+      </div>
+    </div>`).join('');
+  box.querySelectorAll('[data-set-archive]').forEach(b =>
+    b.addEventListener('click', () => toggleAccountArchived(b.dataset.setArchive, b)));
+  box.querySelectorAll('[data-set-delete]').forEach(b =>
+    b.addEventListener('click', () => supprimerCompte(b.dataset.setDelete, b)));
+}
+
+/**
+ * Suppression définitive d'un compte.
+ *
+ * Le serveur refuse déjà un compte qui porte des opérations (ACCOUNT_IN_USE)
+ * et le dernier compte actif (ACCOUNT_LAST_ACTIVE). On ne reproduit pas ces
+ * règles ici — on se contente de demander confirmation et d'afficher le refus
+ * tel qu'il vient : c'est le serveur qui décide, jamais ce que l'app croit.
+ */
+async function supprimerCompte(id, btn){
+  const a = accountById(id);
+  if(!a) return;
+  const ok = await demanderConfirmation({
+    titre: 'Supprimer ce compte ?',
+    corps: `« ${a.name} » sera définitivement effacé. Cette action ne peut pas être annulée.\n\n`
+         + `Si ce compte porte des opérations, POOSSER refusera : archivez-le plutôt, votre historique restera juste.`,
+    confirmer: 'Supprimer',
+    annuler: 'Annuler',
+    danger: true,
+  });
+  if(!ok) return;
+  btn.disabled = true;
+  try {
+    await apiFetch('/api/accounts/' + id, { method:'DELETE', auth:true });
+    await refreshAccountsFromServer();
+    if(lastUsedAccountId === id) lastUsedAccountId = null;
+    populateAccountSelects();
+    renderAll();
+    showToast({ title: 'Compte supprimé', body: `« ${a.name} » n'existe plus.` });
+  } catch(err){
+    reportError('Suppression impossible : ', err);
+    btn.disabled = false;
+  }
+}
+
+/** Appareils où la session est restée ouverte. */
+async function renderParametresAppareils(){
+  const box = document.getElementById('setDevicesList');
+  if(!box) return;
+  box.innerHTML = '<div class="sub">Chargement…</div>';
+  try {
+    const data = await apiFetch('/auth/devices', { auth:true });
+    const list = data.devices || [];
+    if(!list.length){ box.innerHTML = '<div class="sub">Aucun appareil enregistré.</div>'; return; }
+    box.innerHTML = list.map(d => {
+      const vu = d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' }) : '—';
+      return `
+      <div class="set-row">
+        <div style="min-width:0;">
+          <strong>${escapeHtml(d.name || 'Appareil')}</strong>
+          ${d.isCurrent ? ' <span class="pill">Cet appareil</span>' : ''}
+          <div class="sub">${escapeHtml(d.platform || '')}${d.platform ? ' · ' : ''}vu le ${vu}</div>
+        </div>
+        ${d.isCurrent ? '' : `<button type="button" class="btn btn-ghost" data-set-device="${d.id}">Déconnecter</button>`}
+      </div>`;
+    }).join('');
+    box.querySelectorAll('[data-set-device]').forEach(b =>
+      b.addEventListener('click', () => deconnecterAppareil(b.dataset.setDevice, b)));
+  } catch(err){
+    box.innerHTML = '<div class="sub">Liste indisponible pour le moment.</div>';
+    reportError('Appareils : ', err);
+  }
+}
+
+async function deconnecterAppareil(id, btn){
+  const ok = await demanderConfirmation({
+    titre: 'Déconnecter cet appareil ?',
+    corps: 'La session y sera fermée. Il faudra s’y reconnecter avec le numéro et le code.',
+    confirmer: 'Déconnecter', annuler: 'Annuler', danger: true,
+  });
+  if(!ok) return;
+  btn.disabled = true;
+  try {
+    await apiFetch('/auth/devices/' + id, { method:'DELETE', auth:true });
+    showToast({ title: 'Appareil déconnecté' });
+    renderParametresAppareils();
+  } catch(err){
+    reportError('Déconnexion impossible : ', err);
+    btn.disabled = false;
+  }
+}
+
+/** Tout ce que l'onglet doit (re)charger à son ouverture. */
+function renderParametres(){
+  renderParametresComptes();
+  renderParametresAppareils();
+}
+
+/* ---- Câblage des boutons de l'onglet ---- */
+// Le code de connexion a déjà son dialogue dans le menu : on le réutilise au
+// lieu d'en écrire un second qui divergerait.
+document.getElementById('setChangeLoginPin').addEventListener('click', ()=>
+  document.getElementById('changePinBtn').click());
+
+document.getElementById('setOpenCategories').addEventListener('click', ouvrirGestionCategories);
+document.getElementById('setOpenSubscription').addEventListener('click', showSubscription);
+
+document.getElementById('setRevokeOthers').addEventListener('click', async (e)=>{
+  const ok = await demanderConfirmation({
+    titre: 'Déconnecter tous les autres appareils ?',
+    corps: 'Vous resterez connecté ici. Partout ailleurs, il faudra se reconnecter.',
+    confirmer: 'Déconnecter les autres', annuler: 'Annuler', danger: true,
+  });
+  if(!ok) return;
+  e.target.disabled = true;
+  try {
+    await apiFetch('/auth/devices/revoke-others', { method:'POST', auth:true });
+    showToast({ title: 'Autres appareils déconnectés' });
+    renderParametresAppareils();
+  } catch(err){ reportError('Action impossible : ', err); }
+  finally { e.target.disabled = false; }
+});
+
+document.getElementById('setToggleTxPin').addEventListener('click', (e)=>{
+  const f = document.getElementById('setTxPinForm');
+  f.hidden = !f.hidden;
+  e.target.setAttribute('aria-expanded', String(!f.hidden));
+  if(!f.hidden) document.getElementById('setTxPinNew').focus();
+});
+
+document.getElementById('setTxPinForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const msg = document.getElementById('setTxPinMsg');
+  const actuel  = document.getElementById('setTxPinCurrent').value.trim();
+  const nouveau = document.getElementById('setTxPinNew').value.trim();
+  const confirm = document.getElementById('setTxPinConfirm').value.trim();
+  msg.style.color = '';
+  if(!/^\d{6}$/.test(nouveau)){ msg.textContent = 'Le code doit contenir exactement 6 chiffres.'; msg.style.color = 'var(--danger)'; return; }
+  if(nouveau !== confirm){ msg.textContent = 'Les deux codes ne correspondent pas.'; msg.style.color = 'var(--danger)'; return; }
+  const btn = document.getElementById('setTxPinSubmit');
+  btn.disabled = true;
+  msg.textContent = 'Enregistrement…';
+  try {
+    // `currentTransactionPin` n'est envoyé que s'il est rempli : le serveur
+    // l'exige uniquement quand un code existe déjà.
+    const body = { newTransactionPin: nouveau, newTransactionPinConfirmation: confirm };
+    if(actuel) body.currentTransactionPin = actuel;
+    await apiFetch('/auth/transaction-pin', { method:'POST', auth:true, body });
+    document.getElementById('setTxPinForm').reset();
+    document.getElementById('setTxPinForm').hidden = true;
+    document.getElementById('setToggleTxPin').setAttribute('aria-expanded', 'false');
+    document.getElementById('setToggleTxPin').textContent = 'Modifier';
+    msg.textContent = '';
+    showToast({ title: 'Code de transaction enregistré', body: 'Il protégera bientôt vos comptes masqués.' });
+  } catch(err){
+    // INVALID_CREDENTIALS ici veut dire « le code actuel est faux », pas
+    // « vos identifiants de connexion » : on le dit dans les bons termes.
+    msg.textContent = err.code === 'INVALID_CREDENTIALS'
+      ? 'Le code actuel est incorrect.'
+      : (err.code === 'VALIDATION_ERROR'
+          ? 'Vous avez déjà un code de transaction : saisissez-le dans « Code actuel ».'
+          : authErrorMessage(err));
+    msg.style.color = 'var(--danger)';
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 /**
  * Tous les mouvements d'un compte, avec le solde après chaque opération.
@@ -11007,6 +11317,7 @@ function renderAll(){
   renderStats();
   renderBudgetProposalBanner();
   renderOutboxBanner();
+  renderParametresComptes();
 }
 
 populateCategorySelect();
