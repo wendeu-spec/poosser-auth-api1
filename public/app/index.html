@@ -952,7 +952,7 @@
     <details class="auth-settings">
       <summary>Adresse du serveur (avancé)</summary>
       <div class="auth-field">
-        <input type="text" id="apiBaseInput" placeholder="https://poosser-backend.onrender.com">
+        <input type="text" id="apiBaseInput" placeholder="https://poosser-backend-syhy.onrender.com">
       </div>
     </details>
 
@@ -2608,9 +2608,28 @@ let state = {
 
 /* ===================== API / SESSION (Phase 2) ===================== */
 // Adresse du back-end — modifiable depuis l'écran de connexion ("Adresse du
-// serveur (avancé)"). Pointe désormais vers le back-end hébergé sur Render
-// (Phase 4) au lieu du serveur local de développement.
-let apiBase = 'https://poosser-backend.onrender.com';
+// serveur (avancé)").
+//
+// Par défaut : l'origine qui sert cette page. L'application et l'API sont
+// servies par le même serveur Express (voir PUBLIC_DIR dans src/app.ts), donc
+// l'origine courante est toujours la bonne. Une adresse codée en dur cassait à
+// chaque changement d'hébergement — c'est arrivé lors de la migration de
+// compte Render du 6 décembre 2026, où l'application servie par le nouveau
+// serveur continuait d'appeler l'ancien. Elle cassera aussi le jour du nom de
+// domaine propre ; d'où ce calcul automatique.
+//
+// Le repli ne sert qu'aux ouvertures hors http(s) (fichier local), où
+// location.origin ne désigne aucun serveur.
+const API_BASE_KEY = 'poosser.apiBase';
+function apiBaseParDefaut(){
+  const enregistre = storageGetBrut(API_BASE_KEY);
+  if(enregistre) return enregistre.replace(/\/$/, '');
+  if(location.protocol === 'http:' || location.protocol === 'https:') return location.origin;
+  return 'https://poosser-backend-syhy.onrender.com';
+}
+// Lecture de secours : storageGet() est défini plus bas, or on en a besoin ici.
+function storageGetBrut(key){ try { return window.localStorage.getItem(key); } catch { return null; } }
+let apiBase = apiBaseParDefaut();
 // cookieMode = session « Rester connecté » : le refresh token vit dans un
 // cookie HttpOnly posé par le serveur (illisible ici, voir
 // src/lib/refreshCookie.ts) ; session.refreshToken reste alors null.
@@ -3289,7 +3308,17 @@ document.getElementById('regBackToIdentity').addEventListener('click', ()=>{
 document.getElementById('apiBaseInput').value = apiBase;
 document.getElementById('apiBaseInput').addEventListener('change', (e)=>{
   const v = e.target.value.trim();
-  if(v) apiBase = v.replace(/\/$/, '');
+  // Mémorisé : jusqu'ici le réglage était perdu au rechargement, ce qui le
+  // rendait inutilisable en pratique. Vider le champ revient au défaut
+  // (l'origine de la page) plutôt que de rester coincé sur une adresse fausse.
+  if(v){
+    apiBase = v.replace(/\/$/, '');
+    try { window.localStorage.setItem(API_BASE_KEY, apiBase); } catch {}
+  } else {
+    try { window.localStorage.removeItem(API_BASE_KEY); } catch {}
+    apiBase = apiBaseParDefaut();
+    e.target.value = apiBase;
+  }
 });
 
 let regState = { phone: null, ticket: null, firstName: null, lastName: null, profileTypeCode: null };
