@@ -90,18 +90,26 @@ Crée (ou confirme s'il existe déjà) un compte de test prêt à l'emploi, sans
 
 | Champ | Valeur |
 |---|---|
-| Téléphone | `+237690000099` |
-| PIN de connexion | `246813` |
+| Téléphone | `+237690000099`, ou `SEED_TEST_PHONE` |
+| PIN de connexion | tiré au hasard et **affiché une seule fois**, ou `SEED_TEST_PIN` |
 | Profil | `salarie` |
 
-Utilisez ces identifiants directement sur l'écran de connexion du prototype (`poosser_prototype.html`) — le compte démarre sans aucune donnée. Le script (`scripts/seed-test-account.ts`) appelle le même service que la vraie route `POST /auth/register`, juste sans exiger de ticket OTP au préalable : c'est un outil de développement local, la route HTTP réelle continue d'exiger un OTP valide pour tout le monde. Idempotent — relancez-le sans risque, y compris sur une base fraîchement migrée.
+**Aucun code PIN n'est écrit dans ce dépôt, et il ne faut jamais en remettre.** Le dépôt est public : un code écrit ici est un code publié sur Internet, pour un compte joignable depuis Internet. Le script tire donc un code au hasard et l'affiche une seule fois — notez-le — à moins que vous n'en imposiez un via `SEED_TEST_PIN` :
+
+```bash
+SEED_TEST_PIN=482913 npm run seed:test-account
+```
+
+Si le compte existe déjà, le script ne réaffiche aucun code : la base ne contient qu'une empreinte argon2id, irréversible par construction. Code perdu ? Récupération par SMS depuis l'application, ou supprimez la ligne dans `users` et relancez.
+
+Utilisez ces identifiants sur l'écran de connexion de l'application — le compte démarre sans aucune donnée. Le script (`scripts/seed-test-account.ts`) appelle le même service que la vraie route `POST /auth/register`, juste sans exiger de ticket OTP au préalable : c'est un outil de développement local, la route HTTP réelle continue d'exiger un OTP valide pour tout le monde. Idempotent — relancez-le sans risque, y compris sur une base fraîchement migrée.
 
 Vérification manuelle possible aussi via :
 
 ```bash
 curl -X POST http://localhost:4000/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"phone":"+237690000099","pin":"246813","device":{"fingerprint":"any-client-fingerprint","name":"Mon appareil","platform":"web"}}'
+  -d '{"phone":"+237690000099","pin":"VOTRE_CODE","device":{"fingerprint":"any-client-fingerprint","name":"Mon appareil","platform":"web"}}'
 ```
 
 ## 8bis. Application installable (PWA) — `/app`
