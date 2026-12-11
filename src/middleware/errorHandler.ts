@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { AppError } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
+import { recordServerError } from "../lib/healthMonitor.js";
 import { resolveLocale, t } from "../i18n/index.js";
 
 /**
@@ -17,6 +18,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   if (err instanceof AppError) {
     if (err.statusCode >= 500) {
       logger.error({ err, path: req.path }, "Erreur applicative serveur");
+      recordServerError(err.code, req.method, req.path);
     }
     return res.status(err.statusCode).json({
       error: {
@@ -28,6 +30,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   }
 
   logger.error({ err, path: req.path }, "Erreur non gérée");
+  recordServerError("INTERNAL_ERROR", req.method, req.path);
   return res.status(500).json({
     error: { code: "INTERNAL_ERROR", message: t(locale, "INTERNAL_ERROR") },
   });

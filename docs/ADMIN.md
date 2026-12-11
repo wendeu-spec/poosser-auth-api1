@@ -63,6 +63,23 @@ quand les SMS fonctionneront, avec un code envoyé directement à l'utilisateur.
   les revenus affichent 0 et se rempliront d'eux-mêmes ensuite.
 - Ce sont les abonnements payés à POOSSER, jamais l'argent des utilisateurs.
 
+## Fenêtre « Santé du système »
+
+En haut de la page : un bandeau (bon / à surveiller / problème) et quatre cases.
+
+- Serveur : en ligne, depuis quand, version déployée (`RENDER_GIT_COMMIT`).
+- Base : répond-elle, en combien de millisecondes, taille.
+- SMS : fournisseur, envois et échecs depuis le redémarrage, demandes de code
+  en 24 h. **Période de test** : tant que le code d'invitation est actif, les
+  SMS sont volontairement suspendus et ce n'est PAS une alerte. Le code
+  d'invitation n'est jamais affiché, seulement sa date de fin.
+- Erreurs serveur (5xx) : nombre sur 1 h et 24 h, la dernière avec une adresse
+  nettoyée de tout identifiant.
+
+Compteurs SMS et erreurs en mémoire (`src/lib/healthMonitor.ts`) : ils
+repartent de zéro à chaque redémarrage. Les sauvegardes de la base se
+vérifient sur Render.
+
 ## Étape suivante (pas encore faite)
 
 - Étape 3 : connexion admin renforcée.

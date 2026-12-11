@@ -9,6 +9,7 @@ import { Errors } from "../lib/errors.js";
 import { checkRateLimit } from "../services/rateLimiter.js";
 import { getAdminStats } from "../services/adminStatsService.js";
 import { getAdminSubscriptions } from "../services/adminSubscriptionsService.js";
+import { getAdminHealth } from "../services/adminHealthService.js";
 import {
   findSupportCard,
   listAdminActions,
@@ -142,6 +143,16 @@ adminApiRouter.get("/stats", requireAdminToken, async (_req, res, next) => {
   try {
     res.set("Cache-Control", "no-store");
     res.json(await getAdminStats());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fenêtre « Santé du système » : serveur, base, SMS, erreurs. Aucun secret.
+adminApiRouter.get("/health", requireAdminToken, async (_req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json(await getAdminHealth());
   } catch (err) {
     next(err);
   }

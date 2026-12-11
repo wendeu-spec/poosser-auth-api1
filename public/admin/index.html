@@ -60,6 +60,12 @@
   .msg.ok { color: var(--good); } .msg.ko { color: var(--out); }
   .journal td { font-size: 13.5px; }
   .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .pill.warn { background: #fff4e0; color: #a15c00; }
+  .health .tile .value { font-size: 18px; }
+  .health-banner { border-radius: 12px; padding: 12px 14px; font-weight: 700; margin-bottom: 12px; }
+  .health-banner.ok { background: #e3f6ee; color: var(--good); }
+  .health-banner.attention { background: #fff4e0; color: #a15c00; }
+  .health-banner.probleme { background: #fdecec; color: var(--out); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -90,6 +96,16 @@
       <span id="updated">…</span>
       <button id="refresh" class="btn-light">Actualiser</button>
     </div>
+
+    <h3>Santé du système</h3>
+    <div id="health-banner" class="health-banner ok">…</div>
+    <div class="grid health">
+      <div class="card tile"><div class="label">Serveur</div><div class="value" id="h-server">–</div><div class="hint" id="h-server-hint"></div></div>
+      <div class="card tile"><div class="label">Base de données</div><div class="value" id="h-db">–</div><div class="hint" id="h-db-hint"></div></div>
+      <div class="card tile"><div class="label">SMS</div><div class="value" id="h-sms">–</div><div class="hint" id="h-sms-hint"></div></div>
+      <div class="card tile"><div class="label">Erreurs serveur</div><div class="value" id="h-err">–</div><div class="hint" id="h-err-hint"></div></div>
+    </div>
+    <p class="note" id="h-note"></p>
 
     <h3>Inscrits</h3>
     <div class="grid">
@@ -213,6 +229,7 @@
       if (r.status === 401) { sessionStorage.removeItem(KEY); return show(false); }
       if (!r.ok) throw new Error();
       render(await r.json());
+      loadHealth();
       loadSubscriptions();
       loadJournal();
     } catch {
@@ -373,6 +390,55 @@
         ? "Le paiement Mobile Money n'est pas encore branché : les revenus resteront à 0 jusque-là, puis se rempliront tout seuls."
         : (d.revenue.pending ? fmt(d.revenue.pending) + " paiement(s) en attente de confirmation. " : "") + "Ce sont les abonnements payés à POOSSER, jamais l'argent des utilisateurs.";
     } catch { /* session expirée : déjà gérée par api() */ }
+  }
+
+  // ---- Santé du système -------------------------------------------------
+  const LEVEL = { ok: ["ok", "Bon"], attention: ["warn", "À surveiller"], probleme: ["ko", "Problème"] };
+  function setLevel(id, level, label) {
+    const [cls, txt] = LEVEL[level];
+    const pill = document.createElement("span"); pill.className = "pill " + cls; pill.textContent = label || txt;
+    $(id).replaceChildren(pill);
+  }
+  function duration(sec) {
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+    return d ? d + " j " + h + " h" : h ? h + " h " + m + " min" : m + " min";
+  }
+
+  async function loadHealth() {
+    try {
+      const r = await api("/health");
+      if (!r.ok) throw new Error();
+      const h = await r.json();
+      const banner = $("health-banner");
+      banner.className = "health-banner " + h.overall;
+      banner.textContent = h.overall === "ok" ? "Tout fonctionne normalement."
+        : h.overall === "attention" ? "POOSSER fonctionne, mais certains points sont à surveiller."
+        : "Un problème demande votre attention.";
+
+      setLevel("h-server", h.checks.server, "En ligne");
+      $("h-server-hint").textContent = "Redémarré il y a " + duration(h.server.uptimeSeconds) + (h.server.version ? " · version " + h.server.version : "");
+
+      setLevel("h-db", h.checks.database, h.database.ok ? "Répond" : "Ne répond pas");
+      $("h-db-hint").textContent = h.database.ok ? "En " + h.database.latencyMs + " ms · " + fmt(h.database.sizeMb) + " Mo" : "Vérifiez la base sur Render.";
+
+      const s = h.sms;
+      setLevel("h-sms", h.checks.sms, s.pilotInvite.active ? "Période de test" : !s.realSms ? "Pas d'envoi réel" : !s.configured ? "Mal réglé" : s.sinceStart.failed ? "Échecs d'envoi" : "Envoi actif");
+      const parts = [];
+      if (s.pilotInvite.active) parts.push("SMS suspendus : inscription par code d'invitation jusqu'au " + new Date(s.pilotInvite.until + "T12:00:00").toLocaleDateString("fr-FR"));
+      else if (!s.realSms) parts.push("Mode console : les codes ne partent pas par SMS");
+      else parts.push(fmt(s.sinceStart.sent) + " envoyé(s), " + fmt(s.sinceStart.failed) + " échec(s) depuis le redémarrage");
+      if (s.otpRequests24h !== null) parts.push(fmt(s.otpRequests24h) + " demande(s) de code en 24 h");
+      $("h-sms-hint").textContent = parts.join(" · ");
+
+      setLevel("h-err", h.checks.errors, fmt(h.errors.last24h) + " en 24 h");
+      $("h-err-hint").textContent = h.errors.last
+        ? "Dernière : " + fmtDate(h.errors.last.at) + " (" + h.errors.last.where + ")"
+        : "Aucune depuis le redémarrage";
+
+      $("h-note").textContent = "Les compteurs SMS et erreurs repartent de zéro à chaque redémarrage du serveur. Les sauvegardes de la base se vérifient sur Render, dans la page de la base, rubrique « Backups ».";
+    } catch (err) {
+      if (err.message !== "session") { $("health-banner").className = "health-banner probleme"; $("health-banner").textContent = "Impossible de lire l'état du système."; }
+    }
   }
   $("search-form").addEventListener("submit", search);
   $("unlock").addEventListener("click", unlock);

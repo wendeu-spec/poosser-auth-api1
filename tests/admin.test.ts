@@ -3,6 +3,7 @@ import request from "supertest";
 import { app, resetDb, registerFreshUser } from "./helpers.js";
 import { pool } from "../src/db/pool.js";
 import { env } from "../src/config/env.js";
+import { recordServerError, resetHealthMonitor } from "../src/lib/healthMonitor.js";
 
 // Mot de passe de TEST uniquement (jamais celui de la production, qui ne vit
 // que sur Render).
@@ -333,6 +334,73 @@ describe("Espace administrateur : abonnements et revenus", () => {
     for (const u of [a, b, c, d, e]) {
       expect(raw).not.toContain(u.phone);
       expect(raw).not.toContain(u.body.user.id);
+    }
+  });
+});
+
+describe("Espace administrateur : santé du système", () => {
+  it("refuse l'accès sans jeton admin ou avec un jeton d'utilisateur", async () => {
+    const user = await registerFreshUser();
+    expect((await request(app).get("/admin/api/health")).status).toBe(401);
+    expect((await request(app).get("/admin/api/health").set("Authorization", `Bearer ${user.body.accessToken}`)).status).toBe(401);
+  });
+
+  it("donne l'état du serveur, de la base et des SMS, sans aucun secret", async () => {
+    resetHealthMonitor();
+    env.PILOT_INVITE_CODE = "582947";
+    env.PILOT_INVITE_UNTIL = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    try {
+      const user = await registerFreshUser(); // une demande de code + un envoi (capturé en test)
+      const token = await adminToken();
+      const res = await request(app).get("/admin/api/health").set("Authorization", `Bearer ${token}`);
+      expect(res.status).toBe(200);
+      const h = res.body;
+      expect(h.database.ok).toBe(true);
+      expect(h.database.migrations).toBeGreaterThanOrEqual(40);
+      expect(h.sms.otpRequests24h).toBe(1);
+      expect(h.sms.sinceStart.sent).toBe(1);
+      expect(h.sms.pilotInvite.active).toBe(true);
+      expect(h.errors.last24h).toBe(0);
+      expect(["ok", "attention", "probleme"]).toContain(h.overall);
+
+      const raw = JSON.stringify(h);
+      for (const secret of [PASSWORD, "582947", env.JWT_ACCESS_SECRET, env.DATABASE_URL, user.phone]) {
+        expect(raw).not.toContain(secret);
+      }
+    } finally {
+      env.PILOT_INVITE_CODE = "";
+      env.PILOT_INVITE_UNTIL = "";
+    }
+  });
+
+  it("compte les erreurs serveur, adresse nettoyée de tout identifiant", async () => {
+    resetHealthMonitor();
+    recordServerError("INTERNAL_ERROR", "GET", "/api/transactions/3f2b8c1e-1234-4abc-9def-0123456789ab");
+    const token = await adminToken();
+    const h = (await request(app).get("/admin/api/health").set("Authorization", `Bearer ${token}`)).body;
+    expect(h.errors.lastHour).toBe(1);
+    expect(h.errors.last.where).toBe("GET /api/transactions/:id");
+    expect(h.checks.errors).toBe("attention");
+  });
+});
+
+describe("Espace administrateur : santé du système en période de test", () => {
+  it("ne signale pas les SMS comme une alerte tant que le code d'invitation est actif", async () => {
+    resetHealthMonitor();
+    const token = await adminToken();
+    const before = (await request(app).get("/admin/api/health").set("Authorization", `Bearer ${token}`)).body;
+    expect(before.checks.sms).toBe("attention"); // mode console, hors période de test
+
+    env.PILOT_INVITE_CODE = "582947";
+    env.PILOT_INVITE_UNTIL = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    try {
+      const during = (await request(app).get("/admin/api/health").set("Authorization", `Bearer ${token}`)).body;
+      expect(during.checks.sms).toBe("ok");
+      expect(during.sms.pilotInvite.active).toBe(true);
+      expect(JSON.stringify(during)).not.toContain("582947");
+    } finally {
+      env.PILOT_INVITE_CODE = "";
+      env.PILOT_INVITE_UNTIL = "";
     }
   });
 });

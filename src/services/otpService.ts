@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { recordSmsFailed, recordSmsSent } from "../lib/healthMonitor.js";
 import { pool } from "../db/pool.js";
 import { env } from "../config/env.js";
 import { constantTimeEqual, generateOtpCode, hashShortSecret, isWeakPin, verifyShortSecret } from "../lib/crypto.js";
@@ -110,7 +111,9 @@ export async function requestOtp(
     // l'utilisateur redemande un code.
     try {
       await smsProvider.sendOtp(phoneE164, code, purpose);
+      recordSmsSent();
     } catch (err) {
+      recordSmsFailed((err as { code?: string }).code);
       // Pendant la période de test, une panne d'envoi ne doit pas bloquer
       // l'inscription : le testeur passe à l'écran du code et tape son code
       // d'invitation. Hors période de test, l'échec remonte (maj36).
