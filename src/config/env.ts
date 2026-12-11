@@ -52,6 +52,24 @@ const envSchema = z.object({
   TWILIO_AUTH_TOKEN: z.string().optional().default(""),
   TWILIO_VERIFY_SERVICE_SID: z.string().optional().default(""),
 
+  // Code d'invitation de la période de test (pilote). Tant que les vrais SMS ne
+  // sont pas branchés, les testeurs tapent ce code à la place du code SMS —
+  // UNIQUEMENT pour créer un compte, jamais pour récupérer un compte (sinon
+  // n'importe qui pourrait prendre le compte d'un autre). Inactif si l'un des
+  // deux est vide, et inactif tout seul après la date de fin (fin de journée,
+  // heure de Douala). Pour revenir au fonctionnement normal : effacer
+  // PILOT_INVITE_CODE sur Render. Jamais de valeur dans ce dépôt public.
+  PILOT_INVITE_CODE: z
+    .string()
+    .optional()
+    .default("")
+    .refine((v) => v === "" || /^\d{6}$/.test(v), "6 chiffres exactement"),
+  PILOT_INVITE_UNTIL: z
+    .string()
+    .optional()
+    .default("")
+    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "format AAAA-MM-JJ"),
+
   RATE_LIMIT_OTP_REQUEST_PER_PHONE: z.coerce.number().int().positive().default(3),
   RATE_LIMIT_OTP_REQUEST_PER_PHONE_WINDOW_SECONDS: z.coerce.number().int().positive().default(900),
   RATE_LIMIT_OTP_REQUEST_PER_IP: z.coerce.number().int().positive().default(10),
