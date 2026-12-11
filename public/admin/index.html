@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>POOSSER · Administration</title>
+<link rel="icon" href="/app/icons/icon-192.png">
+<style>
+  @font-face { font-family: "Plus Jakarta Sans"; src: url("/app/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Sora"; src: url("/app/fonts/sora.woff2") format("woff2"); font-weight: 100 800; }
+  :root {
+    --navy: #0c2340; --primary: #2f7be0; --primary-soft: #e6f0fd;
+    --text: #0f1b2d; --text-2: #46566d; --muted: #7a879a; --grid: #e3e9f2;
+    --bg: #f4f7fb; --card: #fff; --out: #e0484d; --good: #0f9d6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  header { background: var(--navy); color: #fff; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-family: "Sora", sans-serif; font-size: 18px; margin: 0; letter-spacing: .02em; }
+  header small { opacity: .7; font-weight: 500; }
+  main { max-width: 880px; margin: 0 auto; padding: 20px 16px 40px; }
+  .card { background: var(--card); border: 1px solid var(--grid); border-radius: 14px; padding: 18px; }
+  .login { max-width: 380px; margin: 48px auto; }
+  .login h2 { font-family: "Sora", sans-serif; font-size: 18px; margin: 0 0 6px; }
+  .login p { color: var(--text-2); margin: 0 0 16px; font-size: 14px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+  input { width: 100%; padding: 12px; border: 1px solid #c5cfdd; border-radius: 10px; font: inherit; font-size: 16px; }
+  input:focus { outline: 2px solid var(--primary); border-color: transparent; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 12px 16px; cursor: pointer; }
+  .btn-primary { background: var(--primary); color: #fff; width: 100%; margin-top: 14px; }
+  .btn-ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.35); padding: 8px 12px; font-size: 13px; }
+  .btn-light { background: var(--primary-soft); color: var(--primary); padding: 8px 12px; font-size: 13px; }
+  .error { color: var(--out); font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .promise { display: flex; gap: 10px; align-items: flex-start; background: var(--primary-soft); color: var(--navy); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; margin-bottom: 18px; }
+  h3 { font-family: "Sora", sans-serif; font-size: 15px; margin: 24px 0 10px; color: var(--navy); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .tile .label { color: var(--text-2); font-size: 13px; font-weight: 600; }
+  .tile .value { font-family: "Sora", sans-serif; font-size: 32px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .tile .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--text-2); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; min-width: 60px; }
+  .bar > span { display: block; height: 100%; background: var(--primary); border-radius: 4px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 13px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>POOSSER <small>· Administration</small></h1>
+  <button id="logout" class="btn-ghost" hidden>Se déconnecter</button>
+</header>
+
+<main>
+  <section id="login-view" class="card login">
+    <h2>Espace administrateur</h2>
+    <p>Entrez le mot de passe administrateur.</p>
+    <form id="login-form">
+      <label for="password">Mot de passe</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button class="btn-primary" type="submit">Entrer</button>
+      <div id="login-error" class="error" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="dash-view" hidden>
+    <div class="promise">
+      <span aria-hidden="true">🔒</span>
+      <span>Ce tableau ne montre que des totaux. Aucun nom, aucun numéro et aucune donnée financière des utilisateurs n'y apparaît.</span>
+    </div>
+    <div class="toolbar">
+      <span id="updated">…</span>
+      <button id="refresh" class="btn-light">Actualiser</button>
+    </div>
+
+    <h3>Inscrits</h3>
+    <div class="grid">
+      <div class="card tile"><div class="label">Comptes inscrits</div><div class="value" id="registered">–</div><div class="hint">Inscription terminée (PIN choisi)</div></div>
+      <div class="card tile"><div class="label">Nouveaux aujourd'hui</div><div class="value" id="registeredToday">–</div><div class="hint">Depuis minuit, heure de Douala</div></div>
+      <div class="card tile"><div class="label">Nouveaux sur 7 jours</div><div class="value" id="registeredLast7Days">–</div></div>
+    </div>
+
+    <h3>Activité</h3>
+    <div class="grid">
+      <div class="card tile"><div class="label">En ligne maintenant</div><div class="value" id="onlineNow">–</div><div class="hint">Actifs ces 15 dernières minutes</div></div>
+      <div class="card tile"><div class="label">Actifs aujourd'hui</div><div class="value" id="today">–</div><div class="hint">Depuis minuit, heure de Douala</div></div>
+      <div class="card tile"><div class="label">Actifs cette semaine</div><div class="value" id="last7Days">–</div><div class="hint">7 derniers jours</div></div>
+      <div class="card tile"><div class="label">Actifs ce mois</div><div class="value" id="last30Days">–</div><div class="hint">30 derniers jours</div></div>
+    </div>
+
+    <h3>Répartition par forfait</h3>
+    <div class="card">
+      <table>
+        <thead><tr><th>Forfait</th><th class="num">Personnes</th><th class="num">Part</th><th style="width:35%"></th></tr></thead>
+        <tbody id="plans"></tbody>
+      </table>
+      <p id="paid-breakdown" class="hint" style="color:var(--muted);font-size:13px;margin:12px 0 0"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Le jeton admin vit seulement le temps de l'onglet (sessionStorage) et
+  // expire de lui-même côté serveur au bout de 30 minutes.
+  const KEY = "poosser_admin_token";
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => new Intl.NumberFormat("fr-FR").format(n);
+
+  function show(loggedIn) {
+    $("login-view").hidden = loggedIn;
+    $("dash-view").hidden = !loggedIn;
+    $("logout").hidden = !loggedIn;
+    if (!loggedIn) $("password").focus();
+  }
+
+  async function login(e) {
+    e.preventDefault();
+    $("login-error").textContent = "";
+    try {
+      const r = await fetch("/admin/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: $("password").value }),
+      });
+      $("password").value = "";
+      if (r.status === 429) {
+        const body = await r.json().catch(() => ({}));
+        const s = body?.error?.details?.retryAfterSeconds;
+        $("login-error").textContent = "Trop d'essais. Réessayez" + (s ? " dans " + Math.ceil(s / 60) + " min." : " plus tard.");
+        return;
+      }
+      if (!r.ok) { $("login-error").textContent = "Mot de passe incorrect."; return; }
+      const { token } = await r.json();
+      sessionStorage.setItem(KEY, token);
+      show(true);
+      load();
+    } catch {
+      $("login-error").textContent = "Le serveur ne répond pas. Vérifiez la connexion.";
+    }
+  }
+
+  async function load() {
+    const token = sessionStorage.getItem(KEY);
+    if (!token) return show(false);
+    $("updated").textContent = "Chargement…";
+    try {
+      const r = await fetch("/admin/api/stats", { headers: { Authorization: "Bearer " + token } });
+      if (r.status === 401) { sessionStorage.removeItem(KEY); return show(false); }
+      if (!r.ok) throw new Error();
+      render(await r.json());
+    } catch {
+      $("updated").textContent = "Impossible de charger les chiffres. Réessayez.";
+    }
+  }
+
+  function render(s) {
+    for (const k of ["registered", "registeredToday", "registeredLast7Days"]) $(k).textContent = fmt(s.users[k]);
+    for (const k of ["onlineNow", "today", "last7Days", "last30Days"]) $(k).textContent = fmt(s.activity[k]);
+    const total = s.plans.reduce((a, p) => a + p.count, 0);
+    const tbody = $("plans");
+    tbody.replaceChildren();
+    for (const p of s.plans) {
+      const pct = total ? Math.round((p.count / total) * 100) : 0;
+      const tr = document.createElement("tr");
+      const name = document.createElement("td"); name.textContent = p.name;
+      const n = document.createElement("td"); n.className = "num"; n.textContent = fmt(p.count);
+      const share = document.createElement("td"); share.className = "num"; share.textContent = pct + " %";
+      const barCell = document.createElement("td");
+      const bar = document.createElement("div"); bar.className = "bar";
+      const fill = document.createElement("span"); fill.style.width = pct + "%";
+      bar.appendChild(fill); barCell.appendChild(bar);
+      tr.append(name, n, share, barCell);
+      tbody.appendChild(tr);
+    }
+    const b = s.paidBreakdown;
+    $("paid-breakdown").textContent =
+      "Parmi les forfaits payants : " + fmt(b.paid) + " payé(s), " + fmt(b.trialing) + " en essai gratuit, " + fmt(b.courtesy) + " offert(s).";
+    const t = new Date(s.generatedAt);
+    $("updated").textContent = "Mis à jour à " + t.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  $("login-form").addEventListener("submit", login);
+  $("refresh").addEventListener("click", load);
+  $("logout").addEventListener("click", () => { sessionStorage.removeItem(KEY); show(false); });
+
+  if (sessionStorage.getItem(KEY)) { show(true); load(); } else { show(false); }
+})();
+</script>
+</body>
+</html>

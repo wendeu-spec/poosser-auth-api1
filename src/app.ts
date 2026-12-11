@@ -7,6 +7,7 @@ import { logger } from "./lib/logger.js";
 import { env, corsAllowedOrigins } from "./config/env.js";
 import { authRouter } from "./routes/auth.js";
 import { businessRouter } from "./routes/business.js";
+import { adminApiRouter, adminPageRouter } from "./routes/admin.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { globalIpRateLimit } from "./middleware/rateLimit.js";
 
@@ -71,6 +72,12 @@ export function createApp() {
   // faire plus d'appels (liste des transactions, du planner, etc.).
   app.use("/api", globalIpRateLimit("api", env.RATE_LIMIT_GLOBAL_API_PER_IP, env.RATE_LIMIT_GLOBAL_API_WINDOW_SECONDS));
   app.use("/api", businessRouter);
+
+  // Espace administrateur (tableau de bord en lecture seule). Fermé (404)
+  // tant que ADMIN_PASSWORD n'est pas posé sur Render — voir routes/admin.ts.
+  app.use("/admin/api", globalIpRateLimit("admin", env.RATE_LIMIT_GLOBAL_AUTH_PER_IP, env.RATE_LIMIT_GLOBAL_AUTH_WINDOW_SECONDS));
+  app.use("/admin/api", adminApiRouter);
+  app.use("/admin", adminPageRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: { code: "NOT_FOUND", message: "Not found" } });

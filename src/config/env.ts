@@ -70,6 +70,15 @@ const envSchema = z.object({
     .default("")
     .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "format AAAA-MM-JJ"),
 
+  // Espace administrateur (tableau de bord, étape 1). Mot de passe rangé
+  // UNIQUEMENT sur Render, jamais dans ce dépôt public. Vide = l'espace admin
+  // est fermé (toutes ses adresses répondent 404). Moins de 16 caractères =
+  // fermé aussi, avec un avertissement dans les journaux : on préfère un admin
+  // fermé à un serveur qui refuse de démarrer à cause d'une faute de frappe.
+  ADMIN_PASSWORD: z.string().optional().default(""),
+  // Durée d'une connexion admin avant de redemander le mot de passe (30 min).
+  ADMIN_SESSION_TTL_SECONDS: z.coerce.number().int().positive().max(86_400).default(1800),
+
   RATE_LIMIT_OTP_REQUEST_PER_PHONE: z.coerce.number().int().positive().default(3),
   RATE_LIMIT_OTP_REQUEST_PER_PHONE_WINDOW_SECONDS: z.coerce.number().int().positive().default(900),
   RATE_LIMIT_OTP_REQUEST_PER_IP: z.coerce.number().int().positive().default(10),
