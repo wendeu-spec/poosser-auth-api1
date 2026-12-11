@@ -16,14 +16,17 @@ export type OtpPurpose = "registration" | "account_recovery";
  * src/config/env.ts). Ne vaut QUE pour l'inscription. Refusé s'il est trivial
  * (123456, 000000...), si la date de fin est absente ou dépassée.
  */
-export function isPilotInviteCode(purpose: OtpPurpose, code: string, now: Date = new Date()): boolean {
-  if (purpose !== "registration") return false;
+export function isPilotInviteActive(now: Date = new Date()): boolean {
   const invite = env.PILOT_INVITE_CODE;
   const until = env.PILOT_INVITE_UNTIL;
   if (!invite || !until || isWeakPin(invite)) return false;
   const end = Date.parse(`${until}T23:59:59+01:00`);
-  if (Number.isNaN(end) || now.getTime() > end) return false;
-  return constantTimeEqual(code, invite);
+  return !Number.isNaN(end) && now.getTime() <= end;
+}
+
+export function isPilotInviteCode(purpose: OtpPurpose, code: string, now: Date = new Date()): boolean {
+  if (purpose !== "registration" || !isPilotInviteActive(now)) return false;
+  return constantTimeEqual(code, env.PILOT_INVITE_CODE);
 }
 
 export interface RequestOtpResult {
@@ -108,11 +111,21 @@ export async function requestOtp(
     try {
       await smsProvider.sendOtp(phoneE164, code, purpose);
     } catch (err) {
-      if (purpose === "registration") throw err;
-      logger.error(
-        { purpose, code: (err as { code?: string }).code },
-        "[otpService] envoi du code de récupération échoué — réponse volontairement identique",
-      );
+      // Pendant la période de test, une panne d'envoi ne doit pas bloquer
+      // l'inscription : le testeur passe à l'écran du code et tape son code
+      // d'invitation. Hors période de test, l'échec remonte (maj36).
+      if (purpose === "registration" && !isPilotInviteActive()) throw err;
+      if (purpose === "registration") {
+        logger.error(
+          { purpose, code: (err as { code?: string }).code },
+          "[otpService] envoi du SMS d'inscription échoué — code d'invitation actif, on continue",
+        );
+      } else {
+        logger.error(
+          { purpose, code: (err as { code?: string }).code },
+          "[otpService] envoi du code de récupération échoué — réponse volontairement identique",
+        );
+      }
     }
     await logSecurityEvent({ type: "otp_requested", ip, userAgent, metadata: { purpose } });
   }
