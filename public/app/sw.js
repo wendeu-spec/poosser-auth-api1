@@ -8,7 +8,7 @@
 // de données obsolètes. Seul le "squelette" de l'appli (HTML/CSS/JS/icônes)
 // bénéficie du cache.
 
-const CACHE_NAME = 'poosser-shell-v2';
+const CACHE_NAME = 'poosser-shell-v3';
 const SHELL_FILES = [
   './',
   './index.html',
