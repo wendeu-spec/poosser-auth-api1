@@ -146,3 +146,125 @@ describe("Espace administrateur : chiffres", () => {
     expect(s.plans.reduce((n: number, p: { count: number }) => n + p.count, 0)).toBe(1);
   });
 });
+
+describe("Espace administrateur : aide aux utilisateurs et journal", () => {
+  async function lockByWrongPins(phone: string) {
+    for (let i = 0; i < 5; i++) {
+      await request(app).post("/auth/login").send({ phone, pin: "000111", device: { fingerprint: "fp-lock-test-0001", name: "T", platform: "web" } });
+    }
+  }
+
+  it("refuse recherche, déblocage et journal sans jeton admin, ou avec un jeton d'utilisateur", async () => {
+    const user = await registerFreshUser();
+    for (const [method, path] of [["post", "/admin/api/users/search"], ["post", "/admin/api/users/unlock"], ["get", "/admin/api/journal"]] as const) {
+      expect((await request(app)[method](path).send({ phone: user.phone })).status).toBe(401);
+      expect(
+        (await request(app)[method](path).set("Authorization", `Bearer ${user.body.accessToken}`).send({ phone: user.phone })).status,
+      ).toBe(401);
+    }
+  });
+
+  it("trouve un compte et ne montre que la fiche d'aide, sans aucune donnée financière", async () => {
+    const user = await registerFreshUser();
+    // Une opération financière existe pour ce compte : elle ne doit jamais apparaître.
+    await request(app)
+      .post("/api/transactions")
+      .set("Authorization", `Bearer ${user.body.accessToken}`)
+      .send({ type: "depense", category: "Alimentation", amount: 987654, occurredOn: "2026-12-01", method: "Espèces", note: "Marché secret" })
+      .expect(201);
+
+    const token = await adminToken();
+    const res = await request(app).post("/admin/api/users/search").set("Authorization", `Bearer ${token}`).send({ phone: user.phone });
+    expect(res.status).toBe(200);
+    expect(res.body.found).toBe(true);
+    const a = res.body.account;
+    expect(Object.keys(a).sort()).toEqual(
+      ["firstName", "lastActiveAt", "locked", "lockedUntil", "phoneMasked", "plan", "registeredAt", "status"].sort(),
+    );
+    expect(a.firstName).toBe("Yannis");
+    expect(a.plan).toBe("Gratuit");
+    expect(a.locked).toBe(false);
+    expect(a.phoneMasked).toMatch(/^\+237 6•• ••• •\d\d$/);
+    const raw = JSON.stringify(res.body);
+    expect(raw).not.toContain(user.phone);
+    expect(raw).not.toContain(user.body.user.id);
+    expect(raw).not.toMatch(/987654|Marché|Test/); // ni montant, ni libellé, ni nom de famille
+  });
+
+  it("répond « aucun compte » pour un numéro inconnu, et refuse un numéro invalide", async () => {
+    const token = await adminToken();
+    const none = await request(app).post("/admin/api/users/search").set("Authorization", `Bearer ${token}`).send({ phone: "+237699123456" });
+    expect(none.status).toBe(200);
+    expect(none.body).toEqual({ found: false });
+    const bad = await request(app).post("/admin/api/users/search").set("Authorization", `Bearer ${token}`).send({ phone: "12" });
+    expect(bad.status).toBe(400);
+  });
+
+  it("débloque un compte bloqué après trop d'erreurs de PIN, et la personne peut se reconnecter", async () => {
+    const user = await registerFreshUser();
+    await lockByWrongPins(user.phone);
+    const device = { fingerprint: "fp-lock-test-0001", name: "T", platform: "web" };
+    expect((await request(app).post("/auth/login").send({ phone: user.phone, pin: user.pin, device })).status).toBe(423);
+
+    const token = await adminToken();
+    const found = await request(app).post("/admin/api/users/search").set("Authorization", `Bearer ${token}`).send({ phone: user.phone });
+    expect(found.body.account.locked).toBe(true);
+
+    const res = await request(app).post("/admin/api/users/unlock").set("Authorization", `Bearer ${token}`).send({ phone: user.phone });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ unlocked: true });
+
+    expect((await request(app).post("/auth/login").send({ phone: user.phone, pin: user.pin, device })).status).toBe(200);
+  });
+
+  it("ne touche ni au PIN ni aux autres comptes", async () => {
+    const a = await registerFreshUser();
+    const b = await registerFreshUser();
+    await lockByWrongPins(a.phone);
+    await lockByWrongPins(b.phone);
+    const before = await pool.query(`SELECT id, pin_hash FROM users ORDER BY id`);
+
+    const token = await adminToken();
+    await request(app).post("/admin/api/users/unlock").set("Authorization", `Bearer ${token}`).send({ phone: a.phone }).expect(200);
+
+    const after = await pool.query(`SELECT id, pin_hash, pin_locked_until FROM users ORDER BY id`);
+    for (let i = 0; i < after.rows.length; i++) expect(after.rows[i].pin_hash).toBe(before.rows[i].pin_hash);
+    const bRow = after.rows.find((r) => r.id === b.body.user.id);
+    expect(bRow.pin_locked_until).not.toBeNull(); // b reste bloqué
+  });
+
+  it("débloquer un numéro inconnu répond 404 ; un compte non bloqué répond unlocked=false", async () => {
+    const user = await registerFreshUser();
+    const token = await adminToken();
+    expect((await request(app).post("/admin/api/users/unlock").set("Authorization", `Bearer ${token}`).send({ phone: "+237699123456" })).status).toBe(404);
+    const res = await request(app).post("/admin/api/users/unlock").set("Authorization", `Bearer ${token}`).send({ phone: user.phone });
+    expect(res.body).toEqual({ unlocked: false });
+  });
+
+  it("inscrit chaque action au journal, numéro masqué, sans aucun secret", async () => {
+    const user = await registerFreshUser();
+    await request(app).post("/admin/api/login").send({ password: "pas-le-bon-mot-de-passe" });
+    const token = await adminToken();
+    await request(app).post("/admin/api/users/search").set("Authorization", `Bearer ${token}`).send({ phone: user.phone });
+    await request(app).post("/admin/api/users/search").set("Authorization", `Bearer ${token}`).send({ phone: "+237699123456" });
+    await request(app).post("/admin/api/users/unlock").set("Authorization", `Bearer ${token}`).send({ phone: user.phone });
+
+    const res = await request(app).get("/admin/api/journal").set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    const entries = res.body.entries as Array<{ action: string; outcome: string | null; phoneMasked: string | null }>;
+    expect(entries.map((e) => `${e.action}:${e.outcome ?? ""}`)).toEqual([
+      "unlock:not_locked",
+      "search:not_found",
+      "search:found",
+      "login:",
+      "login_failed:",
+    ]);
+    const raw = JSON.stringify(res.body);
+    expect(raw).not.toContain(user.phone);
+    expect(raw).not.toContain(PASSWORD);
+    expect(raw).not.toContain("pas-le-bon-mot-de-passe");
+    const db = JSON.stringify((await pool.query(`SELECT * FROM admin_actions`)).rows);
+    expect(db).not.toContain(user.phone);
+    expect(db).not.toContain(PASSWORD);
+  });
+});

@@ -45,6 +45,21 @@
   .bar { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; min-width: 60px; }
   .bar > span { display: block; height: 100%; background: var(--primary); border-radius: 4px; }
   .toolbar { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 13px; }
+  .search { display: flex; gap: 10px; }
+  .search input { flex: 1; }
+  .search button { background: var(--primary); color: #fff; white-space: nowrap; }
+  .account { margin-top: 14px; }
+  .account dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; font-size: 14px; }
+  .account dt { color: var(--text-2); font-weight: 600; }
+  .account dd { margin: 0; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+  .pill.ok { background: #e3f6ee; color: var(--good); }
+  .pill.ko { background: #fdecec; color: var(--out); }
+  .btn-warn { background: var(--out); color: #fff; margin-top: 14px; }
+  .msg { font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .msg.ok { color: var(--good); } .msg.ko { color: var(--out); }
+  .journal td { font-size: 13.5px; }
+  .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -69,7 +84,7 @@
   <section id="dash-view" hidden>
     <div class="promise">
       <span aria-hidden="true">🔒</span>
-      <span>Ce tableau ne montre que des totaux. Aucun nom, aucun numéro et aucune donnée financière des utilisateurs n'y apparaît.</span>
+      <span>Aucune donnée financière des utilisateurs n'apparaît dans cet espace. Les chiffres sont des totaux, et l'aide aux utilisateurs ne montre que le nécessaire.</span>
     </div>
     <div class="toolbar">
       <span id="updated">…</span>
@@ -98,6 +113,37 @@
         <tbody id="plans"></tbody>
       </table>
       <p id="paid-breakdown" class="hint" style="color:var(--muted);font-size:13px;margin:12px 0 0"></p>
+    </div>
+
+    <h3>Aider un utilisateur</h3>
+    <div class="card">
+      <form id="search-form" class="search">
+        <input id="search-phone" type="tel" inputmode="tel" placeholder="Numéro de téléphone, ex. 670 00 00 00" autocomplete="off" required>
+        <button type="submit">Rechercher</button>
+      </form>
+      <div id="search-msg" class="msg" role="status"></div>
+      <div id="account" class="account" hidden>
+        <dl>
+          <dt>Numéro</dt><dd id="acc-phone"></dd>
+          <dt>Prénom</dt><dd id="acc-name"></dd>
+          <dt>Inscrit le</dt><dd id="acc-registered"></dd>
+          <dt>Forfait</dt><dd id="acc-plan"></dd>
+          <dt>Dernière activité</dt><dd id="acc-last"></dd>
+          <dt>Connexion</dt><dd id="acc-lock"></dd>
+        </dl>
+        <button id="unlock" class="btn-warn" hidden>Débloquer le compte</button>
+        <div id="unlock-msg" class="msg" role="status"></div>
+      </div>
+      <p class="note">Vous ne voyez que le nécessaire pour aider. Aucune donnée financière n'est accessible ici, et chaque recherche est inscrite au journal.</p>
+    </div>
+
+    <h3>Journal des actions administrateur</h3>
+    <div class="card">
+      <table class="journal">
+        <thead><tr><th>Date et heure</th><th>Action</th><th>Numéro</th><th>Résultat</th></tr></thead>
+        <tbody id="journal"></tbody>
+      </table>
+      <p class="note">Les 100 dernières actions. Ce journal ne peut être ni modifié ni effacé depuis cette page.</p>
     </div>
   </section>
 </main>
@@ -152,6 +198,7 @@
       if (r.status === 401) { sessionStorage.removeItem(KEY); return show(false); }
       if (!r.ok) throw new Error();
       render(await r.json());
+      loadJournal();
     } catch {
       $("updated").textContent = "Impossible de charger les chiffres. Réessayez.";
     }
@@ -183,6 +230,94 @@
     $("updated").textContent = "Mis à jour à " + t.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   }
 
+
+  // ---- Aide aux utilisateurs --------------------------------------------
+  let currentPhone = null;
+  const fmtDate = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "Jamais";
+  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage" };
+  const OUTCOMES = { found: "Trouvé", not_found: "Aucun compte", done: "Débloqué", not_locked: "N'était pas bloqué" };
+
+  async function api(path, body) {
+    const token = sessionStorage.getItem(KEY);
+    const r = await fetch("/admin/api" + path, {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: "Bearer " + token, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (r.status === 401) { sessionStorage.removeItem(KEY); show(false); throw new Error("session"); }
+    return r;
+  }
+
+  function setMsg(id, text, ok) { const el = $(id); el.textContent = text; el.className = "msg " + (ok ? "ok" : "ko"); }
+
+  async function search(e) {
+    e && e.preventDefault();
+    const phone = $("search-phone").value.trim();
+    $("account").hidden = true; setMsg("search-msg", "Recherche…", true); setMsg("unlock-msg", "", true);
+    try {
+      const r = await api("/users/search", { phone });
+      if (r.status === 400) return setMsg("search-msg", "Ce numéro n'est pas valide.", false);
+      if (r.status === 429) return setMsg("search-msg", "Trop de recherches. Réessayez dans un moment.", false);
+      if (!r.ok) throw new Error();
+      const data = await r.json();
+      loadJournal();
+      if (!data.found) return setMsg("search-msg", "Aucun compte avec ce numéro.", false);
+      currentPhone = phone;
+      const a = data.account;
+      setMsg("search-msg", "", true);
+      $("acc-phone").textContent = a.phoneMasked;
+      $("acc-name").textContent = a.firstName || "–";
+      $("acc-registered").textContent = fmtDate(a.registeredAt);
+      $("acc-plan").textContent = a.plan;
+      $("acc-last").textContent = fmtDate(a.lastActiveAt);
+      const lock = $("acc-lock"); lock.replaceChildren();
+      const pill = document.createElement("span");
+      pill.className = "pill " + (a.locked ? "ko" : "ok");
+      pill.textContent = a.locked ? "Bloqué jusqu'à " + new Date(a.lockedUntil).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "Pas bloqué";
+      lock.appendChild(pill);
+      if (a.status === "suspended") { const s2 = document.createElement("span"); s2.className = "pill ko"; s2.style.marginLeft = "6px"; s2.textContent = "Compte suspendu"; lock.appendChild(s2); }
+      $("unlock").hidden = !a.locked;
+      $("account").hidden = false;
+    } catch (err) {
+      if (err.message !== "session") setMsg("search-msg", "Le serveur ne répond pas. Réessayez.", false);
+    }
+  }
+
+  async function unlock() {
+    if (!currentPhone) return;
+    $("unlock").disabled = true;
+    try {
+      const r = await api("/users/unlock", { phone: currentPhone });
+      if (!r.ok) throw new Error();
+      const { unlocked } = await r.json();
+      const pill = document.createElement("span"); pill.className = "pill ok"; pill.textContent = "Pas bloqué";
+      $("acc-lock").replaceChildren(pill);
+      $("unlock").hidden = true;
+      loadJournal();
+      setMsg("unlock-msg", unlocked ? "Compte débloqué. La personne peut se reconnecter avec son PIN." : "Ce compte n'était pas bloqué.", true);
+    } catch (err) {
+      if (err.message !== "session") setMsg("unlock-msg", "Le déblocage a échoué. Réessayez.", false);
+    } finally { $("unlock").disabled = false; }
+  }
+
+  async function loadJournal() {
+    try {
+      const r = await api("/journal");
+      if (!r.ok) return;
+      const { entries } = await r.json();
+      const tbody = $("journal"); tbody.replaceChildren();
+      for (const e of entries) {
+        const tr = document.createElement("tr");
+        for (const v of [fmtDate(e.at), ACTIONS[e.action] || e.action, e.phoneMasked || "–", OUTCOMES[e.outcome] || "–"]) {
+          const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+    } catch { /* session expirée : déjà gérée par api() */ }
+  }
+
+  $("search-form").addEventListener("submit", search);
+  $("unlock").addEventListener("click", unlock);
   $("login-form").addEventListener("submit", login);
   $("refresh").addEventListener("click", load);
   $("logout").addEventListener("click", () => { sessionStorage.removeItem(KEY); show(false); });

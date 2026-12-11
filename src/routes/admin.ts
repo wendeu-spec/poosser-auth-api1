@@ -8,6 +8,15 @@ import { logger } from "../lib/logger.js";
 import { Errors } from "../lib/errors.js";
 import { checkRateLimit } from "../services/rateLimiter.js";
 import { getAdminStats } from "../services/adminStatsService.js";
+import {
+  findSupportCard,
+  listAdminActions,
+  maskPhone,
+  recordAdminAction,
+  unlockAccount,
+} from "../services/adminActionsService.js";
+import { getEntitlements } from "../services/entitlementService.js";
+import { normalizePhone } from "../lib/phone.js";
 
 /**
  * Espace administrateur — étape 1 : tableau de bord en lecture seule.
@@ -111,6 +120,7 @@ adminApiRouter.post("/login", async (req, res, next) => {
     const password = adminPassword()!;
     if (!parsed.success || !sameSecret(parsed.data.password, password)) {
       logger.warn({ ip }, "[admin] mot de passe administrateur refusé");
+      await recordAdminAction({ action: "login_failed", ip });
       throw Errors.invalidCredentials();
     }
 
@@ -120,6 +130,7 @@ adminApiRouter.post("/login", async (req, res, next) => {
       expiresIn: env.ADMIN_SESSION_TTL_SECONDS,
     });
     logger.info({ ip }, "[admin] connexion administrateur");
+    await recordAdminAction({ action: "login", ip });
     res.json({ token, expiresInSeconds: env.ADMIN_SESSION_TTL_SECONDS });
   } catch (err) {
     next(err);
@@ -130,6 +141,82 @@ adminApiRouter.get("/stats", requireAdminToken, async (_req, res, next) => {
   try {
     res.set("Cache-Control", "no-store");
     res.json(await getAdminStats());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Étape 2 : aide aux utilisateurs (recherche, déblocage) et journal.
+//
+// Volontairement ABSENT : la réinitialisation du PIN par l'administrateur.
+// Un code visible par l'admin lui permettrait d'entrer dans le compte ; elle
+// viendra plus tard, avec un code envoyé directement par SMS à l'utilisateur.
+// ---------------------------------------------------------------------------
+
+// Une recherche par numéro est limitée : l'espace admin ne doit pas pouvoir
+// servir à vérifier en masse quels numéros sont inscrits.
+const SEARCH_PER_HOUR = 60;
+
+const phoneSchema = z.object({ phone: z.string().min(4).max(32) });
+
+function parsePhone(req: Request): string {
+  const parsed = phoneSchema.safeParse(req.body);
+  const phone = parsed.success ? normalizePhone(parsed.data.phone) : null;
+  if (!phone) throw Errors.validation({ field: "phone" });
+  return phone;
+}
+
+async function planLabel(userId: string): Promise<string> {
+  const ent = await getEntitlements(userId);
+  if (ent.plan.code === "gratuit") return ent.plan.name;
+  const suffix = ent.status === "trialing" ? " (essai)" : ent.status === "courtesy" ? " (offert)" : "";
+  return ent.plan.name + suffix;
+}
+
+adminApiRouter.post("/users/search", requireAdminToken, async (req, res, next) => {
+  try {
+    const limit = await checkRateLimit("admin_search:global", SEARCH_PER_HOUR, 3600);
+    if (!limit.allowed) throw Errors.rateLimited(limit.retryAfterSeconds);
+    const phone = parsePhone(req);
+    const found = await findSupportCard(phone, planLabel);
+    await recordAdminAction({
+      action: "search",
+      userId: found?.userId ?? null,
+      phoneMasked: maskPhone(phone),
+      outcome: found ? "found" : "not_found",
+      ip: req.ip ?? null,
+    });
+    res.set("Cache-Control", "no-store");
+    res.json(found ? { found: true, account: found.card } : { found: false });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminApiRouter.post("/users/unlock", requireAdminToken, async (req, res, next) => {
+  try {
+    const phone = parsePhone(req);
+    const found = await findSupportCard(phone, planLabel);
+    if (!found) throw Errors.userNotFound();
+    const unlocked = await unlockAccount(found.userId);
+    await recordAdminAction({
+      action: "unlock",
+      userId: found.userId,
+      phoneMasked: maskPhone(phone),
+      outcome: unlocked ? "done" : "not_locked",
+      ip: req.ip ?? null,
+    });
+    res.json({ unlocked });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminApiRouter.get("/journal", requireAdminToken, async (_req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json({ entries: await listAdminActions(100) });
   } catch (err) {
     next(err);
   }

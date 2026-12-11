@@ -33,8 +33,27 @@ Une personne est active si elle a ouvert l'application dans la période :
 chaque connexion et chaque renouvellement automatique de session (environ
 toutes les 15 minutes, application ouverte) crée une ligne dans `sessions`.
 
-## Étapes suivantes (pas encore faites)
+## Étape 2 : aide aux utilisateurs et journal
 
-- Étape 2 : aide aux utilisateurs (débloquer un compte, réinitialiser un PIN
-  par code temporaire choisi ensuite par l'utilisateur lui-même).
-- Étape 3 : connexion renforcée et journal des actions administrateur.
+Dans la même page, partie « Aider un utilisateur » :
+
+- **Rechercher** un compte par numéro. La fiche montre seulement : numéro
+  masqué, prénom (pour vérifier qu'on parle à la bonne personne), date
+  d'inscription, forfait, dernière activité, et si le compte est bloqué.
+  Jamais de nom de famille, de mail, de montant ni d'opération.
+- **Débloquer** un compte bloqué après trop d'erreurs de PIN (15 min). Le PIN
+  lui-même n'est jamais touché : la personne se reconnecte avec son PIN.
+- Recherches limitées à 60 par heure (pas d'annuaire en masse).
+
+**Journal** (table `admin_actions`, migration 040) : chaque connexion admin,
+mot de passe refusé, recherche et déblocage, avec date, numéro masqué et
+résultat. Aucune route ne modifie ni n'efface une ligne.
+
+**Pas de réinitialisation de PIN par l'admin** (décision du 11/12) : un code
+visible par l'admin lui permettrait d'entrer dans le compte. Elle viendra
+quand les SMS fonctionneront, avec un code envoyé directement à l'utilisateur.
+
+## Étape suivante (pas encore faite)
+
+- Étape 3 : connexion admin renforcée.
+- Réinitialisation du PIN par SMS direct à l'utilisateur, quand les SMS marchent.
