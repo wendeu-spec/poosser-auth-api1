@@ -80,6 +80,15 @@ Compteurs SMS et erreurs en mémoire (`src/lib/healthMonitor.ts`) : ils
 repartent de zéro à chaque redémarrage. Les sauvegardes de la base se
 vérifient sur Render.
 
+## Fenêtre « Retours et support »
+
+- Dans l'application : Paramètres › « Votre avis » (problème, question ou
+  idée, 1 000 caractères, case « J'accepte d'être recontacté »). Route
+  `POST /api/feedback`, rattachée au compte du jeton, 10 envois par heure.
+- Dans /admin : retours à traiter et traités, avec prénom et numéro masqué ;
+  le numéro entier seulement si la personne a coché la case. Bouton « Marquer
+  comme traité », inscrit au journal. Table `feedback`, migration 041.
+
 ## Étape suivante (pas encore faite)
 
 - Étape 3 : connexion admin renforcée.

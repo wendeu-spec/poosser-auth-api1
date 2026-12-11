@@ -404,3 +404,79 @@ describe("Espace administrateur : santé du système en période de test", () =>
     }
   });
 });
+
+describe("Retours des utilisateurs (Votre avis) et fenêtre Retours et support", () => {
+  it("un utilisateur envoie un retour ; il faut être connecté", async () => {
+    const user = await registerFreshUser();
+    expect((await request(app).post("/api/feedback").send({ kind: "bug", message: "x" })).status).toBe(401);
+    const res = await request(app)
+      .post("/api/feedback")
+      .set("Authorization", `Bearer ${user.body.accessToken}`)
+      .send({ kind: "bug", message: "Le bouton ne marche pas" });
+    expect(res.status).toBe(201);
+    const bad = await request(app)
+      .post("/api/feedback")
+      .set("Authorization", `Bearer ${user.body.accessToken}`)
+      .send({ kind: "autre", message: "" });
+    expect(bad.status).toBe(400);
+  });
+
+  it("le retour est rattaché au compte du jeton, même si un autre identifiant est envoyé", async () => {
+    const a = await registerFreshUser();
+    const b = await registerFreshUser();
+    await request(app)
+      .post("/api/feedback")
+      .set("Authorization", `Bearer ${a.body.accessToken}`)
+      .send({ kind: "idee", message: "Idée", userId: b.body.user.id })
+      .expect(201);
+    const { rows } = await pool.query(`SELECT user_id FROM feedback`);
+    expect(rows).toEqual([{ user_id: a.body.user.id }]);
+  });
+
+  it("l'admin voit les retours : numéro masqué, ou entier seulement si la personne l'accepte", async () => {
+    const a = await registerFreshUser();
+    const b = await registerFreshUser();
+    await request(app).post("/api/feedback").set("Authorization", `Bearer ${a.body.accessToken}`)
+      .send({ kind: "question", message: "Comment exporter ?" }).expect(201);
+    await request(app).post("/api/feedback").set("Authorization", `Bearer ${b.body.accessToken}`)
+      .send({ kind: "bug", message: "Écran blanc", contactOk: true }).expect(201);
+
+    expect((await request(app).get("/admin/api/feedback")).status).toBe(401);
+    expect((await request(app).get("/admin/api/feedback").set("Authorization", `Bearer ${a.body.accessToken}`)).status).toBe(401);
+
+    const token = await adminToken();
+    const res = await request(app).get("/admin/api/feedback").set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.summary).toMatchObject({ nouveau: 2, traite: 0, bug: 1, question: 1, idee: 0 });
+    const byMsg = Object.fromEntries(res.body.items.map((i: { message: string }) => [i.message, i]));
+    expect(byMsg["Comment exporter ?"].phone).not.toBe(a.phone);
+    expect(byMsg["Comment exporter ?"].phone).toMatch(/•/);
+    expect(byMsg["Écran blanc"].phone).toBe(b.phone);
+    expect(JSON.stringify(res.body)).not.toContain(a.phone);
+    expect(JSON.stringify(res.body)).not.toContain(a.body.user.id);
+  });
+
+  it("l'admin marque un retour traité, c'est inscrit au journal ; les utilisateurs ne le peuvent pas", async () => {
+    const user = await registerFreshUser();
+    await request(app).post("/api/feedback").set("Authorization", `Bearer ${user.body.accessToken}`)
+      .send({ kind: "bug", message: "Souci" }).expect(201);
+    const { rows } = await pool.query<{ id: string }>(`SELECT id FROM feedback`);
+    const id = rows[0]!.id;
+
+    expect((await request(app).post(`/admin/api/feedback/${id}/status`).set("Authorization", `Bearer ${user.body.accessToken}`).send({ status: "traite" })).status).toBe(401);
+
+    const token = await adminToken();
+    const res = await request(app).post(`/admin/api/feedback/${id}/status`).set("Authorization", `Bearer ${token}`).send({ status: "traite" });
+    expect(res.status).toBe(200);
+    const list = (await request(app).get("/admin/api/feedback?status=nouveau").set("Authorization", `Bearer ${token}`)).body;
+    expect(list.items).toHaveLength(0);
+    expect(list.summary.traite).toBe(1);
+
+    const unknown = await request(app).post("/admin/api/feedback/3f2b8c1e-1234-4abc-9def-0123456789ab/status").set("Authorization", `Bearer ${token}`).send({ status: "traite" });
+    expect(unknown.status).toBe(404);
+
+    const journal = (await request(app).get("/admin/api/journal").set("Authorization", `Bearer ${token}`)).body.entries;
+    expect(journal[0]).toMatchObject({ action: "feedback_status", outcome: "traite" });
+    expect(JSON.stringify(journal)).not.toContain(user.phone);
+  });
+});

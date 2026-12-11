@@ -10,6 +10,7 @@ import { checkRateLimit } from "../services/rateLimiter.js";
 import { getAdminStats } from "../services/adminStatsService.js";
 import { getAdminSubscriptions } from "../services/adminSubscriptionsService.js";
 import { getAdminHealth } from "../services/adminHealthService.js";
+import { listFeedbackForAdmin, setFeedbackStatus } from "../services/feedbackService.js";
 import {
   findSupportCard,
   listAdminActions,
@@ -153,6 +154,41 @@ adminApiRouter.get("/health", requireAdminToken, async (_req, res, next) => {
   try {
     res.set("Cache-Control", "no-store");
     res.json(await getAdminHealth());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fenêtre « Retours et support » : les retours envoyés depuis l'application.
+adminApiRouter.get("/feedback", requireAdminToken, async (req, res, next) => {
+  try {
+    const status = req.query["status"];
+    const filter = status === "nouveau" || status === "traite" ? status : undefined;
+    res.set("Cache-Control", "no-store");
+    res.json(await listFeedbackForAdmin(filter));
+  } catch (err) {
+    next(err);
+  }
+});
+
+const feedbackStatusSchema = z.object({ status: z.enum(["nouveau", "traite"]) });
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+adminApiRouter.post("/feedback/:id/status", requireAdminToken, async (req, res, next) => {
+  try {
+    const id = req.params["id"];
+    const parsed = feedbackStatusSchema.safeParse(req.body);
+    if (typeof id !== "string" || !UUID_RE.test(id) || !parsed.success) throw Errors.validation({ field: "status" });
+    const done = await setFeedbackStatus(id, parsed.data.status);
+    if (!done) throw Errors.feedbackNotFound();
+    await recordAdminAction({
+      action: "feedback_status",
+      userId: done.userId,
+      phoneMasked: done.phoneMasked,
+      outcome: parsed.data.status,
+      ip: req.ip ?? null,
+    });
+    res.json({ status: parsed.data.status });
   } catch (err) {
     next(err);
   }

@@ -66,6 +66,13 @@
   .health-banner.ok { background: #e3f6ee; color: var(--good); }
   .health-banner.attention { background: #fff4e0; color: #a15c00; }
   .health-banner.probleme { background: #fdecec; color: var(--out); }
+  .fb { border-top: 1px solid var(--grid); padding: 12px 0; }
+  .fb:first-child { border-top: 0; padding-top: 0; }
+  .fb-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--text-2); }
+  .fb-msg { margin: 8px 0; white-space: pre-wrap; word-break: break-word; font-size: 14.5px; }
+  .fb-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .fb-tabs button { background: var(--primary-soft); color: var(--primary); padding: 6px 12px; font-size: 13px; }
+  .fb-tabs button[aria-pressed="true"] { background: var(--primary); color: #fff; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -144,6 +151,20 @@
         <tbody id="subs"></tbody>
       </table>
       <p class="note" id="rev-note"></p>
+    </div>
+
+    <h3>Retours et support</h3>
+    <div class="grid">
+      <div class="card tile"><div class="label">À traiter</div><div class="value" id="fb-new">–</div><div class="hint" id="fb-new-hint"></div></div>
+      <div class="card tile"><div class="label">Traités</div><div class="value" id="fb-done">–</div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="fb-tabs">
+        <button type="button" data-fb="nouveau" aria-pressed="true">À traiter</button>
+        <button type="button" data-fb="" aria-pressed="false">Tous</button>
+      </div>
+      <div id="fb-list"></div>
+      <p class="note">Les retours sont envoyés depuis l'application (Paramètres, « Votre avis »). Le numéro entier n'apparaît que si la personne a accepté d'être recontactée.</p>
     </div>
 
     <h3>Aider un utilisateur</h3>
@@ -231,6 +252,7 @@
       render(await r.json());
       loadHealth();
       loadSubscriptions();
+      loadFeedback();
       loadJournal();
     } catch {
       $("updated").textContent = "Impossible de charger les chiffres. Réessayez.";
@@ -267,8 +289,8 @@
   // ---- Aide aux utilisateurs --------------------------------------------
   let currentPhone = null;
   const fmtDate = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "Jamais";
-  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage" };
-  const OUTCOMES = { found: "Trouvé", not_found: "Aucun compte", done: "Débloqué", not_locked: "N'était pas bloqué" };
+  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage", feedback_status: "Retour" };
+  const OUTCOMES = { found: "Trouvé", not_found: "Aucun compte", done: "Débloqué", not_locked: "N'était pas bloqué", traite: "Marqué traité", nouveau: "Remis à traiter" };
 
   async function api(path, body) {
     const token = sessionStorage.getItem(KEY);
@@ -440,6 +462,55 @@
       if (err.message !== "session") { $("health-banner").className = "health-banner probleme"; $("health-banner").textContent = "Impossible de lire l'état du système."; }
     }
   }
+
+  // ---- Retours et support -----------------------------------------------
+  const KINDS = { bug: ["ko", "Problème"], question: ["warn", "Question"], idee: ["ok", "Idée"] };
+  let fbFilter = "nouveau";
+
+  async function loadFeedback() {
+    try {
+      const r = await api("/feedback" + (fbFilter ? "?status=" + fbFilter : ""));
+      if (!r.ok) return;
+      const d = await r.json();
+      $("fb-new").textContent = fmt(d.summary.nouveau);
+      $("fb-new-hint").textContent = fmt(d.summary.bug) + " problème(s), " + fmt(d.summary.question) + " question(s), " + fmt(d.summary.idee) + " idée(s)";
+      $("fb-done").textContent = fmt(d.summary.traite);
+      const list = $("fb-list"); list.replaceChildren();
+      if (!d.items.length) {
+        const p = document.createElement("p"); p.className = "note"; p.style.marginTop = "0";
+        p.textContent = fbFilter ? "Aucun retour à traiter." : "Aucun retour pour l'instant.";
+        list.appendChild(p);
+      }
+      for (const f of d.items) {
+        const box = document.createElement("div"); box.className = "fb";
+        const head = document.createElement("div"); head.className = "fb-head";
+        const [cls, label] = KINDS[f.kind];
+        const pill = document.createElement("span"); pill.className = "pill " + cls; pill.textContent = label;
+        const who = document.createElement("span");
+        who.textContent = (f.firstName || "–") + " · " + f.phone + (f.contactOk ? " · accepte d'être recontacté" : "") + " · " + fmtDate(f.createdAt);
+        head.append(pill, who);
+        if (f.status === "traite") { const done = document.createElement("span"); done.className = "pill ok"; done.textContent = "Traité"; head.appendChild(done); }
+        const msg = document.createElement("div"); msg.className = "fb-msg"; msg.textContent = f.message;
+        const btn = document.createElement("button"); btn.className = "btn-light";
+        btn.textContent = f.status === "traite" ? "Remettre à traiter" : "Marquer comme traité";
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          try {
+            const res = await api("/feedback/" + f.id + "/status", { status: f.status === "traite" ? "nouveau" : "traite" });
+            if (!res.ok) throw new Error();
+            loadFeedback(); loadJournal();
+          } catch { btn.disabled = false; }
+        });
+        box.append(head, msg, btn);
+        list.appendChild(box);
+      }
+    } catch { /* session expirée : déjà gérée par api() */ }
+  }
+  document.querySelectorAll("[data-fb]").forEach((b) => b.addEventListener("click", () => {
+    fbFilter = b.dataset.fb;
+    document.querySelectorAll("[data-fb]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    loadFeedback();
+  }));
   $("search-form").addEventListener("submit", search);
   $("unlock").addEventListener("click", unlock);
   $("login-form").addEventListener("submit", login);
