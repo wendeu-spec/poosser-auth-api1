@@ -89,6 +89,14 @@ vérifient sur Render.
   le numéro entier seulement si la personne a coché la case. Bouton « Marquer
   comme traité », inscrit au journal. Table `feedback`, migration 041.
 
+## Fenêtre « Annonces dans l'application »
+
+- Dans /admin : écrire un message (280 caractères), type Information ou
+  Maintenance, durée de 1 à 30 jours ; « Arrêter maintenant » à tout moment.
+  Publication et arrêt inscrits au journal. Table `announcements`, migration 042.
+- Dans l'app : bandeau en haut, chargé après la connexion (`GET /api/announcements`,
+  3 au plus) ; une croix le masque sur cet appareil.
+
 ## Étape suivante (pas encore faite)
 
 - Étape 3 : connexion admin renforcée.

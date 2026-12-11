@@ -1010,6 +1010,10 @@
 
 <main>
 
+  <!-- Annonces de l'équipe POOSSER (maintenance, nouveauté), écrites depuis
+       l'espace administrateur. Une croix les masque sur cet appareil. -->
+  <div id="announcementsBar" hidden></div>
+
   <!-- Bannière de rappel pour la proposition automatique de budget mensuel
        (reprise du mois précédent) — visible sur toutes les vues tant qu'une
        proposition "pending" existe, voir budgetProposalService.ts côté
@@ -3256,6 +3260,8 @@ async function bootstrapAfterAuth(){
   // Formule courante : purement informative, son échec ne doit jamais
   // empêcher l'application de fonctionner (loadSubscription avale l'erreur).
   await loadSubscription();
+  // Annonces de l'équipe : jamais bloquant, sans attendre la réponse.
+  loadAnnouncements();
   populateCategorySelect();
   populateBudgetCategorySelect();
   populateEventCategorySelect();
@@ -3263,6 +3269,45 @@ async function bootstrapAfterAuth(){
   populateAccountSelects();
   syncTxMethodWithAccount();
   renderAll();
+}
+
+/* ---- Annonces de l'équipe POOSSER ---- */
+const ANNONCES_MASQUEES_KEY = 'poosser_annonces_masquees';
+async function loadAnnouncements(){
+  const bar = document.getElementById('announcementsBar');
+  try {
+    const res = await apiFetch('/api/announcements', { auth: true });
+    let masquees = [];
+    try { masquees = JSON.parse(localStorage.getItem(ANNONCES_MASQUEES_KEY) || '[]'); } catch { masquees = []; }
+    const visibles = (res.announcements || []).filter(a => !masquees.includes(a.id));
+    bar.replaceChildren();
+    for(const a of visibles){
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.setAttribute('role', 'status');
+      card.style.cssText = 'margin-bottom:14px; display:flex; gap:12px; align-items:flex-start; justify-content:space-between; border-left:4px solid ' + (a.level === 'maintenance' ? 'var(--accent)' : 'var(--primary)') + ';';
+      const txt = document.createElement('div');
+      const titre = document.createElement('strong');
+      titre.textContent = a.level === 'maintenance' ? 'Maintenance' : 'Message de l\'équipe POOSSER';
+      const corps = document.createElement('div');
+      corps.className = 'sub'; corps.style.marginTop = '2px'; corps.textContent = a.message;
+      txt.append(titre, corps);
+      const fermer = document.createElement('button');
+      fermer.type = 'button'; fermer.className = 'btn btn-ghost'; fermer.textContent = '✕';
+      fermer.setAttribute('aria-label', 'Masquer ce message');
+      fermer.addEventListener('click', ()=>{
+        masquees = masquees.concat(a.id).slice(-50);
+        try { localStorage.setItem(ANNONCES_MASQUEES_KEY, JSON.stringify(masquees)); } catch {}
+        card.remove();
+        if(!bar.children.length) bar.hidden = true;
+      });
+      card.append(txt, fermer);
+      bar.appendChild(card);
+    }
+    bar.hidden = !visibles.length;
+  } catch {
+    bar.hidden = true; // une annonce manquée ne doit jamais gêner l'application
+  }
 }
 
 async function onAuthenticated(data){

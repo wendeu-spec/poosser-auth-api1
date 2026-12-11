@@ -33,6 +33,7 @@ import * as budgetProposals from "../services/budgetProposalService.js";
 import * as accounts from "../services/accountService.js";
 import { parseMobileMoneySms } from "../lib/smsParser.js";
 import { createFeedback } from "../services/feedbackService.js";
+import { listActiveAnnouncements } from "../services/announcementService.js";
 import { checkRateLimit } from "../services/rateLimiter.js";
 import { z } from "zod";
 import { consumeQuota, getSubscriptionView } from "../services/entitlementService.js";
@@ -462,6 +463,11 @@ const feedbackSchema = z.object({
   kind: z.enum(["bug", "question", "idee"]),
   message: z.string().trim().min(1).max(1000),
   contactOk: z.boolean().default(false),
+});
+
+// Annonces de l'équipe POOSSER (bandeau en haut de l'application).
+businessRouter.get("/announcements", async (_req, res) => {
+  res.json({ announcements: await listActiveAnnouncements() });
 });
 
 businessRouter.post("/feedback", validateBody(feedbackSchema), async (req, res) => {

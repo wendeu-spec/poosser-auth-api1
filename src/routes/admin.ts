@@ -11,6 +11,7 @@ import { getAdminStats } from "../services/adminStatsService.js";
 import { getAdminSubscriptions } from "../services/adminSubscriptionsService.js";
 import { getAdminHealth } from "../services/adminHealthService.js";
 import { listFeedbackForAdmin, setFeedbackStatus } from "../services/feedbackService.js";
+import { createAnnouncement, listAnnouncementsForAdmin, stopAnnouncement } from "../services/announcementService.js";
 import {
   findSupportCard,
   listAdminActions,
@@ -43,6 +44,7 @@ import { normalizePhone } from "../lib/phone.js";
  */
 
 const MIN_PASSWORD_LENGTH = 16;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ADMIN_AUDIENCE = "poosser-admin";
 const LOGIN_PER_IP = 5;
 const LOGIN_PER_IP_WINDOW_SECONDS = 900;
@@ -172,7 +174,6 @@ adminApiRouter.get("/feedback", requireAdminToken, async (req, res, next) => {
 });
 
 const feedbackStatusSchema = z.object({ status: z.enum(["nouveau", "traite"]) });
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 adminApiRouter.post("/feedback/:id/status", requireAdminToken, async (req, res, next) => {
   try {
@@ -189,6 +190,46 @@ adminApiRouter.post("/feedback/:id/status", requireAdminToken, async (req, res, 
       ip: req.ip ?? null,
     });
     res.json({ status: parsed.data.status });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fenêtre « Annonces » : un message court affiché à tous dans l'application.
+adminApiRouter.get("/announcements", requireAdminToken, async (_req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json({ announcements: await listAnnouncementsForAdmin() });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const announcementSchema = z.object({
+  message: z.string().trim().min(1).max(280),
+  level: z.enum(["info", "maintenance"]).default("info"),
+  days: z.number().int().min(1).max(30).default(7),
+});
+
+adminApiRouter.post("/announcements", requireAdminToken, async (req, res, next) => {
+  try {
+    const parsed = announcementSchema.safeParse(req.body);
+    if (!parsed.success) throw Errors.validation({ fields: Object.keys(parsed.error.flatten().fieldErrors) });
+    const created = await createAnnouncement(parsed.data);
+    await recordAdminAction({ action: "announcement_create", outcome: parsed.data.level, ip: req.ip ?? null });
+    res.status(201).json(created);
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminApiRouter.post("/announcements/:id/stop", requireAdminToken, async (req, res, next) => {
+  try {
+    const id = req.params["id"];
+    if (typeof id !== "string" || !UUID_RE.test(id)) throw Errors.validation({ field: "id" });
+    if (!(await stopAnnouncement(id))) throw Errors.announcementNotFound();
+    await recordAdminAction({ action: "announcement_stop", ip: req.ip ?? null });
+    res.json({ stopped: true });
   } catch (err) {
     next(err);
   }

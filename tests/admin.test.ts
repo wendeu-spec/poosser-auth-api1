@@ -480,3 +480,44 @@ describe("Retours des utilisateurs (Votre avis) et fenêtre Retours et support",
     expect(JSON.stringify(journal)).not.toContain(user.phone);
   });
 });
+
+describe("Annonces dans l'application", () => {
+  it("l'admin publie une annonce, les utilisateurs connectés la voient, puis plus après l'arrêt", async () => {
+    const user = await registerFreshUser();
+    const token = await adminToken();
+
+    expect((await request(app).post("/admin/api/announcements").send({ message: "x" })).status).toBe(401);
+    expect((await request(app).post("/admin/api/announcements").set("Authorization", `Bearer ${user.body.accessToken}`).send({ message: "x" })).status).toBe(401);
+    expect((await request(app).get("/api/announcements")).status).toBe(401);
+
+    const created = await request(app).post("/admin/api/announcements").set("Authorization", `Bearer ${token}`)
+      .send({ message: "Maintenance ce soir de 22 h à 23 h.", level: "maintenance", days: 1 });
+    expect(created.status).toBe(201);
+    expect(created.body.active).toBe(true);
+
+    const seen = await request(app).get("/api/announcements").set("Authorization", `Bearer ${user.body.accessToken}`);
+    expect(seen.body.announcements).toEqual([{ id: created.body.id, message: "Maintenance ce soir de 22 h à 23 h.", level: "maintenance" }]);
+
+    expect((await request(app).post(`/admin/api/announcements/${created.body.id}/stop`).set("Authorization", `Bearer ${token}`).send({})).status).toBe(200);
+    expect((await request(app).post(`/admin/api/announcements/${created.body.id}/stop`).set("Authorization", `Bearer ${token}`).send({})).status).toBe(404);
+    const after = await request(app).get("/api/announcements").set("Authorization", `Bearer ${user.body.accessToken}`);
+    expect(after.body.announcements).toEqual([]);
+
+    const journal = (await request(app).get("/admin/api/journal").set("Authorization", `Bearer ${token}`)).body.entries;
+    expect(journal.slice(0, 2).map((e: { action: string }) => e.action)).toEqual(["announcement_stop", "announcement_create"]);
+  });
+
+  it("refuse un message vide ou trop long, et une durée hors limites", async () => {
+    const token = await adminToken();
+    for (const body of [{ message: "" }, { message: "a".repeat(281) }, { message: "ok", days: 0 }, { message: "ok", days: 31 }, { message: "ok", level: "urgent" }]) {
+      expect((await request(app).post("/admin/api/announcements").set("Authorization", `Bearer ${token}`).send(body)).status).toBe(400);
+    }
+  });
+
+  it("une annonce terminée n'est plus montrée", async () => {
+    const user = await registerFreshUser();
+    await pool.query(`INSERT INTO announcements (message, starts_at, ends_at) VALUES ('Ancienne', now() - interval '3 days', now() - interval '1 day')`);
+    const res = await request(app).get("/api/announcements").set("Authorization", `Bearer ${user.body.accessToken}`);
+    expect(res.body.announcements).toEqual([]);
+  });
+});

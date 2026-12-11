@@ -167,6 +167,28 @@
       <p class="note">Les retours sont envoyés depuis l'application (Paramètres, « Votre avis »). Le numéro entier n'apparaît que si la personne a accepté d'être recontactée.</p>
     </div>
 
+    <h3>Annonces dans l'application</h3>
+    <div class="card">
+      <form id="ann-form">
+        <label for="ann-message">Message affiché à tous les utilisateurs (280 caractères au plus)</label>
+        <textarea id="ann-message" maxlength="280" rows="3" required style="width:100%;padding:12px;border:1px solid #c5cfdd;border-radius:10px;font:inherit;font-size:15px;"></textarea>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
+          <div><label for="ann-level">Type</label>
+            <select id="ann-level" style="padding:10px;border:1px solid #c5cfdd;border-radius:10px;font:inherit">
+              <option value="info">Information</option><option value="maintenance">Maintenance</option>
+            </select></div>
+          <div><label for="ann-days">Affichée pendant</label>
+            <select id="ann-days" style="padding:10px;border:1px solid #c5cfdd;border-radius:10px;font:inherit">
+              <option value="1">1 jour</option><option value="3">3 jours</option><option value="7" selected>7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option>
+            </select></div>
+          <button type="submit" style="background:var(--primary);color:#fff">Publier</button>
+        </div>
+        <div id="ann-msg" class="msg" role="status"></div>
+      </form>
+      <div id="ann-list" style="margin-top:8px"></div>
+      <p class="note">Chaque utilisateur peut masquer une annonce sur son appareil. N'écrivez jamais d'information personnelle dans une annonce.</p>
+    </div>
+
     <h3>Aider un utilisateur</h3>
     <div class="card">
       <form id="search-form" class="search">
@@ -253,6 +275,7 @@
       loadHealth();
       loadSubscriptions();
       loadFeedback();
+      loadAnnouncements();
       loadJournal();
     } catch {
       $("updated").textContent = "Impossible de charger les chiffres. Réessayez.";
@@ -289,8 +312,8 @@
   // ---- Aide aux utilisateurs --------------------------------------------
   let currentPhone = null;
   const fmtDate = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "Jamais";
-  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage", feedback_status: "Retour" };
-  const OUTCOMES = { found: "Trouvé", not_found: "Aucun compte", done: "Débloqué", not_locked: "N'était pas bloqué", traite: "Marqué traité", nouveau: "Remis à traiter" };
+  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage", feedback_status: "Retour", announcement_create: "Annonce publiée", announcement_stop: "Annonce arrêtée" };
+  const OUTCOMES = { found: "Trouvé", not_found: "Aucun compte", done: "Débloqué", not_locked: "N'était pas bloqué", traite: "Marqué traité", nouveau: "Remis à traiter", info: "Information", maintenance: "Maintenance" };
 
   async function api(path, body) {
     const token = sessionStorage.getItem(KEY);
@@ -511,6 +534,54 @@
     document.querySelectorAll("[data-fb]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     loadFeedback();
   }));
+
+  // ---- Annonces ----------------------------------------------------------
+  async function loadAnnouncements() {
+    try {
+      const r = await api("/announcements");
+      if (!r.ok) return;
+      const { announcements } = await r.json();
+      const list = $("ann-list"); list.replaceChildren();
+      for (const a of announcements) {
+        const box = document.createElement("div"); box.className = "fb";
+        const head = document.createElement("div"); head.className = "fb-head";
+        const pill = document.createElement("span");
+        pill.className = "pill " + (a.active ? "ok" : "");
+        pill.textContent = a.active ? "Affichée" : a.stoppedAt ? "Arrêtée" : "Terminée";
+        if (!a.active) { pill.style.background = "var(--grid)"; pill.style.color = "var(--text-2)"; }
+        const info = document.createElement("span");
+        info.textContent = (a.level === "maintenance" ? "Maintenance" : "Information") + " · du " + fmtDate(a.startsAt) + " au " + fmtDate(a.stoppedAt || a.endsAt);
+        head.append(pill, info);
+        const msg = document.createElement("div"); msg.className = "fb-msg"; msg.textContent = a.message;
+        box.append(head, msg);
+        if (a.active) {
+          const stop = document.createElement("button"); stop.className = "btn-light"; stop.textContent = "Arrêter maintenant";
+          stop.addEventListener("click", async () => {
+            stop.disabled = true;
+            try { const res = await api("/announcements/" + a.id + "/stop", {}); if (!res.ok) throw new Error(); loadAnnouncements(); loadJournal(); }
+            catch { stop.disabled = false; }
+          });
+          box.appendChild(stop);
+        }
+        list.appendChild(box);
+      }
+    } catch { /* session expirée : déjà gérée par api() */ }
+  }
+
+  $("ann-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const message = $("ann-message").value.trim();
+    if (!message) return;
+    try {
+      const r = await api("/announcements", { message, level: $("ann-level").value, days: Number($("ann-days").value) });
+      if (!r.ok) throw new Error();
+      $("ann-message").value = "";
+      setMsg("ann-msg", "Annonce publiée. Elle apparaît à l'ouverture de l'application.", true);
+      loadAnnouncements(); loadJournal();
+    } catch (err) {
+      if (err.message !== "session") setMsg("ann-msg", "La publication a échoué. Réessayez.", false);
+    }
+  });
   $("search-form").addEventListener("submit", search);
   $("unlock").addEventListener("click", unlock);
   $("login-form").addEventListener("submit", login);

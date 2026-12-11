@@ -6,7 +6,7 @@ import { logger } from "../lib/logger.js";
  * Journal des actions de l'administrateur, en ajout seul. Rien de secret n'y
  * entre : ni mot de passe, ni PIN, ni code, et le numéro seulement masqué.
  */
-export type AdminAction = "login" | "login_failed" | "search" | "unlock" | "feedback_status";
+export type AdminAction = "login" | "login_failed" | "search" | "unlock" | "feedback_status" | "announcement_create" | "announcement_stop";
 
 /** +237670000012 → "+237 6•• ••• •12" : on garde l'indicatif, le 1er et les 2 derniers chiffres. */
 export function maskPhone(e164: string): string {
