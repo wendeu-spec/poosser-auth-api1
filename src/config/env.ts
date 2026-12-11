@@ -123,7 +123,14 @@ const envSchema = z.object({
   // comptés, mais RIEN n'est jamais refusé. Permet de déployer les contrôles
   // sans changer le comportement, puis de les allumer quand les écrans de
   // paiement sont prêts (voir src/services/entitlementService.ts).
-  PLANS_ENFORCED: z.coerce.boolean().default(false),
+  // Pas z.coerce.boolean() : il lit le texte "false" comme true (Boolean("false")),
+  // si bien que PLANS_ENFORCED=false ALLUMAIT les limites. Seuls "true", "1",
+  // "yes", "on" (casse ignorée) valent true ; tout le reste, vide compris, vaut false.
+  PLANS_ENFORCED: z
+    .string()
+    .optional()
+    .default("false")
+    .transform((v) => ["true", "1", "yes", "on"].includes(v.trim().toLowerCase())),
   // Jours de tolérance après l'échéance avant de retomber au Gratuit.
   PLAN_GRACE_DAYS: z.coerce.number().int().min(0).max(90).default(7),
   // Durée de l'essai Premium offert à l'inscription.
