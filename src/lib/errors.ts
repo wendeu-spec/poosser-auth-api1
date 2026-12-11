@@ -37,6 +37,7 @@ export const Errors = {
   refreshInvalid: () => new AppError("REFRESH_INVALID", 401),
   refreshReuseDetected: () => new AppError("REFRESH_REUSE_DETECTED", 401),
   deviceNotFound: () => new AppError("DEVICE_NOT_FOUND", 404),
+  userNotFound: () => new AppError("USER_NOT_FOUND", 404),
   transactionPinNotSet: () => new AppError("TRANSACTION_PIN_NOT_SET", 400),
   unauthorized: () => new AppError("UNAUTHORIZED", 401),
   forbidden: () => new AppError("FORBIDDEN", 403),

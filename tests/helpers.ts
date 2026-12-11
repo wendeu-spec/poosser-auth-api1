@@ -17,6 +17,7 @@ export async function resetDb(): Promise<void> {
   await pool.query(`
     TRUNCATE TABLE
       used_otp_tickets,
+      admin_actions,
       security_events,
       login_attempts,
       rate_limit_buckets,
