@@ -86,3 +86,23 @@ describe("à la récupération, l'échec ne révèle rien", () => {
     expect(envoi.appels).toBe(1);
   });
 });
+
+describe("pendant la période de test (code d'invitation actif)", () => {
+  it("une panne d'envoi ne bloque pas l'inscription : le code d'invitation passe", async () => {
+    const { env } = await import("../src/config/env.js");
+    env.PILOT_INVITE_CODE = "582947";
+    env.PILOT_INVITE_UNTIL = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    try {
+      envoi.echoue = true;
+      const phone = numeroNeuf();
+      await demanderCode(phone, "registration").expect(200);
+      await request(app)
+        .post("/auth/verify-otp")
+        .send({ phone, purpose: "registration", code: "582947" })
+        .expect(200);
+    } finally {
+      env.PILOT_INVITE_CODE = "";
+      env.PILOT_INVITE_UNTIL = "";
+    }
+  });
+});
