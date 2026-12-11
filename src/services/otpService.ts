@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
 import { env } from "../config/env.js";
-import { generateOtpCode, hashShortSecret, verifyShortSecret } from "../lib/crypto.js";
+import { constantTimeEqual, generateOtpCode, hashShortSecret, isWeakPin, verifyShortSecret } from "../lib/crypto.js";
 import { signOtpTicket, verifyOtpTicket, type OtpTicketClaims } from "../lib/jwt.js";
 import { checkRateLimit } from "./rateLimiter.js";
 import { smsProvider } from "./sms/index.js";
@@ -10,6 +10,21 @@ import { Errors } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
 
 export type OtpPurpose = "registration" | "account_recovery";
+
+/**
+ * Code d'invitation de la période de test (voir PILOT_INVITE_CODE dans
+ * src/config/env.ts). Ne vaut QUE pour l'inscription. Refusé s'il est trivial
+ * (123456, 000000...), si la date de fin est absente ou dépassée.
+ */
+export function isPilotInviteCode(purpose: OtpPurpose, code: string, now: Date = new Date()): boolean {
+  if (purpose !== "registration") return false;
+  const invite = env.PILOT_INVITE_CODE;
+  const until = env.PILOT_INVITE_UNTIL;
+  if (!invite || !until || isWeakPin(invite)) return false;
+  const end = Date.parse(`${until}T23:59:59+01:00`);
+  if (Number.isNaN(end) || now.getTime() > end) return false;
+  return constantTimeEqual(code, invite);
+}
 
 export interface RequestOtpResult {
   expiresInSeconds: number;
@@ -161,7 +176,8 @@ export async function verifyOtp(
     throw Errors.otpInvalid();
   }
 
-  const isValid = await verifyShortSecret(challenge.code_hash, code);
+  const viaInvite = isPilotInviteCode(purpose, code);
+  const isValid = viaInvite || (await verifyShortSecret(challenge.code_hash, code));
   if (!isValid) {
     await pool.query(`UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = $1`, [challenge.id]);
     await logSecurityEvent({ type: "otp_invalid", ip, metadata: { purpose, reason: "wrong_code" } });
@@ -169,6 +185,9 @@ export async function verifyOtp(
   }
 
   await pool.query(`UPDATE otp_challenges SET consumed_at = now() WHERE id = $1`, [challenge.id]);
+  if (viaInvite) {
+    logger.info({ phoneE164, purpose }, "[otp] inscription par code d'invitation (période de test)");
+  }
 
   const ticket = signOtpTicket({ phone: phoneE164, purpose, jti: randomUUID() });
   return { otpVerificationTicket: ticket, expiresInSeconds: env.OTP_TICKET_TTL_SECONDS };
