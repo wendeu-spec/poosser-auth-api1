@@ -290,3 +290,19 @@ describe("GET /api/subscription", () => {
     await request(app).get("/api/subscription").expect(401);
   });
 });
+
+describe("Lecture du réglage PLANS_ENFORCED", () => {
+  it('"false" éteint les limites, "true" les allume (régression z.coerce.boolean)', async () => {
+    const { execFileSync } = await import("node:child_process");
+    const read = (value: string) =>
+      execFileSync(
+        process.execPath,
+        ["--import", "tsx", "-e", 'import("./src/config/env.ts").then(m => process.stdout.write(String(m.env.PLANS_ENFORCED)))'],
+        { env: { ...process.env, PLANS_ENFORCED: value }, encoding: "utf8" },
+      ).trim();
+    expect(read("false")).toBe("false");
+    expect(read("")).toBe("false");
+    expect(read("true")).toBe("true");
+    expect(read("TRUE")).toBe("true");
+  });
+});
