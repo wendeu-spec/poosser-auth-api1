@@ -8,6 +8,7 @@ import { logger } from "../lib/logger.js";
 import { Errors } from "../lib/errors.js";
 import { checkRateLimit } from "../services/rateLimiter.js";
 import { getAdminStats } from "../services/adminStatsService.js";
+import { getAdminSubscriptions } from "../services/adminSubscriptionsService.js";
 import {
   findSupportCard,
   listAdminActions,
@@ -141,6 +142,16 @@ adminApiRouter.get("/stats", requireAdminToken, async (_req, res, next) => {
   try {
     res.set("Cache-Control", "no-store");
     res.json(await getAdminStats());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fenêtre « Abonnements et revenus » : abonnements payés à POOSSER, en totaux.
+adminApiRouter.get("/subscriptions", requireAdminToken, async (_req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json(await getAdminSubscriptions());
   } catch (err) {
     next(err);
   }

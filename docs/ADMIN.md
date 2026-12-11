@@ -53,6 +53,16 @@ résultat. Aucune route ne modifie ni n'efface une ligne.
 visible par l'admin lui permettrait d'entrer dans le compte. Elle viendra
 quand les SMS fonctionneront, avec un code envoyé directement à l'utilisateur.
 
+## Fenêtre « Abonnements et revenus »
+
+- Par forfait payant : combien paient, combien sont en essai, combien l'ont
+  offert. Échéances dans les 7 jours, comptes en délai de grâce.
+- Revenus du mois et du mois dernier (heure de Douala), paiements échoués et
+  en attente, lus dans `subscription_payments`.
+- Tant que le paiement Mobile Money n'est pas branché, cette table est vide :
+  les revenus affichent 0 et se rempliront d'eux-mêmes ensuite.
+- Ce sont les abonnements payés à POOSSER, jamais l'argent des utilisateurs.
+
 ## Étape suivante (pas encore faite)
 
 - Étape 3 : connexion admin renforcée.

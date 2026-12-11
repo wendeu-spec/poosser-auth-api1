@@ -115,6 +115,21 @@
       <p id="paid-breakdown" class="hint" style="color:var(--muted);font-size:13px;margin:12px 0 0"></p>
     </div>
 
+    <h3>Abonnements et revenus</h3>
+    <div class="grid">
+      <div class="card tile"><div class="label">Revenus du mois</div><div class="value" id="rev-month">–</div><div class="hint" id="rev-month-hint"></div></div>
+      <div class="card tile"><div class="label">Mois dernier</div><div class="value" id="rev-last">–</div><div class="hint" id="rev-last-hint"></div></div>
+      <div class="card tile"><div class="label">Paiements échoués</div><div class="value" id="rev-failed">–</div><div class="hint">Ce mois-ci</div></div>
+      <div class="card tile"><div class="label">Échéance dans 7 jours</div><div class="value" id="sub-expiring">–</div><div class="hint" id="sub-grace"></div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Forfait payant</th><th class="num">Payés</th><th class="num">En essai</th><th class="num">Offerts</th><th class="num">Total</th></tr></thead>
+        <tbody id="subs"></tbody>
+      </table>
+      <p class="note" id="rev-note"></p>
+    </div>
+
     <h3>Aider un utilisateur</h3>
     <div class="card">
       <form id="search-form" class="search">
@@ -198,6 +213,7 @@
       if (r.status === 401) { sessionStorage.removeItem(KEY); return show(false); }
       if (!r.ok) throw new Error();
       render(await r.json());
+      loadSubscriptions();
       loadJournal();
     } catch {
       $("updated").textContent = "Impossible de charger les chiffres. Réessayez.";
@@ -316,6 +332,48 @@
     } catch { /* session expirée : déjà gérée par api() */ }
   }
 
+
+  // ---- Abonnements et revenus -------------------------------------------
+  const money = (list) => {
+    if (!list.length) return "0 FCFA";
+    return list.map((x) => fmt(x.amount) + " " + (x.currency === "XAF" ? "FCFA" : x.currency)).join(" + ");
+  };
+  const countOf = (list) => list.reduce((n, x) => n + x.count, 0);
+
+  async function loadSubscriptions() {
+    try {
+      const r = await api("/subscriptions");
+      if (!r.ok) return;
+      const d = await r.json();
+      $("rev-month").textContent = money(d.revenue.thisMonth);
+      $("rev-month-hint").textContent = countOf(d.revenue.thisMonth) + " paiement(s) reçu(s)";
+      $("rev-last").textContent = money(d.revenue.lastMonth);
+      $("rev-last-hint").textContent = countOf(d.revenue.lastMonth) + " paiement(s) reçu(s)";
+      $("rev-failed").textContent = fmt(d.revenue.failedThisMonth);
+      $("sub-expiring").textContent = fmt(d.expiringIn7Days);
+      $("sub-grace").textContent = fmt(d.inGracePeriod) + " en délai de grâce";
+      const tbody = $("subs"); tbody.replaceChildren();
+      const tot = { paid: 0, trialing: 0, courtesy: 0, total: 0 };
+      const addRow = (cells, bold) => {
+        const tr = document.createElement("tr");
+        cells.forEach((v, i) => {
+          const td = document.createElement("td"); td.textContent = v;
+          if (i > 0) td.className = "num"; if (bold) td.style.fontWeight = "700";
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      };
+      for (const p of d.byPlan) {
+        for (const k of Object.keys(tot)) tot[k] += p[k];
+        addRow([p.name, fmt(p.paid), fmt(p.trialing), fmt(p.courtesy), fmt(p.total)]);
+      }
+      addRow(["Total", fmt(tot.paid), fmt(tot.trialing), fmt(tot.courtesy), fmt(tot.total)], true);
+      const noPayments = !d.revenue.thisMonth.length && !d.revenue.lastMonth.length && !d.revenue.failedThisMonth && !d.revenue.pending;
+      $("rev-note").textContent = noPayments
+        ? "Le paiement Mobile Money n'est pas encore branché : les revenus resteront à 0 jusque-là, puis se rempliront tout seuls."
+        : (d.revenue.pending ? fmt(d.revenue.pending) + " paiement(s) en attente de confirmation. " : "") + "Ce sont les abonnements payés à POOSSER, jamais l'argent des utilisateurs.";
+    } catch { /* session expirée : déjà gérée par api() */ }
+  }
   $("search-form").addEventListener("submit", search);
   $("unlock").addEventListener("click", unlock);
   $("login-form").addEventListener("submit", login);

@@ -268,3 +268,71 @@ describe("Espace administrateur : aide aux utilisateurs et journal", () => {
     expect(db).not.toContain(PASSWORD);
   });
 });
+
+describe("Espace administrateur : abonnements et revenus", () => {
+  it("refuse l'accès sans jeton admin ou avec un jeton d'utilisateur", async () => {
+    const user = await registerFreshUser();
+    expect((await request(app).get("/admin/api/subscriptions")).status).toBe(401);
+    expect(
+      (await request(app).get("/admin/api/subscriptions").set("Authorization", `Bearer ${user.body.accessToken}`)).status,
+    ).toBe(401);
+  });
+
+  it("affiche des zéros tant qu'aucun paiement n'existe", async () => {
+    await registerFreshUser();
+    const token = await adminToken();
+    const res = await request(app).get("/admin/api/subscriptions").set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.revenue.thisMonth).toEqual([]);
+    expect(res.body.revenue.lastMonth).toEqual([]);
+    expect(res.body.revenue.failedThisMonth).toBe(0);
+    expect(res.body.byPlan.every((p: { total: number }) => p.total === 0)).toBe(true);
+    expect(res.body.byPlan.map((p: { code: string }) => p.code)).toEqual(["standard", "premium", "famille", "executive"]);
+  });
+
+  it("compte abonnés, essais, offerts, échéances et revenus, sans rien de personnel", async () => {
+    const a = await registerFreshUser();
+    const b = await registerFreshUser();
+    const c = await registerFreshUser();
+    const d = await registerFreshUser();
+    const e = await registerFreshUser();
+    await pool.query(
+      `INSERT INTO subscriptions (user_id, plan_code, status, current_period_end) VALUES
+         ($1, 'premium',  'active',   now() + interval '3 days'),
+         ($2, 'premium',  'trialing', now() + interval '20 days'),
+         ($3, 'standard', 'courtesy', now() + interval '200 days'),
+         ($4, 'standard', 'active',   now() - interval '2 days'),
+         ($5, 'famille',  'active',   now() - interval '60 days')`,
+      [a.body.user.id, b.body.user.id, c.body.user.id, d.body.user.id, e.body.user.id],
+    );
+    // Paiements : 2 payés ce mois, 1 payé il y a 2 mois (hors fenêtre), 1 échoué, 1 en attente.
+    await pool.query(
+      `INSERT INTO subscription_payments (user_id, plan_code, period, amount, currency, provider, idempotency_key, status, paid_at, created_at) VALUES
+         ($1, 'premium',  'monthly', 2500, 'XAF', 'test', 'k1', 'paid', now(), now()),
+         ($2, 'standard', 'monthly', 1000, 'XAF', 'test', 'k2', 'paid', now(), now()),
+         ($1, 'premium',  'monthly', 2500, 'XAF', 'test', 'k3', 'paid', now() - interval '70 days', now() - interval '70 days'),
+         ($2, 'standard', 'monthly', 1000, 'XAF', 'test', 'k4', 'failed', NULL, now()),
+         ($2, 'standard', 'monthly', 1000, 'XAF', 'test', 'k5', 'pending', NULL, now())`,
+      [a.body.user.id, d.body.user.id],
+    );
+
+    const token = await adminToken();
+    const res = await request(app).get("/admin/api/subscriptions").set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    const by = Object.fromEntries(res.body.byPlan.map((p: { code: string }) => [p.code, p]));
+    expect(by.premium).toMatchObject({ paid: 1, trialing: 1, courtesy: 0, total: 2 });
+    expect(by.standard).toMatchObject({ paid: 1, trialing: 0, courtesy: 1, total: 2 }); // d en délai de grâce
+    expect(by.famille).toMatchObject({ total: 0 }); // e : échu depuis longtemps → Gratuit
+    expect(res.body.expiringIn7Days).toBe(1);
+    expect(res.body.inGracePeriod).toBe(1);
+    expect(res.body.revenue.thisMonth).toEqual([{ currency: "XAF", amount: 3500, count: 2 }]);
+    expect(res.body.revenue.failedThisMonth).toBe(1);
+    expect(res.body.revenue.pending).toBe(1);
+
+    const raw = JSON.stringify(res.body);
+    for (const u of [a, b, c, d, e]) {
+      expect(raw).not.toContain(u.phone);
+      expect(raw).not.toContain(u.body.user.id);
+    }
+  });
+});
