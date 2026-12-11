@@ -11,6 +11,7 @@ import { getAdminStats } from "../services/adminStatsService.js";
 import { getAdminSubscriptions } from "../services/adminSubscriptionsService.js";
 import { getAdminHealth } from "../services/adminHealthService.js";
 import { getAdminUsage } from "../services/adminUsageService.js";
+import { getAdminSecurity } from "../services/adminSecurityService.js";
 import { listFeedbackForAdmin, setFeedbackStatus } from "../services/feedbackService.js";
 import { createAnnouncement, listAnnouncementsForAdmin, stopAnnouncement } from "../services/announcementService.js";
 import {
@@ -241,6 +242,16 @@ adminApiRouter.get("/usage", requireAdminToken, async (_req, res, next) => {
   try {
     res.set("Cache-Control", "no-store");
     res.json(await getAdminUsage());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fenêtre « Sécurité » : connexions refusées, blocages, alertes. Comptages seulement.
+adminApiRouter.get("/security", requireAdminToken, async (_req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json(await getAdminSecurity());
   } catch (err) {
     next(err);
   }

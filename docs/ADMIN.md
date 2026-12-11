@@ -104,7 +104,15 @@ projets, planner, assistant, SMS collés) : nombre de personnes qui s'en
 servent, part des inscrits, ajouts sur 30 jours. Uniquement des comptages :
 jamais de montant, de libellé ni rien par personne.
 
+## Fenêtre « Sécurité »
+
+Connexions refusées (24 h, 7 jours), comptes bloqués maintenant, alertes de
+vol de session, nouveaux appareils, PIN changés, comptes récupérés ;
+connexions et mots de passe refusés de l'espace admin ; état du code
+d'invitation (actif, date de fin), jamais le code. Comptages seulement : ni
+numéro, ni adresse IP, ni identifiant.
+
 ## Étape suivante (pas encore faite)
 
-- Étape 3 : connexion admin renforcée.
+- Connexion admin renforcée, plusieurs comptes admin avec des droits différents.
 - Réinitialisation du PIN par SMS direct à l'utilisateur, quand les SMS marchent.

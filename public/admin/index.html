@@ -220,6 +220,21 @@
       <p class="note">Vous ne voyez que le nécessaire pour aider. Aucune donnée financière n'est accessible ici, et chaque recherche est inscrite au journal.</p>
     </div>
 
+    <h3>Sécurité</h3>
+    <div class="grid">
+      <div class="card tile"><div class="label">Connexions refusées (24 h)</div><div class="value" id="sec-failed">–</div><div class="hint" id="sec-failed-hint"></div></div>
+      <div class="card tile"><div class="label">Comptes bloqués maintenant</div><div class="value" id="sec-locked">–</div><div class="hint" id="sec-locked-hint"></div></div>
+      <div class="card tile"><div class="label">Alertes de vol de session</div><div class="value" id="sec-reuse">–</div><div class="hint">Sur 7 jours (doit rester à 0)</div></div>
+      <div class="card tile"><div class="label">Code d'invitation</div><div class="value" id="sec-invite">–</div><div class="hint" id="sec-invite-hint"></div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Événement</th><th class="num">24 h</th><th class="num">7 jours</th></tr></thead>
+        <tbody id="sec-events"></tbody>
+      </table>
+      <p class="note" id="sec-admin"></p>
+    </div>
+
     <h3>Journal des actions administrateur</h3>
     <div class="card">
       <table class="journal">
@@ -286,6 +301,7 @@
       loadUsage();
       loadFeedback();
       loadAnnouncements();
+      loadSecurity();
       loadJournal();
     } catch {
       $("updated").textContent = "Impossible de charger les chiffres. Réessayez.";
@@ -612,6 +628,46 @@
         bar.appendChild(fill); barCell.appendChild(bar); tr.appendChild(barCell);
         tbody.appendChild(tr);
       }
+    } catch { /* session expirée : déjà gérée par api() */ }
+  }
+
+  // ---- Sécurité -----------------------------------------------------------
+  const EVENT_LABELS = {
+    account_locked_temporarily: "Comptes bloqués après trop d'erreurs de PIN",
+    new_device: "Connexions depuis un nouvel appareil",
+    pin_changed: "PIN changés par leur propriétaire",
+    account_recovered: "Comptes récupérés (PIN oublié)",
+    refresh_reuse_detected: "Alertes de vol de session",
+  };
+  async function loadSecurity() {
+    try {
+      const r = await api("/security");
+      if (!r.ok) return;
+      const d = await r.json();
+      $("sec-failed").textContent = fmt(d.userLogins.failed24h);
+      $("sec-failed-hint").textContent = fmt(d.userLogins.succeeded24h) + " réussie(s) · " + fmt(d.userLogins.failed7Days) + " refusée(s) sur 7 jours";
+      $("sec-locked").textContent = fmt(d.lockedNow);
+      $("sec-locked-hint").textContent = d.lockedNow ? "Débloquez-les dans « Aider un utilisateur »" : "Aucun";
+      const reuse = d.events.refresh_reuse_detected.last7Days;
+      $("sec-reuse").replaceChildren();
+      const pill = document.createElement("span"); pill.className = "pill " + (reuse ? "ko" : "ok"); pill.textContent = reuse ? fmt(reuse) + " alerte(s)" : "Aucune";
+      $("sec-reuse").appendChild(pill);
+      const inv = document.createElement("span"); inv.className = "pill " + (d.pilotInvite.active ? "warn" : "ok");
+      inv.textContent = d.pilotInvite.active ? "Actif" : "Inactif";
+      $("sec-invite").replaceChildren(inv);
+      $("sec-invite-hint").textContent = d.pilotInvite.active
+        ? "Période de test jusqu'au " + new Date(d.pilotInvite.until + "T12:00:00").toLocaleDateString("fr-FR") + ". Le code n'est jamais affiché ici."
+        : "Inscription par SMS uniquement";
+      const tbody = $("sec-events"); tbody.replaceChildren();
+      for (const [type, label] of Object.entries(EVENT_LABELS)) {
+        const e = d.events[type]; const tr = document.createElement("tr");
+        for (const [v, num] of [[label, false], [fmt(e.last24h), true], [fmt(e.last7Days), true]]) {
+          const td = document.createElement("td"); td.textContent = v; if (num) td.className = "num"; tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+      $("sec-admin").textContent = "Espace admin : " + fmt(d.admin.logins7Days) + " connexion(s) et " + fmt(d.admin.failedLogins7Days)
+        + " mot(s) de passe refusé(s) sur 7 jours. Une connexion admin dure " + d.admin.sessionMinutes + " minutes.";
     } catch { /* session expirée : déjà gérée par api() */ }
   }
   $("search-form").addEventListener("submit", search);

@@ -553,3 +553,33 @@ describe("Statistiques d'usage anonymes", () => {
     }
   });
 });
+
+describe("Sécurité", () => {
+  it("compte connexions refusées et blocages, sans numéro, IP ni code d'invitation", async () => {
+    const user = await registerFreshUser();
+    const device = { fingerprint: "fp-sec-test-0001", name: "T", platform: "web" };
+    for (let i = 0; i < 5; i++) await request(app).post("/auth/login").send({ phone: user.phone, pin: "000111", device });
+    await request(app).post("/admin/api/login").send({ password: "pas-le-bon-mot-de-passe" });
+    env.PILOT_INVITE_CODE = "582947";
+    env.PILOT_INVITE_UNTIL = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    try {
+      expect((await request(app).get("/admin/api/security")).status).toBe(401);
+      expect((await request(app).get("/admin/api/security").set("Authorization", `Bearer ${user.body.accessToken}`)).status).toBe(401);
+      const token = await adminToken();
+      const res = await request(app).get("/admin/api/security").set("Authorization", `Bearer ${token}`);
+      expect(res.status).toBe(200);
+      const d = res.body;
+      expect(d.userLogins.failed24h).toBe(5);
+      expect(d.lockedNow).toBe(1);
+      expect(d.events.account_locked_temporarily.last24h).toBe(1);
+      expect(d.admin.failedLogins24h).toBe(1);
+      expect(d.admin.logins7Days).toBe(1);
+      expect(d.pilotInvite.active).toBe(true);
+      const raw = JSON.stringify(d);
+      for (const secret of ["582947", user.phone, user.body.user.id, PASSWORD, "127.0.0.1", "::ffff"]) expect(raw).not.toContain(secret);
+    } finally {
+      env.PILOT_INVITE_CODE = "";
+      env.PILOT_INVITE_UNTIL = "";
+    }
+  });
+});
