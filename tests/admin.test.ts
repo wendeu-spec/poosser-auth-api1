@@ -521,3 +521,35 @@ describe("Annonces dans l'application", () => {
     expect(res.body.announcements).toEqual([]);
   });
 });
+
+describe("Statistiques d'usage anonymes", () => {
+  it("compte les personnes par module, sans montant, libellé ni identifiant", async () => {
+    const a = await registerFreshUser();
+    const b = await registerFreshUser();
+    await registerFreshUser();
+    for (const u of [a, b]) {
+      await request(app).post("/api/transactions").set("Authorization", `Bearer ${u.body.accessToken}`)
+        .send({ type: "depense", category: "Alimentation", amount: 4321987, occurredOn: "2026-12-01", method: "Espèces", note: "Libellé privé" })
+        .expect(201);
+    }
+    expect((await request(app).get("/admin/api/usage")).status).toBe(401);
+    expect((await request(app).get("/admin/api/usage").set("Authorization", `Bearer ${a.body.accessToken}`)).status).toBe(401);
+
+    const token = await adminToken();
+    const res = await request(app).get("/admin/api/usage").set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.registered).toBe(3);
+    const ops = res.body.modules.find((m: { code: string }) => m.code === "operations");
+    expect(ops).toMatchObject({ users: 2, last30Days: 2 });
+    const tontine = res.body.modules.find((m: { code: string }) => m.code === "tontine");
+    expect(tontine).toMatchObject({ users: 0, last30Days: 0 });
+    for (const m of res.body.modules) expect(Object.keys(m).sort()).toEqual(["code", "last30Days", "name", "users"]);
+
+    const raw = JSON.stringify(res.body);
+    expect(raw).not.toMatch(/4321987|4 321 987|Libellé privé|Alimentation/);
+    for (const u of [a, b]) {
+      expect(raw).not.toContain(u.phone);
+      expect(raw).not.toContain(u.body.user.id);
+    }
+  });
+});

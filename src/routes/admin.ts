@@ -10,6 +10,7 @@ import { checkRateLimit } from "../services/rateLimiter.js";
 import { getAdminStats } from "../services/adminStatsService.js";
 import { getAdminSubscriptions } from "../services/adminSubscriptionsService.js";
 import { getAdminHealth } from "../services/adminHealthService.js";
+import { getAdminUsage } from "../services/adminUsageService.js";
 import { listFeedbackForAdmin, setFeedbackStatus } from "../services/feedbackService.js";
 import { createAnnouncement, listAnnouncementsForAdmin, stopAnnouncement } from "../services/announcementService.js";
 import {
@@ -230,6 +231,16 @@ adminApiRouter.post("/announcements/:id/stop", requireAdminToken, async (req, re
     if (!(await stopAnnouncement(id))) throw Errors.announcementNotFound();
     await recordAdminAction({ action: "announcement_stop", ip: req.ip ?? null });
     res.json({ stopped: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fenêtre « Statistiques d'usage » : combien de personnes par module, sans montant.
+adminApiRouter.get("/usage", requireAdminToken, async (_req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json(await getAdminUsage());
   } catch (err) {
     next(err);
   }

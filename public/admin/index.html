@@ -153,6 +153,15 @@
       <p class="note" id="rev-note"></p>
     </div>
 
+    <h3>Statistiques d'usage</h3>
+    <div class="card">
+      <table>
+        <thead><tr><th>Module</th><th class="num">Personnes</th><th class="num">Part des inscrits</th><th class="num">Ajouts sur 30 jours</th><th style="width:25%"></th></tr></thead>
+        <tbody id="usage"></tbody>
+      </table>
+      <p class="note">Uniquement des comptages : aucun montant, aucun libellé, et rien qui permette de savoir qui fait quoi. Pour l'assistant et les SMS collés, la dernière colonne compte les utilisations de ce mois-ci.</p>
+    </div>
+
     <h3>Retours et support</h3>
     <div class="grid">
       <div class="card tile"><div class="label">À traiter</div><div class="value" id="fb-new">–</div><div class="hint" id="fb-new-hint"></div></div>
@@ -274,6 +283,7 @@
       render(await r.json());
       loadHealth();
       loadSubscriptions();
+      loadUsage();
       loadFeedback();
       loadAnnouncements();
       loadJournal();
@@ -582,6 +592,28 @@
       if (err.message !== "session") setMsg("ann-msg", "La publication a échoué. Réessayez.", false);
     }
   });
+
+  // ---- Statistiques d'usage ---------------------------------------------
+  async function loadUsage() {
+    try {
+      const r = await api("/usage");
+      if (!r.ok) return;
+      const d = await r.json();
+      const tbody = $("usage"); tbody.replaceChildren();
+      for (const m of d.modules) {
+        const pct = d.registered ? Math.round((m.users / d.registered) * 100) : 0;
+        const tr = document.createElement("tr");
+        for (const [v, num] of [[m.name, false], [fmt(m.users), true], [pct + " %", true], [fmt(m.last30Days), true]]) {
+          const td = document.createElement("td"); td.textContent = v; if (num) td.className = "num"; tr.appendChild(td);
+        }
+        const barCell = document.createElement("td");
+        const bar = document.createElement("div"); bar.className = "bar";
+        const fill = document.createElement("span"); fill.style.width = pct + "%";
+        bar.appendChild(fill); barCell.appendChild(bar); tr.appendChild(barCell);
+        tbody.appendChild(tr);
+      }
+    } catch { /* session expirée : déjà gérée par api() */ }
+  }
   $("search-form").addEventListener("submit", search);
   $("unlock").addEventListener("click", unlock);
   $("login-form").addEventListener("submit", login);

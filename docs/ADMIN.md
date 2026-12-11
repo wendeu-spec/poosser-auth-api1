@@ -97,6 +97,13 @@ vérifient sur Render.
 - Dans l'app : bandeau en haut, chargé après la connexion (`GET /api/announcements`,
   3 au plus) ; une croix le masque sur cet appareil.
 
+## Fenêtre « Statistiques d'usage »
+
+Pour chaque module (opérations, virements, favoris, budget, épargne, tontine,
+projets, planner, assistant, SMS collés) : nombre de personnes qui s'en
+servent, part des inscrits, ajouts sur 30 jours. Uniquement des comptages :
+jamais de montant, de libellé ni rien par personne.
+
 ## Étape suivante (pas encore faite)
 
 - Étape 3 : connexion admin renforcée.
