@@ -60,6 +60,19 @@
   .msg.ok { color: var(--good); } .msg.ko { color: var(--out); }
   .journal td { font-size: 13.5px; }
   .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .pill.warn { background: #fff4e0; color: #a15c00; }
+  .health .tile .value { font-size: 18px; }
+  .health-banner { border-radius: 12px; padding: 12px 14px; font-weight: 700; margin-bottom: 12px; }
+  .health-banner.ok { background: #e3f6ee; color: var(--good); }
+  .health-banner.attention { background: #fff4e0; color: #a15c00; }
+  .health-banner.probleme { background: #fdecec; color: var(--out); }
+  .fb { border-top: 1px solid var(--grid); padding: 12px 0; }
+  .fb:first-child { border-top: 0; padding-top: 0; }
+  .fb-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--text-2); }
+  .fb-msg { margin: 8px 0; white-space: pre-wrap; word-break: break-word; font-size: 14.5px; }
+  .fb-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .fb-tabs button { background: var(--primary-soft); color: var(--primary); padding: 6px 12px; font-size: 13px; }
+  .fb-tabs button[aria-pressed="true"] { background: var(--primary); color: #fff; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -91,6 +104,16 @@
       <button id="refresh" class="btn-light">Actualiser</button>
     </div>
 
+    <h3>Santé du système</h3>
+    <div id="health-banner" class="health-banner ok">…</div>
+    <div class="grid health">
+      <div class="card tile"><div class="label">Serveur</div><div class="value" id="h-server">–</div><div class="hint" id="h-server-hint"></div></div>
+      <div class="card tile"><div class="label">Base de données</div><div class="value" id="h-db">–</div><div class="hint" id="h-db-hint"></div></div>
+      <div class="card tile"><div class="label">SMS</div><div class="value" id="h-sms">–</div><div class="hint" id="h-sms-hint"></div></div>
+      <div class="card tile"><div class="label">Erreurs serveur</div><div class="value" id="h-err">–</div><div class="hint" id="h-err-hint"></div></div>
+    </div>
+    <p class="note" id="h-note"></p>
+
     <h3>Inscrits</h3>
     <div class="grid">
       <div class="card tile"><div class="label">Comptes inscrits</div><div class="value" id="registered">–</div><div class="hint">Inscription terminée (PIN choisi)</div></div>
@@ -115,6 +138,66 @@
       <p id="paid-breakdown" class="hint" style="color:var(--muted);font-size:13px;margin:12px 0 0"></p>
     </div>
 
+    <h3>Abonnements et revenus</h3>
+    <div class="grid">
+      <div class="card tile"><div class="label">Revenus du mois</div><div class="value" id="rev-month">–</div><div class="hint" id="rev-month-hint"></div></div>
+      <div class="card tile"><div class="label">Mois dernier</div><div class="value" id="rev-last">–</div><div class="hint" id="rev-last-hint"></div></div>
+      <div class="card tile"><div class="label">Paiements échoués</div><div class="value" id="rev-failed">–</div><div class="hint">Ce mois-ci</div></div>
+      <div class="card tile"><div class="label">Échéance dans 7 jours</div><div class="value" id="sub-expiring">–</div><div class="hint" id="sub-grace"></div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Forfait payant</th><th class="num">Payés</th><th class="num">En essai</th><th class="num">Offerts</th><th class="num">Total</th></tr></thead>
+        <tbody id="subs"></tbody>
+      </table>
+      <p class="note" id="rev-note"></p>
+    </div>
+
+    <h3>Statistiques d'usage</h3>
+    <div class="card">
+      <table>
+        <thead><tr><th>Module</th><th class="num">Personnes</th><th class="num">Part des inscrits</th><th class="num">Ajouts sur 30 jours</th><th style="width:25%"></th></tr></thead>
+        <tbody id="usage"></tbody>
+      </table>
+      <p class="note">Uniquement des comptages : aucun montant, aucun libellé, et rien qui permette de savoir qui fait quoi. Pour l'assistant et les SMS collés, la dernière colonne compte les utilisations de ce mois-ci.</p>
+    </div>
+
+    <h3>Retours et support</h3>
+    <div class="grid">
+      <div class="card tile"><div class="label">À traiter</div><div class="value" id="fb-new">–</div><div class="hint" id="fb-new-hint"></div></div>
+      <div class="card tile"><div class="label">Traités</div><div class="value" id="fb-done">–</div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="fb-tabs">
+        <button type="button" data-fb="nouveau" aria-pressed="true">À traiter</button>
+        <button type="button" data-fb="" aria-pressed="false">Tous</button>
+      </div>
+      <div id="fb-list"></div>
+      <p class="note">Les retours sont envoyés depuis l'application (Paramètres, « Votre avis »). Le numéro entier n'apparaît que si la personne a accepté d'être recontactée.</p>
+    </div>
+
+    <h3>Annonces dans l'application</h3>
+    <div class="card">
+      <form id="ann-form">
+        <label for="ann-message">Message affiché à tous les utilisateurs (280 caractères au plus)</label>
+        <textarea id="ann-message" maxlength="280" rows="3" required style="width:100%;padding:12px;border:1px solid #c5cfdd;border-radius:10px;font:inherit;font-size:15px;"></textarea>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
+          <div><label for="ann-level">Type</label>
+            <select id="ann-level" style="padding:10px;border:1px solid #c5cfdd;border-radius:10px;font:inherit">
+              <option value="info">Information</option><option value="maintenance">Maintenance</option>
+            </select></div>
+          <div><label for="ann-days">Affichée pendant</label>
+            <select id="ann-days" style="padding:10px;border:1px solid #c5cfdd;border-radius:10px;font:inherit">
+              <option value="1">1 jour</option><option value="3">3 jours</option><option value="7" selected>7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option>
+            </select></div>
+          <button type="submit" style="background:var(--primary);color:#fff">Publier</button>
+        </div>
+        <div id="ann-msg" class="msg" role="status"></div>
+      </form>
+      <div id="ann-list" style="margin-top:8px"></div>
+      <p class="note">Chaque utilisateur peut masquer une annonce sur son appareil. N'écrivez jamais d'information personnelle dans une annonce.</p>
+    </div>
+
     <h3>Aider un utilisateur</h3>
     <div class="card">
       <form id="search-form" class="search">
@@ -135,6 +218,21 @@
         <div id="unlock-msg" class="msg" role="status"></div>
       </div>
       <p class="note">Vous ne voyez que le nécessaire pour aider. Aucune donnée financière n'est accessible ici, et chaque recherche est inscrite au journal.</p>
+    </div>
+
+    <h3>Sécurité</h3>
+    <div class="grid">
+      <div class="card tile"><div class="label">Connexions refusées (24 h)</div><div class="value" id="sec-failed">–</div><div class="hint" id="sec-failed-hint"></div></div>
+      <div class="card tile"><div class="label">Comptes bloqués maintenant</div><div class="value" id="sec-locked">–</div><div class="hint" id="sec-locked-hint"></div></div>
+      <div class="card tile"><div class="label">Alertes de vol de session</div><div class="value" id="sec-reuse">–</div><div class="hint">Sur 7 jours (doit rester à 0)</div></div>
+      <div class="card tile"><div class="label">Code d'invitation</div><div class="value" id="sec-invite">–</div><div class="hint" id="sec-invite-hint"></div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Événement</th><th class="num">24 h</th><th class="num">7 jours</th></tr></thead>
+        <tbody id="sec-events"></tbody>
+      </table>
+      <p class="note" id="sec-admin"></p>
     </div>
 
     <h3>Journal des actions administrateur</h3>
@@ -198,6 +296,12 @@
       if (r.status === 401) { sessionStorage.removeItem(KEY); return show(false); }
       if (!r.ok) throw new Error();
       render(await r.json());
+      loadHealth();
+      loadSubscriptions();
+      loadUsage();
+      loadFeedback();
+      loadAnnouncements();
+      loadSecurity();
       loadJournal();
     } catch {
       $("updated").textContent = "Impossible de charger les chiffres. Réessayez.";
@@ -234,8 +338,8 @@
   // ---- Aide aux utilisateurs --------------------------------------------
   let currentPhone = null;
   const fmtDate = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "Jamais";
-  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage" };
-  const OUTCOMES = { found: "Trouvé", not_found: "Aucun compte", done: "Débloqué", not_locked: "N'était pas bloqué" };
+  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage", feedback_status: "Retour", announcement_create: "Annonce publiée", announcement_stop: "Annonce arrêtée" };
+  const OUTCOMES = { found: "Trouvé", not_found: "Aucun compte", done: "Débloqué", not_locked: "N'était pas bloqué", traite: "Marqué traité", nouveau: "Remis à traiter", info: "Information", maintenance: "Maintenance" };
 
   async function api(path, body) {
     const token = sessionStorage.getItem(KEY);
@@ -316,6 +420,256 @@
     } catch { /* session expirée : déjà gérée par api() */ }
   }
 
+
+  // ---- Abonnements et revenus -------------------------------------------
+  const money = (list) => {
+    if (!list.length) return "0 FCFA";
+    return list.map((x) => fmt(x.amount) + " " + (x.currency === "XAF" ? "FCFA" : x.currency)).join(" + ");
+  };
+  const countOf = (list) => list.reduce((n, x) => n + x.count, 0);
+
+  async function loadSubscriptions() {
+    try {
+      const r = await api("/subscriptions");
+      if (!r.ok) return;
+      const d = await r.json();
+      $("rev-month").textContent = money(d.revenue.thisMonth);
+      $("rev-month-hint").textContent = countOf(d.revenue.thisMonth) + " paiement(s) reçu(s)";
+      $("rev-last").textContent = money(d.revenue.lastMonth);
+      $("rev-last-hint").textContent = countOf(d.revenue.lastMonth) + " paiement(s) reçu(s)";
+      $("rev-failed").textContent = fmt(d.revenue.failedThisMonth);
+      $("sub-expiring").textContent = fmt(d.expiringIn7Days);
+      $("sub-grace").textContent = fmt(d.inGracePeriod) + " en délai de grâce";
+      const tbody = $("subs"); tbody.replaceChildren();
+      const tot = { paid: 0, trialing: 0, courtesy: 0, total: 0 };
+      const addRow = (cells, bold) => {
+        const tr = document.createElement("tr");
+        cells.forEach((v, i) => {
+          const td = document.createElement("td"); td.textContent = v;
+          if (i > 0) td.className = "num"; if (bold) td.style.fontWeight = "700";
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      };
+      for (const p of d.byPlan) {
+        for (const k of Object.keys(tot)) tot[k] += p[k];
+        addRow([p.name, fmt(p.paid), fmt(p.trialing), fmt(p.courtesy), fmt(p.total)]);
+      }
+      addRow(["Total", fmt(tot.paid), fmt(tot.trialing), fmt(tot.courtesy), fmt(tot.total)], true);
+      const noPayments = !d.revenue.thisMonth.length && !d.revenue.lastMonth.length && !d.revenue.failedThisMonth && !d.revenue.pending;
+      $("rev-note").textContent = noPayments
+        ? "Le paiement Mobile Money n'est pas encore branché : les revenus resteront à 0 jusque-là, puis se rempliront tout seuls."
+        : (d.revenue.pending ? fmt(d.revenue.pending) + " paiement(s) en attente de confirmation. " : "") + "Ce sont les abonnements payés à POOSSER, jamais l'argent des utilisateurs.";
+    } catch { /* session expirée : déjà gérée par api() */ }
+  }
+
+  // ---- Santé du système -------------------------------------------------
+  const LEVEL = { ok: ["ok", "Bon"], attention: ["warn", "À surveiller"], probleme: ["ko", "Problème"] };
+  function setLevel(id, level, label) {
+    const [cls, txt] = LEVEL[level];
+    const pill = document.createElement("span"); pill.className = "pill " + cls; pill.textContent = label || txt;
+    $(id).replaceChildren(pill);
+  }
+  function duration(sec) {
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+    return d ? d + " j " + h + " h" : h ? h + " h " + m + " min" : m + " min";
+  }
+
+  async function loadHealth() {
+    try {
+      const r = await api("/health");
+      if (!r.ok) throw new Error();
+      const h = await r.json();
+      const banner = $("health-banner");
+      banner.className = "health-banner " + h.overall;
+      banner.textContent = h.overall === "ok" ? "Tout fonctionne normalement."
+        : h.overall === "attention" ? "POOSSER fonctionne, mais certains points sont à surveiller."
+        : "Un problème demande votre attention.";
+
+      setLevel("h-server", h.checks.server, "En ligne");
+      $("h-server-hint").textContent = "Redémarré il y a " + duration(h.server.uptimeSeconds) + (h.server.version ? " · version " + h.server.version : "");
+
+      setLevel("h-db", h.checks.database, h.database.ok ? "Répond" : "Ne répond pas");
+      $("h-db-hint").textContent = h.database.ok ? "En " + h.database.latencyMs + " ms · " + fmt(h.database.sizeMb) + " Mo" : "Vérifiez la base sur Render.";
+
+      const s = h.sms;
+      setLevel("h-sms", h.checks.sms, s.pilotInvite.active ? "Période de test" : !s.realSms ? "Pas d'envoi réel" : !s.configured ? "Mal réglé" : s.sinceStart.failed ? "Échecs d'envoi" : "Envoi actif");
+      const parts = [];
+      if (s.pilotInvite.active) parts.push("SMS suspendus : inscription par code d'invitation jusqu'au " + new Date(s.pilotInvite.until + "T12:00:00").toLocaleDateString("fr-FR"));
+      else if (!s.realSms) parts.push("Mode console : les codes ne partent pas par SMS");
+      else parts.push(fmt(s.sinceStart.sent) + " envoyé(s), " + fmt(s.sinceStart.failed) + " échec(s) depuis le redémarrage");
+      if (s.otpRequests24h !== null) parts.push(fmt(s.otpRequests24h) + " demande(s) de code en 24 h");
+      $("h-sms-hint").textContent = parts.join(" · ");
+
+      setLevel("h-err", h.checks.errors, fmt(h.errors.last24h) + " en 24 h");
+      $("h-err-hint").textContent = h.errors.last
+        ? "Dernière : " + fmtDate(h.errors.last.at) + " (" + h.errors.last.where + ")"
+        : "Aucune depuis le redémarrage";
+
+      $("h-note").textContent = "Les compteurs SMS et erreurs repartent de zéro à chaque redémarrage du serveur. Les sauvegardes de la base se vérifient sur Render, dans la page de la base, rubrique « Backups ».";
+    } catch (err) {
+      if (err.message !== "session") { $("health-banner").className = "health-banner probleme"; $("health-banner").textContent = "Impossible de lire l'état du système."; }
+    }
+  }
+
+  // ---- Retours et support -----------------------------------------------
+  const KINDS = { bug: ["ko", "Problème"], question: ["warn", "Question"], idee: ["ok", "Idée"] };
+  let fbFilter = "nouveau";
+
+  async function loadFeedback() {
+    try {
+      const r = await api("/feedback" + (fbFilter ? "?status=" + fbFilter : ""));
+      if (!r.ok) return;
+      const d = await r.json();
+      $("fb-new").textContent = fmt(d.summary.nouveau);
+      $("fb-new-hint").textContent = fmt(d.summary.bug) + " problème(s), " + fmt(d.summary.question) + " question(s), " + fmt(d.summary.idee) + " idée(s)";
+      $("fb-done").textContent = fmt(d.summary.traite);
+      const list = $("fb-list"); list.replaceChildren();
+      if (!d.items.length) {
+        const p = document.createElement("p"); p.className = "note"; p.style.marginTop = "0";
+        p.textContent = fbFilter ? "Aucun retour à traiter." : "Aucun retour pour l'instant.";
+        list.appendChild(p);
+      }
+      for (const f of d.items) {
+        const box = document.createElement("div"); box.className = "fb";
+        const head = document.createElement("div"); head.className = "fb-head";
+        const [cls, label] = KINDS[f.kind];
+        const pill = document.createElement("span"); pill.className = "pill " + cls; pill.textContent = label;
+        const who = document.createElement("span");
+        who.textContent = (f.firstName || "–") + " · " + f.phone + (f.contactOk ? " · accepte d'être recontacté" : "") + " · " + fmtDate(f.createdAt);
+        head.append(pill, who);
+        if (f.status === "traite") { const done = document.createElement("span"); done.className = "pill ok"; done.textContent = "Traité"; head.appendChild(done); }
+        const msg = document.createElement("div"); msg.className = "fb-msg"; msg.textContent = f.message;
+        const btn = document.createElement("button"); btn.className = "btn-light";
+        btn.textContent = f.status === "traite" ? "Remettre à traiter" : "Marquer comme traité";
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          try {
+            const res = await api("/feedback/" + f.id + "/status", { status: f.status === "traite" ? "nouveau" : "traite" });
+            if (!res.ok) throw new Error();
+            loadFeedback(); loadJournal();
+          } catch { btn.disabled = false; }
+        });
+        box.append(head, msg, btn);
+        list.appendChild(box);
+      }
+    } catch { /* session expirée : déjà gérée par api() */ }
+  }
+  document.querySelectorAll("[data-fb]").forEach((b) => b.addEventListener("click", () => {
+    fbFilter = b.dataset.fb;
+    document.querySelectorAll("[data-fb]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    loadFeedback();
+  }));
+
+  // ---- Annonces ----------------------------------------------------------
+  async function loadAnnouncements() {
+    try {
+      const r = await api("/announcements");
+      if (!r.ok) return;
+      const { announcements } = await r.json();
+      const list = $("ann-list"); list.replaceChildren();
+      for (const a of announcements) {
+        const box = document.createElement("div"); box.className = "fb";
+        const head = document.createElement("div"); head.className = "fb-head";
+        const pill = document.createElement("span");
+        pill.className = "pill " + (a.active ? "ok" : "");
+        pill.textContent = a.active ? "Affichée" : a.stoppedAt ? "Arrêtée" : "Terminée";
+        if (!a.active) { pill.style.background = "var(--grid)"; pill.style.color = "var(--text-2)"; }
+        const info = document.createElement("span");
+        info.textContent = (a.level === "maintenance" ? "Maintenance" : "Information") + " · du " + fmtDate(a.startsAt) + " au " + fmtDate(a.stoppedAt || a.endsAt);
+        head.append(pill, info);
+        const msg = document.createElement("div"); msg.className = "fb-msg"; msg.textContent = a.message;
+        box.append(head, msg);
+        if (a.active) {
+          const stop = document.createElement("button"); stop.className = "btn-light"; stop.textContent = "Arrêter maintenant";
+          stop.addEventListener("click", async () => {
+            stop.disabled = true;
+            try { const res = await api("/announcements/" + a.id + "/stop", {}); if (!res.ok) throw new Error(); loadAnnouncements(); loadJournal(); }
+            catch { stop.disabled = false; }
+          });
+          box.appendChild(stop);
+        }
+        list.appendChild(box);
+      }
+    } catch { /* session expirée : déjà gérée par api() */ }
+  }
+
+  $("ann-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const message = $("ann-message").value.trim();
+    if (!message) return;
+    try {
+      const r = await api("/announcements", { message, level: $("ann-level").value, days: Number($("ann-days").value) });
+      if (!r.ok) throw new Error();
+      $("ann-message").value = "";
+      setMsg("ann-msg", "Annonce publiée. Elle apparaît à l'ouverture de l'application.", true);
+      loadAnnouncements(); loadJournal();
+    } catch (err) {
+      if (err.message !== "session") setMsg("ann-msg", "La publication a échoué. Réessayez.", false);
+    }
+  });
+
+  // ---- Statistiques d'usage ---------------------------------------------
+  async function loadUsage() {
+    try {
+      const r = await api("/usage");
+      if (!r.ok) return;
+      const d = await r.json();
+      const tbody = $("usage"); tbody.replaceChildren();
+      for (const m of d.modules) {
+        const pct = d.registered ? Math.round((m.users / d.registered) * 100) : 0;
+        const tr = document.createElement("tr");
+        for (const [v, num] of [[m.name, false], [fmt(m.users), true], [pct + " %", true], [fmt(m.last30Days), true]]) {
+          const td = document.createElement("td"); td.textContent = v; if (num) td.className = "num"; tr.appendChild(td);
+        }
+        const barCell = document.createElement("td");
+        const bar = document.createElement("div"); bar.className = "bar";
+        const fill = document.createElement("span"); fill.style.width = pct + "%";
+        bar.appendChild(fill); barCell.appendChild(bar); tr.appendChild(barCell);
+        tbody.appendChild(tr);
+      }
+    } catch { /* session expirée : déjà gérée par api() */ }
+  }
+
+  // ---- Sécurité -----------------------------------------------------------
+  const EVENT_LABELS = {
+    account_locked_temporarily: "Comptes bloqués après trop d'erreurs de PIN",
+    new_device: "Connexions depuis un nouvel appareil",
+    pin_changed: "PIN changés par leur propriétaire",
+    account_recovered: "Comptes récupérés (PIN oublié)",
+    refresh_reuse_detected: "Alertes de vol de session",
+  };
+  async function loadSecurity() {
+    try {
+      const r = await api("/security");
+      if (!r.ok) return;
+      const d = await r.json();
+      $("sec-failed").textContent = fmt(d.userLogins.failed24h);
+      $("sec-failed-hint").textContent = fmt(d.userLogins.succeeded24h) + " réussie(s) · " + fmt(d.userLogins.failed7Days) + " refusée(s) sur 7 jours";
+      $("sec-locked").textContent = fmt(d.lockedNow);
+      $("sec-locked-hint").textContent = d.lockedNow ? "Débloquez-les dans « Aider un utilisateur »" : "Aucun";
+      const reuse = d.events.refresh_reuse_detected.last7Days;
+      $("sec-reuse").replaceChildren();
+      const pill = document.createElement("span"); pill.className = "pill " + (reuse ? "ko" : "ok"); pill.textContent = reuse ? fmt(reuse) + " alerte(s)" : "Aucune";
+      $("sec-reuse").appendChild(pill);
+      const inv = document.createElement("span"); inv.className = "pill " + (d.pilotInvite.active ? "warn" : "ok");
+      inv.textContent = d.pilotInvite.active ? "Actif" : "Inactif";
+      $("sec-invite").replaceChildren(inv);
+      $("sec-invite-hint").textContent = d.pilotInvite.active
+        ? "Période de test jusqu'au " + new Date(d.pilotInvite.until + "T12:00:00").toLocaleDateString("fr-FR") + ". Le code n'est jamais affiché ici."
+        : "Inscription par SMS uniquement";
+      const tbody = $("sec-events"); tbody.replaceChildren();
+      for (const [type, label] of Object.entries(EVENT_LABELS)) {
+        const e = d.events[type]; const tr = document.createElement("tr");
+        for (const [v, num] of [[label, false], [fmt(e.last24h), true], [fmt(e.last7Days), true]]) {
+          const td = document.createElement("td"); td.textContent = v; if (num) td.className = "num"; tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+      $("sec-admin").textContent = "Espace admin : " + fmt(d.admin.logins7Days) + " connexion(s) et " + fmt(d.admin.failedLogins7Days)
+        + " mot(s) de passe refusé(s) sur 7 jours. Une connexion admin dure " + d.admin.sessionMinutes + " minutes.";
+    } catch { /* session expirée : déjà gérée par api() */ }
+  }
   $("search-form").addEventListener("submit", search);
   $("unlock").addEventListener("click", unlock);
   $("login-form").addEventListener("submit", login);

@@ -9,6 +9,8 @@
   "ACCOUNT_LOCKED": "Compte temporairement bloqué suite à plusieurs tentatives infructueuses.",
   "REFRESH_INVALID": "Votre session a expiré. Veuillez vous reconnecter.",
   "REFRESH_REUSE_DETECTED": "Une activité inhabituelle a été détectée. Veuillez vous reconnecter sur tous vos appareils.",
+  "ANNOUNCEMENT_NOT_FOUND": "Annonce introuvable ou déjà arrêtée.",
+  "FEEDBACK_NOT_FOUND": "Retour introuvable.",
   "USER_NOT_FOUND": "Aucun compte avec ce numéro.",
   "DEVICE_NOT_FOUND": "Appareil introuvable.",
   "TRANSACTION_PIN_NOT_SET": "Vous devez d'abord définir un code de transaction.",

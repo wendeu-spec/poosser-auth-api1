@@ -1010,6 +1010,10 @@
 
 <main>
 
+  <!-- Annonces de l'équipe POOSSER (maintenance, nouveauté), écrites depuis
+       l'espace administrateur. Une croix les masque sur cet appareil. -->
+  <div id="announcementsBar" hidden></div>
+
   <!-- Bannière de rappel pour la proposition automatique de budget mensuel
        (reprise du mois précédent) — visible sur toutes les vues tant qu'une
        proposition "pending" existe, voir budgetProposalService.ts côté
@@ -2272,6 +2276,34 @@
       <button type="button" class="btn btn-ghost" id="setOpenCategories" style="margin-top:12px;">Gérer les catégories</button>
     </div>
 
+    <div class="card" style="margin-bottom:18px;">
+      <h3>Votre avis</h3>
+      <div class="sub">Un problème, une question, une idée ? Écrivez-nous ici : l'équipe POOSSER lit chaque message. N'y mettez jamais votre code PIN.</div>
+      <form id="setFeedbackForm" class="form-grid" style="margin-top:14px; margin-bottom:0;">
+        <div class="field" style="grid-column: 1 / -1; max-width: 22rem;">
+          <label for="setFeedbackKind">Type</label>
+          <select id="setFeedbackKind">
+            <option value="bug">Quelque chose ne marche pas</option>
+            <option value="question">J'ai une question</option>
+            <option value="idee">J'ai une idée</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column: 1 / -1;">
+          <label for="setFeedbackMessage">Votre message</label>
+          <textarea id="setFeedbackMessage" rows="4" maxlength="1000" required placeholder="Décrivez ce qui se passe, ou ce que vous aimeriez."></textarea>
+        </div>
+        <div class="field" style="grid-column: 1 / -1;">
+          <label style="display:flex; gap:8px; align-items:center; font-weight:500; text-transform:none; letter-spacing:0; font-size:13.5px; color:var(--text-secondary);">
+            <input type="checkbox" id="setFeedbackContact"> J'accepte que l'équipe POOSSER me recontacte sur mon numéro.
+          </label>
+        </div>
+        <div class="field">
+          <button type="submit" class="btn btn-primary" id="setFeedbackSubmit">Envoyer</button>
+        </div>
+      </form>
+      <div class="sub" id="setFeedbackMsg" role="status" style="margin-top:8px; min-height:18px;"></div>
+    </div>
+
     <div class="card">
       <h3>Abonnement</h3>
       <div class="sub">Votre formule, ce qu'elle inclut, et ce que vous avez consommé ce mois-ci.</div>
@@ -3228,6 +3260,8 @@ async function bootstrapAfterAuth(){
   // Formule courante : purement informative, son échec ne doit jamais
   // empêcher l'application de fonctionner (loadSubscription avale l'erreur).
   await loadSubscription();
+  // Annonces de l'équipe : jamais bloquant, sans attendre la réponse.
+  loadAnnouncements();
   populateCategorySelect();
   populateBudgetCategorySelect();
   populateEventCategorySelect();
@@ -3235,6 +3269,45 @@ async function bootstrapAfterAuth(){
   populateAccountSelects();
   syncTxMethodWithAccount();
   renderAll();
+}
+
+/* ---- Annonces de l'équipe POOSSER ---- */
+const ANNONCES_MASQUEES_KEY = 'poosser_annonces_masquees';
+async function loadAnnouncements(){
+  const bar = document.getElementById('announcementsBar');
+  try {
+    const res = await apiFetch('/api/announcements', { auth: true });
+    let masquees = [];
+    try { masquees = JSON.parse(localStorage.getItem(ANNONCES_MASQUEES_KEY) || '[]'); } catch { masquees = []; }
+    const visibles = (res.announcements || []).filter(a => !masquees.includes(a.id));
+    bar.replaceChildren();
+    for(const a of visibles){
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.setAttribute('role', 'status');
+      card.style.cssText = 'margin-bottom:14px; display:flex; gap:12px; align-items:flex-start; justify-content:space-between; border-left:4px solid ' + (a.level === 'maintenance' ? 'var(--accent)' : 'var(--primary)') + ';';
+      const txt = document.createElement('div');
+      const titre = document.createElement('strong');
+      titre.textContent = a.level === 'maintenance' ? 'Maintenance' : 'Message de l\'équipe POOSSER';
+      const corps = document.createElement('div');
+      corps.className = 'sub'; corps.style.marginTop = '2px'; corps.textContent = a.message;
+      txt.append(titre, corps);
+      const fermer = document.createElement('button');
+      fermer.type = 'button'; fermer.className = 'btn btn-ghost'; fermer.textContent = '✕';
+      fermer.setAttribute('aria-label', 'Masquer ce message');
+      fermer.addEventListener('click', ()=>{
+        masquees = masquees.concat(a.id).slice(-50);
+        try { localStorage.setItem(ANNONCES_MASQUEES_KEY, JSON.stringify(masquees)); } catch {}
+        card.remove();
+        if(!bar.children.length) bar.hidden = true;
+      });
+      card.append(txt, fermer);
+      bar.appendChild(card);
+    }
+    bar.hidden = !visibles.length;
+  } catch {
+    bar.hidden = true; // une annonce manquée ne doit jamais gêner l'application
+  }
 }
 
 async function onAuthenticated(data){
@@ -6962,6 +7035,32 @@ document.getElementById('setRevokeOthers').addEventListener('click', async (e)=>
     renderParametresAppareils();
   } catch(err){ reportError('Action impossible : ', err); }
   finally { e.target.disabled = false; }
+});
+
+document.getElementById('setFeedbackForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const msg = document.getElementById('setFeedbackMsg');
+  const message = document.getElementById('setFeedbackMessage').value.trim();
+  msg.style.color = '';
+  if(!message){ msg.textContent = 'Écrivez quelques mots avant d\'envoyer.'; msg.style.color = 'var(--danger)'; return; }
+  const btn = document.getElementById('setFeedbackSubmit');
+  btn.disabled = true;
+  msg.textContent = 'Envoi…';
+  try {
+    await apiFetch('/api/feedback', { method:'POST', auth:true, body: {
+      kind: document.getElementById('setFeedbackKind').value,
+      message,
+      contactOk: document.getElementById('setFeedbackContact').checked,
+    }});
+    document.getElementById('setFeedbackForm').reset();
+    msg.textContent = '';
+    showToast({ title: 'Merci, votre message est bien parti', body: 'L\'équipe POOSSER va le lire.' });
+  } catch(err){
+    msg.textContent = authErrorMessage(err);
+    msg.style.color = 'var(--danger)';
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 document.getElementById('setToggleTxPin').addEventListener('click', (e)=>{

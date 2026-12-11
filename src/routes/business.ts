@@ -32,6 +32,10 @@ import { askAssistant } from "../services/assistantService.js";
 import * as budgetProposals from "../services/budgetProposalService.js";
 import * as accounts from "../services/accountService.js";
 import { parseMobileMoneySms } from "../lib/smsParser.js";
+import { createFeedback } from "../services/feedbackService.js";
+import { listActiveAnnouncements } from "../services/announcementService.js";
+import { checkRateLimit } from "../services/rateLimiter.js";
+import { z } from "zod";
 import { consumeQuota, getSubscriptionView } from "../services/entitlementService.js";
 
 export const businessRouter = Router();
@@ -451,6 +455,28 @@ businessRouter.delete("/planner-events/:id", async (req, res) => {
 // Quand `source` revient à "fallback", le client doit répondre lui-même avec
 // son moteur local existant (answerQuestion()) — ce n'est jamais une erreur.
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Retours des utilisateurs (Paramètres › Votre avis) : bug, question ou idée.
+// Rattaché au compte du jeton, jamais à un identifiant venu du corps.
+// ---------------------------------------------------------------------------
+const feedbackSchema = z.object({
+  kind: z.enum(["bug", "question", "idee"]),
+  message: z.string().trim().min(1).max(1000),
+  contactOk: z.boolean().default(false),
+});
+
+// Annonces de l'équipe POOSSER (bandeau en haut de l'application).
+businessRouter.get("/announcements", async (_req, res) => {
+  res.json({ announcements: await listActiveAnnouncements() });
+});
+
+businessRouter.post("/feedback", validateBody(feedbackSchema), async (req, res) => {
+  const limit = await checkRateLimit(`feedback:user:${req.auth!.userId}`, 10, 3600);
+  if (!limit.allowed) throw Errors.rateLimited(limit.retryAfterSeconds);
+  const body = req.body as z.infer<typeof feedbackSchema>;
+  res.status(201).json(await createFeedback(req.auth!.userId, body));
+});
+
 businessRouter.post("/assistant/ask", validateBody(askAssistantSchema), async (req, res) => {
   const result = await askAssistant(req.auth!.userId, req.body.question, req.body.context);
   res.json(result);

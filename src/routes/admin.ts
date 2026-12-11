@@ -8,6 +8,12 @@ import { logger } from "../lib/logger.js";
 import { Errors } from "../lib/errors.js";
 import { checkRateLimit } from "../services/rateLimiter.js";
 import { getAdminStats } from "../services/adminStatsService.js";
+import { getAdminSubscriptions } from "../services/adminSubscriptionsService.js";
+import { getAdminHealth } from "../services/adminHealthService.js";
+import { getAdminUsage } from "../services/adminUsageService.js";
+import { getAdminSecurity } from "../services/adminSecurityService.js";
+import { listFeedbackForAdmin, setFeedbackStatus } from "../services/feedbackService.js";
+import { createAnnouncement, listAnnouncementsForAdmin, stopAnnouncement } from "../services/announcementService.js";
 import {
   findSupportCard,
   listAdminActions,
@@ -40,6 +46,7 @@ import { normalizePhone } from "../lib/phone.js";
  */
 
 const MIN_PASSWORD_LENGTH = 16;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ADMIN_AUDIENCE = "poosser-admin";
 const LOGIN_PER_IP = 5;
 const LOGIN_PER_IP_WINDOW_SECONDS = 900;
@@ -141,6 +148,120 @@ adminApiRouter.get("/stats", requireAdminToken, async (_req, res, next) => {
   try {
     res.set("Cache-Control", "no-store");
     res.json(await getAdminStats());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fenêtre « Santé du système » : serveur, base, SMS, erreurs. Aucun secret.
+adminApiRouter.get("/health", requireAdminToken, async (_req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json(await getAdminHealth());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fenêtre « Retours et support » : les retours envoyés depuis l'application.
+adminApiRouter.get("/feedback", requireAdminToken, async (req, res, next) => {
+  try {
+    const status = req.query["status"];
+    const filter = status === "nouveau" || status === "traite" ? status : undefined;
+    res.set("Cache-Control", "no-store");
+    res.json(await listFeedbackForAdmin(filter));
+  } catch (err) {
+    next(err);
+  }
+});
+
+const feedbackStatusSchema = z.object({ status: z.enum(["nouveau", "traite"]) });
+
+adminApiRouter.post("/feedback/:id/status", requireAdminToken, async (req, res, next) => {
+  try {
+    const id = req.params["id"];
+    const parsed = feedbackStatusSchema.safeParse(req.body);
+    if (typeof id !== "string" || !UUID_RE.test(id) || !parsed.success) throw Errors.validation({ field: "status" });
+    const done = await setFeedbackStatus(id, parsed.data.status);
+    if (!done) throw Errors.feedbackNotFound();
+    await recordAdminAction({
+      action: "feedback_status",
+      userId: done.userId,
+      phoneMasked: done.phoneMasked,
+      outcome: parsed.data.status,
+      ip: req.ip ?? null,
+    });
+    res.json({ status: parsed.data.status });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fenêtre « Annonces » : un message court affiché à tous dans l'application.
+adminApiRouter.get("/announcements", requireAdminToken, async (_req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json({ announcements: await listAnnouncementsForAdmin() });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const announcementSchema = z.object({
+  message: z.string().trim().min(1).max(280),
+  level: z.enum(["info", "maintenance"]).default("info"),
+  days: z.number().int().min(1).max(30).default(7),
+});
+
+adminApiRouter.post("/announcements", requireAdminToken, async (req, res, next) => {
+  try {
+    const parsed = announcementSchema.safeParse(req.body);
+    if (!parsed.success) throw Errors.validation({ fields: Object.keys(parsed.error.flatten().fieldErrors) });
+    const created = await createAnnouncement(parsed.data);
+    await recordAdminAction({ action: "announcement_create", outcome: parsed.data.level, ip: req.ip ?? null });
+    res.status(201).json(created);
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminApiRouter.post("/announcements/:id/stop", requireAdminToken, async (req, res, next) => {
+  try {
+    const id = req.params["id"];
+    if (typeof id !== "string" || !UUID_RE.test(id)) throw Errors.validation({ field: "id" });
+    if (!(await stopAnnouncement(id))) throw Errors.announcementNotFound();
+    await recordAdminAction({ action: "announcement_stop", ip: req.ip ?? null });
+    res.json({ stopped: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fenêtre « Statistiques d'usage » : combien de personnes par module, sans montant.
+adminApiRouter.get("/usage", requireAdminToken, async (_req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json(await getAdminUsage());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fenêtre « Sécurité » : connexions refusées, blocages, alertes. Comptages seulement.
+adminApiRouter.get("/security", requireAdminToken, async (_req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json(await getAdminSecurity());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fenêtre « Abonnements et revenus » : abonnements payés à POOSSER, en totaux.
+adminApiRouter.get("/subscriptions", requireAdminToken, async (_req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json(await getAdminSubscriptions());
   } catch (err) {
     next(err);
   }

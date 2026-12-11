@@ -9,6 +9,8 @@
   "ACCOUNT_LOCKED": "Account temporarily locked after several failed attempts.",
   "REFRESH_INVALID": "Your session has expired. Please sign in again.",
   "REFRESH_REUSE_DETECTED": "Unusual activity was detected. Please sign in again on all your devices.",
+  "ANNOUNCEMENT_NOT_FOUND": "Announcement not found or already stopped.",
+  "FEEDBACK_NOT_FOUND": "Feedback not found.",
   "USER_NOT_FOUND": "No account with this number.",
   "DEVICE_NOT_FOUND": "Device not found.",
   "TRANSACTION_PIN_NOT_SET": "You must set a transaction code first.",

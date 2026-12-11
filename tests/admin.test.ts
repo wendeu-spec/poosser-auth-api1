@@ -3,6 +3,7 @@ import request from "supertest";
 import { app, resetDb, registerFreshUser } from "./helpers.js";
 import { pool } from "../src/db/pool.js";
 import { env } from "../src/config/env.js";
+import { recordServerError, resetHealthMonitor } from "../src/lib/healthMonitor.js";
 
 // Mot de passe de TEST uniquement (jamais celui de la production, qui ne vit
 // que sur Render).
@@ -266,5 +267,319 @@ describe("Espace administrateur : aide aux utilisateurs et journal", () => {
     const db = JSON.stringify((await pool.query(`SELECT * FROM admin_actions`)).rows);
     expect(db).not.toContain(user.phone);
     expect(db).not.toContain(PASSWORD);
+  });
+});
+
+describe("Espace administrateur : abonnements et revenus", () => {
+  it("refuse l'accès sans jeton admin ou avec un jeton d'utilisateur", async () => {
+    const user = await registerFreshUser();
+    expect((await request(app).get("/admin/api/subscriptions")).status).toBe(401);
+    expect(
+      (await request(app).get("/admin/api/subscriptions").set("Authorization", `Bearer ${user.body.accessToken}`)).status,
+    ).toBe(401);
+  });
+
+  it("affiche des zéros tant qu'aucun paiement n'existe", async () => {
+    await registerFreshUser();
+    const token = await adminToken();
+    const res = await request(app).get("/admin/api/subscriptions").set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.revenue.thisMonth).toEqual([]);
+    expect(res.body.revenue.lastMonth).toEqual([]);
+    expect(res.body.revenue.failedThisMonth).toBe(0);
+    expect(res.body.byPlan.every((p: { total: number }) => p.total === 0)).toBe(true);
+    expect(res.body.byPlan.map((p: { code: string }) => p.code)).toEqual(["standard", "premium", "famille", "executive"]);
+  });
+
+  it("compte abonnés, essais, offerts, échéances et revenus, sans rien de personnel", async () => {
+    const a = await registerFreshUser();
+    const b = await registerFreshUser();
+    const c = await registerFreshUser();
+    const d = await registerFreshUser();
+    const e = await registerFreshUser();
+    await pool.query(
+      `INSERT INTO subscriptions (user_id, plan_code, status, current_period_end) VALUES
+         ($1, 'premium',  'active',   now() + interval '3 days'),
+         ($2, 'premium',  'trialing', now() + interval '20 days'),
+         ($3, 'standard', 'courtesy', now() + interval '200 days'),
+         ($4, 'standard', 'active',   now() - interval '2 days'),
+         ($5, 'famille',  'active',   now() - interval '60 days')`,
+      [a.body.user.id, b.body.user.id, c.body.user.id, d.body.user.id, e.body.user.id],
+    );
+    // Paiements : 2 payés ce mois, 1 payé il y a 2 mois (hors fenêtre), 1 échoué, 1 en attente.
+    await pool.query(
+      `INSERT INTO subscription_payments (user_id, plan_code, period, amount, currency, provider, idempotency_key, status, paid_at, created_at) VALUES
+         ($1, 'premium',  'monthly', 2500, 'XAF', 'test', 'k1', 'paid', now(), now()),
+         ($2, 'standard', 'monthly', 1000, 'XAF', 'test', 'k2', 'paid', now(), now()),
+         ($1, 'premium',  'monthly', 2500, 'XAF', 'test', 'k3', 'paid', now() - interval '70 days', now() - interval '70 days'),
+         ($2, 'standard', 'monthly', 1000, 'XAF', 'test', 'k4', 'failed', NULL, now()),
+         ($2, 'standard', 'monthly', 1000, 'XAF', 'test', 'k5', 'pending', NULL, now())`,
+      [a.body.user.id, d.body.user.id],
+    );
+
+    const token = await adminToken();
+    const res = await request(app).get("/admin/api/subscriptions").set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    const by = Object.fromEntries(res.body.byPlan.map((p: { code: string }) => [p.code, p]));
+    expect(by.premium).toMatchObject({ paid: 1, trialing: 1, courtesy: 0, total: 2 });
+    expect(by.standard).toMatchObject({ paid: 1, trialing: 0, courtesy: 1, total: 2 }); // d en délai de grâce
+    expect(by.famille).toMatchObject({ total: 0 }); // e : échu depuis longtemps → Gratuit
+    expect(res.body.expiringIn7Days).toBe(1);
+    expect(res.body.inGracePeriod).toBe(1);
+    expect(res.body.revenue.thisMonth).toEqual([{ currency: "XAF", amount: 3500, count: 2 }]);
+    expect(res.body.revenue.failedThisMonth).toBe(1);
+    expect(res.body.revenue.pending).toBe(1);
+
+    const raw = JSON.stringify(res.body);
+    for (const u of [a, b, c, d, e]) {
+      expect(raw).not.toContain(u.phone);
+      expect(raw).not.toContain(u.body.user.id);
+    }
+  });
+});
+
+describe("Espace administrateur : santé du système", () => {
+  it("refuse l'accès sans jeton admin ou avec un jeton d'utilisateur", async () => {
+    const user = await registerFreshUser();
+    expect((await request(app).get("/admin/api/health")).status).toBe(401);
+    expect((await request(app).get("/admin/api/health").set("Authorization", `Bearer ${user.body.accessToken}`)).status).toBe(401);
+  });
+
+  it("donne l'état du serveur, de la base et des SMS, sans aucun secret", async () => {
+    resetHealthMonitor();
+    env.PILOT_INVITE_CODE = "582947";
+    env.PILOT_INVITE_UNTIL = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    try {
+      const user = await registerFreshUser(); // une demande de code + un envoi (capturé en test)
+      const token = await adminToken();
+      const res = await request(app).get("/admin/api/health").set("Authorization", `Bearer ${token}`);
+      expect(res.status).toBe(200);
+      const h = res.body;
+      expect(h.database.ok).toBe(true);
+      expect(h.database.migrations).toBeGreaterThanOrEqual(40);
+      expect(h.sms.otpRequests24h).toBe(1);
+      expect(h.sms.sinceStart.sent).toBe(1);
+      expect(h.sms.pilotInvite.active).toBe(true);
+      expect(h.errors.last24h).toBe(0);
+      expect(["ok", "attention", "probleme"]).toContain(h.overall);
+
+      const raw = JSON.stringify(h);
+      for (const secret of [PASSWORD, "582947", env.JWT_ACCESS_SECRET, env.DATABASE_URL, user.phone]) {
+        expect(raw).not.toContain(secret);
+      }
+    } finally {
+      env.PILOT_INVITE_CODE = "";
+      env.PILOT_INVITE_UNTIL = "";
+    }
+  });
+
+  it("compte les erreurs serveur, adresse nettoyée de tout identifiant", async () => {
+    resetHealthMonitor();
+    recordServerError("INTERNAL_ERROR", "GET", "/api/transactions/3f2b8c1e-1234-4abc-9def-0123456789ab");
+    const token = await adminToken();
+    const h = (await request(app).get("/admin/api/health").set("Authorization", `Bearer ${token}`)).body;
+    expect(h.errors.lastHour).toBe(1);
+    expect(h.errors.last.where).toBe("GET /api/transactions/:id");
+    expect(h.checks.errors).toBe("attention");
+  });
+});
+
+describe("Espace administrateur : santé du système en période de test", () => {
+  it("ne signale pas les SMS comme une alerte tant que le code d'invitation est actif", async () => {
+    resetHealthMonitor();
+    const token = await adminToken();
+    const before = (await request(app).get("/admin/api/health").set("Authorization", `Bearer ${token}`)).body;
+    expect(before.checks.sms).toBe("attention"); // mode console, hors période de test
+
+    env.PILOT_INVITE_CODE = "582947";
+    env.PILOT_INVITE_UNTIL = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    try {
+      const during = (await request(app).get("/admin/api/health").set("Authorization", `Bearer ${token}`)).body;
+      expect(during.checks.sms).toBe("ok");
+      expect(during.sms.pilotInvite.active).toBe(true);
+      expect(JSON.stringify(during)).not.toContain("582947");
+    } finally {
+      env.PILOT_INVITE_CODE = "";
+      env.PILOT_INVITE_UNTIL = "";
+    }
+  });
+});
+
+describe("Retours des utilisateurs (Votre avis) et fenêtre Retours et support", () => {
+  it("un utilisateur envoie un retour ; il faut être connecté", async () => {
+    const user = await registerFreshUser();
+    expect((await request(app).post("/api/feedback").send({ kind: "bug", message: "x" })).status).toBe(401);
+    const res = await request(app)
+      .post("/api/feedback")
+      .set("Authorization", `Bearer ${user.body.accessToken}`)
+      .send({ kind: "bug", message: "Le bouton ne marche pas" });
+    expect(res.status).toBe(201);
+    const bad = await request(app)
+      .post("/api/feedback")
+      .set("Authorization", `Bearer ${user.body.accessToken}`)
+      .send({ kind: "autre", message: "" });
+    expect(bad.status).toBe(400);
+  });
+
+  it("le retour est rattaché au compte du jeton, même si un autre identifiant est envoyé", async () => {
+    const a = await registerFreshUser();
+    const b = await registerFreshUser();
+    await request(app)
+      .post("/api/feedback")
+      .set("Authorization", `Bearer ${a.body.accessToken}`)
+      .send({ kind: "idee", message: "Idée", userId: b.body.user.id })
+      .expect(201);
+    const { rows } = await pool.query(`SELECT user_id FROM feedback`);
+    expect(rows).toEqual([{ user_id: a.body.user.id }]);
+  });
+
+  it("l'admin voit les retours : numéro masqué, ou entier seulement si la personne l'accepte", async () => {
+    const a = await registerFreshUser();
+    const b = await registerFreshUser();
+    await request(app).post("/api/feedback").set("Authorization", `Bearer ${a.body.accessToken}`)
+      .send({ kind: "question", message: "Comment exporter ?" }).expect(201);
+    await request(app).post("/api/feedback").set("Authorization", `Bearer ${b.body.accessToken}`)
+      .send({ kind: "bug", message: "Écran blanc", contactOk: true }).expect(201);
+
+    expect((await request(app).get("/admin/api/feedback")).status).toBe(401);
+    expect((await request(app).get("/admin/api/feedback").set("Authorization", `Bearer ${a.body.accessToken}`)).status).toBe(401);
+
+    const token = await adminToken();
+    const res = await request(app).get("/admin/api/feedback").set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.summary).toMatchObject({ nouveau: 2, traite: 0, bug: 1, question: 1, idee: 0 });
+    const byMsg = Object.fromEntries(res.body.items.map((i: { message: string }) => [i.message, i]));
+    expect(byMsg["Comment exporter ?"].phone).not.toBe(a.phone);
+    expect(byMsg["Comment exporter ?"].phone).toMatch(/•/);
+    expect(byMsg["Écran blanc"].phone).toBe(b.phone);
+    expect(JSON.stringify(res.body)).not.toContain(a.phone);
+    expect(JSON.stringify(res.body)).not.toContain(a.body.user.id);
+  });
+
+  it("l'admin marque un retour traité, c'est inscrit au journal ; les utilisateurs ne le peuvent pas", async () => {
+    const user = await registerFreshUser();
+    await request(app).post("/api/feedback").set("Authorization", `Bearer ${user.body.accessToken}`)
+      .send({ kind: "bug", message: "Souci" }).expect(201);
+    const { rows } = await pool.query<{ id: string }>(`SELECT id FROM feedback`);
+    const id = rows[0]!.id;
+
+    expect((await request(app).post(`/admin/api/feedback/${id}/status`).set("Authorization", `Bearer ${user.body.accessToken}`).send({ status: "traite" })).status).toBe(401);
+
+    const token = await adminToken();
+    const res = await request(app).post(`/admin/api/feedback/${id}/status`).set("Authorization", `Bearer ${token}`).send({ status: "traite" });
+    expect(res.status).toBe(200);
+    const list = (await request(app).get("/admin/api/feedback?status=nouveau").set("Authorization", `Bearer ${token}`)).body;
+    expect(list.items).toHaveLength(0);
+    expect(list.summary.traite).toBe(1);
+
+    const unknown = await request(app).post("/admin/api/feedback/3f2b8c1e-1234-4abc-9def-0123456789ab/status").set("Authorization", `Bearer ${token}`).send({ status: "traite" });
+    expect(unknown.status).toBe(404);
+
+    const journal = (await request(app).get("/admin/api/journal").set("Authorization", `Bearer ${token}`)).body.entries;
+    expect(journal[0]).toMatchObject({ action: "feedback_status", outcome: "traite" });
+    expect(JSON.stringify(journal)).not.toContain(user.phone);
+  });
+});
+
+describe("Annonces dans l'application", () => {
+  it("l'admin publie une annonce, les utilisateurs connectés la voient, puis plus après l'arrêt", async () => {
+    const user = await registerFreshUser();
+    const token = await adminToken();
+
+    expect((await request(app).post("/admin/api/announcements").send({ message: "x" })).status).toBe(401);
+    expect((await request(app).post("/admin/api/announcements").set("Authorization", `Bearer ${user.body.accessToken}`).send({ message: "x" })).status).toBe(401);
+    expect((await request(app).get("/api/announcements")).status).toBe(401);
+
+    const created = await request(app).post("/admin/api/announcements").set("Authorization", `Bearer ${token}`)
+      .send({ message: "Maintenance ce soir de 22 h à 23 h.", level: "maintenance", days: 1 });
+    expect(created.status).toBe(201);
+    expect(created.body.active).toBe(true);
+
+    const seen = await request(app).get("/api/announcements").set("Authorization", `Bearer ${user.body.accessToken}`);
+    expect(seen.body.announcements).toEqual([{ id: created.body.id, message: "Maintenance ce soir de 22 h à 23 h.", level: "maintenance" }]);
+
+    expect((await request(app).post(`/admin/api/announcements/${created.body.id}/stop`).set("Authorization", `Bearer ${token}`).send({})).status).toBe(200);
+    expect((await request(app).post(`/admin/api/announcements/${created.body.id}/stop`).set("Authorization", `Bearer ${token}`).send({})).status).toBe(404);
+    const after = await request(app).get("/api/announcements").set("Authorization", `Bearer ${user.body.accessToken}`);
+    expect(after.body.announcements).toEqual([]);
+
+    const journal = (await request(app).get("/admin/api/journal").set("Authorization", `Bearer ${token}`)).body.entries;
+    expect(journal.slice(0, 2).map((e: { action: string }) => e.action)).toEqual(["announcement_stop", "announcement_create"]);
+  });
+
+  it("refuse un message vide ou trop long, et une durée hors limites", async () => {
+    const token = await adminToken();
+    for (const body of [{ message: "" }, { message: "a".repeat(281) }, { message: "ok", days: 0 }, { message: "ok", days: 31 }, { message: "ok", level: "urgent" }]) {
+      expect((await request(app).post("/admin/api/announcements").set("Authorization", `Bearer ${token}`).send(body)).status).toBe(400);
+    }
+  });
+
+  it("une annonce terminée n'est plus montrée", async () => {
+    const user = await registerFreshUser();
+    await pool.query(`INSERT INTO announcements (message, starts_at, ends_at) VALUES ('Ancienne', now() - interval '3 days', now() - interval '1 day')`);
+    const res = await request(app).get("/api/announcements").set("Authorization", `Bearer ${user.body.accessToken}`);
+    expect(res.body.announcements).toEqual([]);
+  });
+});
+
+describe("Statistiques d'usage anonymes", () => {
+  it("compte les personnes par module, sans montant, libellé ni identifiant", async () => {
+    const a = await registerFreshUser();
+    const b = await registerFreshUser();
+    await registerFreshUser();
+    for (const u of [a, b]) {
+      await request(app).post("/api/transactions").set("Authorization", `Bearer ${u.body.accessToken}`)
+        .send({ type: "depense", category: "Alimentation", amount: 4321987, occurredOn: "2026-12-01", method: "Espèces", note: "Libellé privé" })
+        .expect(201);
+    }
+    expect((await request(app).get("/admin/api/usage")).status).toBe(401);
+    expect((await request(app).get("/admin/api/usage").set("Authorization", `Bearer ${a.body.accessToken}`)).status).toBe(401);
+
+    const token = await adminToken();
+    const res = await request(app).get("/admin/api/usage").set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.registered).toBe(3);
+    const ops = res.body.modules.find((m: { code: string }) => m.code === "operations");
+    expect(ops).toMatchObject({ users: 2, last30Days: 2 });
+    const tontine = res.body.modules.find((m: { code: string }) => m.code === "tontine");
+    expect(tontine).toMatchObject({ users: 0, last30Days: 0 });
+    for (const m of res.body.modules) expect(Object.keys(m).sort()).toEqual(["code", "last30Days", "name", "users"]);
+
+    const raw = JSON.stringify(res.body);
+    expect(raw).not.toMatch(/4321987|4 321 987|Libellé privé|Alimentation/);
+    for (const u of [a, b]) {
+      expect(raw).not.toContain(u.phone);
+      expect(raw).not.toContain(u.body.user.id);
+    }
+  });
+});
+
+describe("Sécurité", () => {
+  it("compte connexions refusées et blocages, sans numéro, IP ni code d'invitation", async () => {
+    const user = await registerFreshUser();
+    const device = { fingerprint: "fp-sec-test-0001", name: "T", platform: "web" };
+    for (let i = 0; i < 5; i++) await request(app).post("/auth/login").send({ phone: user.phone, pin: "000111", device });
+    await request(app).post("/admin/api/login").send({ password: "pas-le-bon-mot-de-passe" });
+    env.PILOT_INVITE_CODE = "582947";
+    env.PILOT_INVITE_UNTIL = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    try {
+      expect((await request(app).get("/admin/api/security")).status).toBe(401);
+      expect((await request(app).get("/admin/api/security").set("Authorization", `Bearer ${user.body.accessToken}`)).status).toBe(401);
+      const token = await adminToken();
+      const res = await request(app).get("/admin/api/security").set("Authorization", `Bearer ${token}`);
+      expect(res.status).toBe(200);
+      const d = res.body;
+      expect(d.userLogins.failed24h).toBe(5);
+      expect(d.lockedNow).toBe(1);
+      expect(d.events.account_locked_temporarily.last24h).toBe(1);
+      expect(d.admin.failedLogins24h).toBe(1);
+      expect(d.admin.logins7Days).toBe(1);
+      expect(d.pilotInvite.active).toBe(true);
+      const raw = JSON.stringify(d);
+      for (const secret of ["582947", user.phone, user.body.user.id, PASSWORD, "127.0.0.1", "::ffff"]) expect(raw).not.toContain(secret);
+    } finally {
+      env.PILOT_INVITE_CODE = "";
+      env.PILOT_INVITE_UNTIL = "";
+    }
   });
 });

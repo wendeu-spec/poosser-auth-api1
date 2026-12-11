@@ -18,6 +18,8 @@ export async function resetDb(): Promise<void> {
     TRUNCATE TABLE
       used_otp_tickets,
       admin_actions,
+      feedback,
+      announcements,
       security_events,
       login_attempts,
       rate_limit_buckets,

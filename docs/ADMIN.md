@@ -53,7 +53,66 @@ résultat. Aucune route ne modifie ni n'efface une ligne.
 visible par l'admin lui permettrait d'entrer dans le compte. Elle viendra
 quand les SMS fonctionneront, avec un code envoyé directement à l'utilisateur.
 
+## Fenêtre « Abonnements et revenus »
+
+- Par forfait payant : combien paient, combien sont en essai, combien l'ont
+  offert. Échéances dans les 7 jours, comptes en délai de grâce.
+- Revenus du mois et du mois dernier (heure de Douala), paiements échoués et
+  en attente, lus dans `subscription_payments`.
+- Tant que le paiement Mobile Money n'est pas branché, cette table est vide :
+  les revenus affichent 0 et se rempliront d'eux-mêmes ensuite.
+- Ce sont les abonnements payés à POOSSER, jamais l'argent des utilisateurs.
+
+## Fenêtre « Santé du système »
+
+En haut de la page : un bandeau (bon / à surveiller / problème) et quatre cases.
+
+- Serveur : en ligne, depuis quand, version déployée (`RENDER_GIT_COMMIT`).
+- Base : répond-elle, en combien de millisecondes, taille.
+- SMS : fournisseur, envois et échecs depuis le redémarrage, demandes de code
+  en 24 h. **Période de test** : tant que le code d'invitation est actif, les
+  SMS sont volontairement suspendus et ce n'est PAS une alerte. Le code
+  d'invitation n'est jamais affiché, seulement sa date de fin.
+- Erreurs serveur (5xx) : nombre sur 1 h et 24 h, la dernière avec une adresse
+  nettoyée de tout identifiant.
+
+Compteurs SMS et erreurs en mémoire (`src/lib/healthMonitor.ts`) : ils
+repartent de zéro à chaque redémarrage. Les sauvegardes de la base se
+vérifient sur Render.
+
+## Fenêtre « Retours et support »
+
+- Dans l'application : Paramètres › « Votre avis » (problème, question ou
+  idée, 1 000 caractères, case « J'accepte d'être recontacté »). Route
+  `POST /api/feedback`, rattachée au compte du jeton, 10 envois par heure.
+- Dans /admin : retours à traiter et traités, avec prénom et numéro masqué ;
+  le numéro entier seulement si la personne a coché la case. Bouton « Marquer
+  comme traité », inscrit au journal. Table `feedback`, migration 041.
+
+## Fenêtre « Annonces dans l'application »
+
+- Dans /admin : écrire un message (280 caractères), type Information ou
+  Maintenance, durée de 1 à 30 jours ; « Arrêter maintenant » à tout moment.
+  Publication et arrêt inscrits au journal. Table `announcements`, migration 042.
+- Dans l'app : bandeau en haut, chargé après la connexion (`GET /api/announcements`,
+  3 au plus) ; une croix le masque sur cet appareil.
+
+## Fenêtre « Statistiques d'usage »
+
+Pour chaque module (opérations, virements, favoris, budget, épargne, tontine,
+projets, planner, assistant, SMS collés) : nombre de personnes qui s'en
+servent, part des inscrits, ajouts sur 30 jours. Uniquement des comptages :
+jamais de montant, de libellé ni rien par personne.
+
+## Fenêtre « Sécurité »
+
+Connexions refusées (24 h, 7 jours), comptes bloqués maintenant, alertes de
+vol de session, nouveaux appareils, PIN changés, comptes récupérés ;
+connexions et mots de passe refusés de l'espace admin ; état du code
+d'invitation (actif, date de fin), jamais le code. Comptages seulement : ni
+numéro, ni adresse IP, ni identifiant.
+
 ## Étape suivante (pas encore faite)
 
-- Étape 3 : connexion admin renforcée.
+- Connexion admin renforcée, plusieurs comptes admin avec des droits différents.
 - Réinitialisation du PIN par SMS direct à l'utilisateur, quand les SMS marchent.
