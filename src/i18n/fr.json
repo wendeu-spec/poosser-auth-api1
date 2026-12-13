@@ -4,6 +4,8 @@
   "OTP_INVALID": "Code invalide ou expiré.",
   "OTP_TICKET_INVALID": "Impossible de poursuivre. Veuillez recommencer la vérification.",
   "PHONE_ALREADY_REGISTERED": "Impossible de poursuivre la création du compte.",
+  "EMAIL_ALREADY_REGISTERED": "Cette adresse e-mail est déjà utilisée par un autre compte.",
+  "EMAIL_SEND_FAILED": "Le code n'a pas pu être envoyé par e-mail. Réessayez dans un instant.",
   "PIN_TOO_WEAK": "Ce code est trop simple. Choisissez une combinaison moins prévisible.",
   "INVALID_CREDENTIALS": "Impossible de poursuivre la connexion. Vérifiez vos informations.",
   "ACCOUNT_LOCKED": "Compte temporairement bloqué suite à plusieurs tentatives infructueuses.",

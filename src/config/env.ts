@@ -52,6 +52,21 @@ const envSchema = z.object({
   TWILIO_AUTH_TOKEN: z.string().optional().default(""),
   TWILIO_VERIFY_SERVICE_SID: z.string().optional().default(""),
 
+  // Canal du code de vérification (maj42). « sms » : comme avant, par le
+  // fournisseur SMS_PROVIDER. « email » : le code part par e-mail ; l'adresse
+  // est alors demandée dès le premier écran de l'inscription, et le PIN oublié
+  // se récupère par l'e-mail du compte (s'il n'en a pas : repli sur le SMS).
+  OTP_CHANNEL: z.enum(["sms", "email"]).default("sms"),
+  // « console » : le code n'apparaît que dans les journaux du serveur, aucun
+  // e-mail réel. « brevo » : envoi réel par l'API de Brevo (https://brevo.com).
+  EMAIL_PROVIDER: z.enum(["console", "brevo"]).default("console"),
+  BREVO_API_KEY: z.string().optional().default(""),
+  BREVO_BASE_URL: z.string().url().default("https://api.brevo.com"),
+  BREVO_TIMEOUT_MS: z.coerce.number().int().positive().max(60_000).default(10_000),
+  // Expéditeur : l'adresse doit appartenir à un domaine validé chez Brevo.
+  EMAIL_FROM_ADDRESS: z.string().email().default("noreply@poosser.com"),
+  EMAIL_FROM_NAME: z.string().min(1).max(80).default("POOSSER"),
+
   // Code d'invitation de la période de test (pilote). Tant que les vrais SMS ne
   // sont pas branchés, les testeurs tapent ce code à la place du code SMS —
   // UNIQUEMENT pour créer un compte, jamais pour récupérer un compte (sinon

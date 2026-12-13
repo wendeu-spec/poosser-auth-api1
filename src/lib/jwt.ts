@@ -29,6 +29,7 @@ export interface OtpTicketClaims {
   phone: string;
   purpose: "registration" | "account_recovery";
   jti: string; // identifiant unique du ticket, pour empêcher un rejeu même dans sa fenêtre de validité
+  email?: string; // adresse à laquelle le code a été envoyé (OTP_CHANNEL=email, maj42)
 }
 
 export function signOtpTicket(claims: OtpTicketClaims): string {

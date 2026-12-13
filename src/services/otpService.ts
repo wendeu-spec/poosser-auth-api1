@@ -6,6 +6,7 @@ import { constantTimeEqual, generateOtpCode, hashShortSecret, isWeakPin, verifyS
 import { signOtpTicket, verifyOtpTicket, type OtpTicketClaims } from "../lib/jwt.js";
 import { checkRateLimit } from "./rateLimiter.js";
 import { smsProvider } from "./sms/index.js";
+import { emailProvider } from "./email/index.js";
 import { logSecurityEvent } from "./securityEventService.js";
 import { Errors } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
@@ -46,7 +47,17 @@ export async function requestOtp(
   purpose: OtpPurpose,
   ip: string | null,
   userAgent: string | null,
+  email?: string | null,
 ): Promise<RequestOtpResult> {
+  // Canal e-mail (maj42) : à l'inscription, l'adresse est obligatoire ; elle
+  // est fournie par le formulaire. Pour la récupération, on prend celle du
+  // compte (jamais une adresse fournie par le demandeur).
+  const viaEmail = env.OTP_CHANNEL === "email";
+  const registrationEmail = viaEmail && purpose === "registration" ? (email ?? "").trim().toLowerCase() : null;
+  if (viaEmail && purpose === "registration" && !registrationEmail) {
+    throw Errors.validation({ field: "email" });
+  }
+
   const perPhone = await checkRateLimit(
     `otp_request:phone:${purpose}:${phoneE164}`,
     env.RATE_LIMIT_OTP_REQUEST_PER_PHONE,
@@ -65,17 +76,37 @@ export async function requestOtp(
       )
     : { allowed: true, retryAfterSeconds: 0, remaining: 0 };
 
-  if (!perPhone.allowed || !cooldown.allowed || !perIp.allowed) {
-    const retryAfterSeconds = Math.max(perPhone.retryAfterSeconds, cooldown.retryAfterSeconds, perIp.retryAfterSeconds);
+  // Même plafond par adresse que par numéro : sans lui, on pourrait inonder
+  // une boîte e-mail en changeant de numéro à chaque demande.
+  const perEmail = registrationEmail
+    ? await checkRateLimit(
+        `otp_request:email:${registrationEmail}`,
+        env.RATE_LIMIT_OTP_REQUEST_PER_PHONE,
+        env.RATE_LIMIT_OTP_REQUEST_PER_PHONE_WINDOW_SECONDS,
+      )
+    : { allowed: true, retryAfterSeconds: 0, remaining: 0 };
+
+  if (!perPhone.allowed || !cooldown.allowed || !perIp.allowed || !perEmail.allowed) {
+    const retryAfterSeconds = Math.max(
+      perPhone.retryAfterSeconds,
+      cooldown.retryAfterSeconds,
+      perIp.retryAfterSeconds,
+      perEmail.retryAfterSeconds,
+    );
     throw Errors.rateLimited(retryAfterSeconds);
   }
 
   let shouldActuallySend = true;
+  // Adresse à laquelle le code partira ; null = par SMS.
+  let targetEmail: string | null = registrationEmail;
   if (purpose === "account_recovery") {
-    const { rows } = await pool.query<{ id: string }>(`SELECT id FROM users WHERE phone_e164 = $1`, [
-      phoneE164,
-    ]);
+    const { rows } = await pool.query<{ id: string; email: string | null }>(
+      `SELECT u.id, p.email FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.phone_e164 = $1`,
+      [phoneE164],
+    );
     shouldActuallySend = rows.length > 0;
+    // Compte sans e-mail (créé avant maj42) : repli sur le SMS.
+    if (viaEmail && rows[0]?.email) targetEmail = rows[0].email;
     // Si le compte n'existe pas, on ne fait RIEN d'observable de plus : pas de SMS,
     // pas de ligne otp_challenges, mais une réponse strictement identique plus bas.
   }
@@ -94,10 +125,10 @@ export async function requestOtp(
 
     await pool.query(
       `
-      INSERT INTO otp_challenges (phone_e164, purpose, code_hash, max_attempts, expires_at, request_ip, request_user_agent)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      INSERT INTO otp_challenges (phone_e164, purpose, code_hash, max_attempts, expires_at, request_ip, request_user_agent, email)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       `,
-      [phoneE164, purpose, codeHash, env.OTP_MAX_ATTEMPTS, expiresAt, ip, userAgent],
+      [phoneE164, purpose, codeHash, env.OTP_MAX_ATTEMPTS, expiresAt, ip, userAgent, targetEmail],
     );
 
     // Un échec d'envoi doit remonter à l'utilisateur : sans cela il reste
@@ -110,7 +141,8 @@ export async function requestOtp(
     // d'envoi, quels numéros ont un compte chez POOSSER. On journalise, et
     // l'utilisateur redemande un code.
     try {
-      await smsProvider.sendOtp(phoneE164, code, purpose);
+      if (targetEmail) await emailProvider.sendOtp(targetEmail, code, purpose);
+      else await smsProvider.sendOtp(phoneE164, code, purpose);
       recordSmsSent();
     } catch (err) {
       recordSmsFailed((err as { code?: string }).code);
@@ -121,7 +153,7 @@ export async function requestOtp(
       if (purpose === "registration") {
         logger.error(
           { purpose, code: (err as { code?: string }).code },
-          "[otpService] envoi du SMS d'inscription échoué — code d'invitation actif, on continue",
+          "[otpService] envoi du code d'inscription échoué — code d'invitation actif, on continue",
         );
       } else {
         logger.error(
@@ -130,7 +162,12 @@ export async function requestOtp(
         );
       }
     }
-    await logSecurityEvent({ type: "otp_requested", ip, userAgent, metadata: { purpose } });
+    await logSecurityEvent({
+      type: "otp_requested",
+      ip,
+      userAgent,
+      metadata: { purpose, channel: targetEmail ? "email" : "sms" },
+    });
   }
 
   return {
@@ -165,9 +202,10 @@ export async function verifyOtp(
     attempts: number;
     max_attempts: number;
     expires_at: Date;
+    email: string | null;
   }>(
     `
-    SELECT id, code_hash, attempts, max_attempts, expires_at
+    SELECT id, code_hash, attempts, max_attempts, expires_at, email
     FROM otp_challenges
     WHERE phone_e164 = $1 AND purpose = $2 AND consumed_at IS NULL
     ORDER BY created_at DESC
@@ -205,7 +243,14 @@ export async function verifyOtp(
     logger.info({ phoneE164, purpose }, "[otp] inscription par code d'invitation (période de test)");
   }
 
-  const ticket = signOtpTicket({ phone: phoneE164, purpose, jti: randomUUID() });
+  // L'adresse vérifiée voyage dans le ticket signé : c'est elle que
+  // /auth/register enregistre, pas celle que le formulaire renverrait.
+  const ticket = signOtpTicket({
+    phone: phoneE164,
+    purpose,
+    jti: randomUUID(),
+    ...(challenge.email ? { email: challenge.email } : {}),
+  });
   return { otpVerificationTicket: ticket, expiresInSeconds: env.OTP_TICKET_TTL_SECONDS };
 }
 

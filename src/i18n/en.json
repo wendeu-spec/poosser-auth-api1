@@ -4,6 +4,8 @@
   "OTP_INVALID": "Invalid or expired code.",
   "OTP_TICKET_INVALID": "Unable to continue. Please restart the verification.",
   "PHONE_ALREADY_REGISTERED": "Unable to continue creating this account.",
+  "EMAIL_ALREADY_REGISTERED": "This email address is already used by another account.",
+  "EMAIL_SEND_FAILED": "The code could not be sent by email. Please try again in a moment.",
   "PIN_TOO_WEAK": "This code is too simple. Please choose a less predictable combination.",
   "INVALID_CREDENTIALS": "Unable to sign in. Please check your details.",
   "ACCOUNT_LOCKED": "Account temporarily locked after several failed attempts.",
