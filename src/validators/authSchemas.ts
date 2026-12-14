@@ -14,6 +14,8 @@ const deviceSchema = z.object({
 export const requestOtpSchema = z.object({
   phone: phoneSchema,
   purpose: z.enum(["registration", "account_recovery"]),
+  // Obligatoire à l'inscription quand OTP_CHANNEL=email (vérifié par otpService).
+  email: z.string().trim().email().max(255).optional(),
 });
 
 export const verifyOtpSchema = z.object({

@@ -28,8 +28,12 @@ export const Errors = {
   // détail (crédit épuisé, sender ID refusé) reste dans les journaux serveur,
   // jamais dans la réponse — il ne regarde pas celui qui s'inscrit.
   smsSendFailed: () => new AppError("SMS_SEND_FAILED", 502),
+  emailSendFailed: () => new AppError("EMAIL_SEND_FAILED", 502),
   otpTicketInvalid: () => new AppError("OTP_TICKET_INVALID", 400),
   phoneAlreadyRegistered: () => new AppError("PHONE_ALREADY_REGISTERED", 409),
+  // Adresse déjà rattachée à un autre compte. Ne fuit rien : on ne le dit
+  // qu'à celui qui vient de prouver qu'il lit cette boîte (code reçu).
+  emailAlreadyRegistered: () => new AppError("EMAIL_ALREADY_REGISTERED", 409),
   pinTooWeak: () => new AppError("PIN_TOO_WEAK", 400),
   invalidCredentials: () => new AppError("INVALID_CREDENTIALS", 401),
   accountLocked: (retryAfterSeconds: number) =>

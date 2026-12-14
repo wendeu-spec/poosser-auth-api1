@@ -37,3 +37,18 @@ vi.mock("../src/services/sms/index.js", () => ({
     },
   },
 }));
+
+/**
+ * Même principe pour l'e-mail (maj42) : seule la frontière d'envoi est
+ * remplacée, par une capture adresse → dernier code reçu.
+ */
+const sentEmails = vi.hoisted(() => new Map<string, string>());
+export { sentEmails };
+
+vi.mock("../src/services/email/index.js", () => ({
+  emailProvider: {
+    sendOtp: async (email: string, code: string) => {
+      sentEmails.set(email, code);
+    },
+  },
+}));

@@ -1,3 +1,4 @@
+import { env } from "../config/env.js";
 import { Router } from "express";
 import { normalizePhone } from "../lib/phone.js";
 import { Errors } from "../lib/errors.js";
@@ -47,8 +48,16 @@ authRouter.post("/request-otp", validateBody(requestOtpSchema), async (req, res)
   const phone = normalizePhone(req.body.phone);
   if (!phone) throw Errors.validation({ field: "phone" });
 
-  const result = await requestOtp(phone, req.body.purpose, clientIp(req), clientUserAgent(req));
+  const result = await requestOtp(phone, req.body.purpose, clientIp(req), clientUserAgent(req), req.body.email);
   res.json(result);
+});
+
+// ---------------------------------------------------------------------------
+// GET /auth/otp-channel — par où part le code (« sms » ou « email »), pour que
+// l'écran d'inscription sache s'il doit demander l'adresse e-mail.
+// ---------------------------------------------------------------------------
+authRouter.get("/otp-channel", (_req, res) => {
+  res.json({ channel: env.OTP_CHANNEL });
 });
 
 // ---------------------------------------------------------------------------
@@ -77,7 +86,10 @@ authRouter.post("/register", validateBody(registerSchema), async (req, res) => {
     firstName: body.firstName,
     lastName: body.lastName,
     displayName: body.displayName,
-    email: body.email,
+    // Code reçu par e-mail : seule l'adresse vérifiée compte, et le numéro,
+    // lui, n'a pas été prouvé.
+    email: claims.email ?? body.email,
+    phoneVerified: !claims.email,
     profileTypeCode: body.profileTypeCode,
     pin: body.pin,
     device: body.device,

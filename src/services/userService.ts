@@ -101,6 +101,9 @@ export interface RegisterInput {
   lastName: string;
   displayName?: string;
   email?: string;
+  // false quand le code a été reçu par e-mail (maj42) : le numéro n'est alors
+  // pas prouvé, phone_verified_at reste vide.
+  phoneVerified?: boolean;
   profileTypeCode: string;
   pin: string;
   device: DeviceInput;
@@ -120,6 +123,11 @@ export async function registerUser(input: RegisterInput): Promise<RegisterResult
   const existing = await findUserByPhone(input.phoneE164);
   if (existing) throw Errors.phoneAlreadyRegistered();
 
+  if (input.email) {
+    const emailTaken = await pool.query(`SELECT 1 FROM user_profiles WHERE email = $1`, [input.email]);
+    if (emailTaken.rows[0]) throw Errors.emailAlreadyRegistered();
+  }
+
   const profileTypeCheck = await pool.query<{ code: string }>(
     `SELECT code FROM profile_types WHERE code = $1 AND is_active = true`,
     [input.profileTypeCode],
@@ -134,10 +142,10 @@ export async function registerUser(input: RegisterInput): Promise<RegisterResult
     const userResult = await client.query<{ id: string }>(
       `
       INSERT INTO users (phone_e164, phone_verified_at, pin_hash, pin_algo, pin_updated_at)
-      VALUES ($1, now(), $2, 'argon2id', now())
+      VALUES ($1, CASE WHEN $3 THEN now() END, $2, 'argon2id', now())
       RETURNING id
       `,
-      [input.phoneE164, pinHash],
+      [input.phoneE164, pinHash, input.phoneVerified !== false],
     );
     const userId = userResult.rows[0]!.id;
 

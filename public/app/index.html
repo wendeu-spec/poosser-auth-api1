@@ -913,6 +913,10 @@
         <label>Numéro de téléphone</label>
         <input type="tel" id="regPhone" placeholder="+237690000000" autocomplete="tel" required>
       </div>
+      <div class="auth-field" id="regEmailField" hidden>
+        <label>Adresse e-mail</label>
+        <input type="email" id="regEmail" placeholder="vous@exemple.com" autocomplete="email">
+      </div>
       <div class="auth-field">
         <label>Profil</label>
         <select id="regProfileType">
@@ -929,7 +933,7 @@
     <!-- ===== Inscription — étape 2 : code OTP ===== -->
     <form id="registerOtpForm" class="auth-step" hidden>
       <div class="auth-field">
-        <label>Code reçu par SMS</label>
+        <label id="regOtpLabel">Code reçu par SMS</label>
         <input type="text" id="regOtpCode" inputmode="numeric" maxlength="8" autocomplete="one-time-code" required>
       </div>
       <button type="submit" class="btn btn-primary auth-submit" id="regVerifyOtpBtn">Vérifier le code</button>
@@ -2772,6 +2776,8 @@ const AUTH_ERROR_MESSAGES = {
   // pourquoi : crédit épuisé ou sender ID refusé ne regardent pas celui qui
   // s'inscrit, et le détail est dans les journaux du serveur.
   SMS_SEND_FAILED: "Le code n'a pas pu être envoyé par SMS. Réessayez dans un instant ; si cela persiste, prévenez-nous.",
+  EMAIL_SEND_FAILED: "Le code n'a pas pu être envoyé par e-mail. Vérifiez l'adresse, puis réessayez dans un instant.",
+  EMAIL_ALREADY_REGISTERED: "Cette adresse e-mail est déjà utilisée par un autre compte.",
   OTP_TICKET_INVALID: "La vérification a expiré, merci de redemander un code.",
   PIN_TOO_WEAK: "Ce PIN est trop simple (évitez 123456, une date de naissance, etc.).",
   RATE_LIMITED: "Trop de tentatives, merci de patienter avant de réessayer.",
@@ -3394,7 +3400,22 @@ document.getElementById('apiBaseInput').addEventListener('change', (e)=>{
   }
 });
 
-let regState = { phone: null, ticket: null, firstName: null, lastName: null, profileTypeCode: null };
+let regState = { phone: null, email: null, ticket: null, firstName: null, lastName: null, profileTypeCode: null };
+
+// Canal du code (maj42) : « sms » ou « email », réglé sur le serveur
+// (OTP_CHANNEL). En « email », on demande l'adresse dès le premier écran.
+let otpChannel = 'sms';
+function libelleBoutonCode(){ return otpChannel === 'email' ? 'Recevoir le code par e-mail' : 'Recevoir le code par SMS'; }
+function appliquerCanalCode(){
+  const parEmail = otpChannel === 'email';
+  document.getElementById('regEmailField').hidden = !parEmail;
+  document.getElementById('regEmail').required = parEmail;
+  document.getElementById('regSendOtpBtn').textContent = libelleBoutonCode();
+  document.getElementById('regOtpLabel').textContent = parEmail ? 'Code reçu par e-mail' : 'Code reçu par SMS';
+}
+rawApiFetch('/auth/otp-channel').then((d)=>{
+  if(d && (d.channel === 'email' || d.channel === 'sms')){ otpChannel = d.channel; appliquerCanalCode(); }
+}).catch(()=>{ /* serveur ancien ou hors ligne : on reste sur le SMS */ });
 
 document.getElementById('loginForm').addEventListener('submit', async (e)=>{
   e.preventDefault();
@@ -3429,16 +3450,22 @@ document.getElementById('registerIdentityForm').addEventListener('submit', async
   regState.lastName = document.getElementById('regLastName').value.trim();
   regState.profileTypeCode = document.getElementById('regProfileType').value;
   regState.phone = phone;
+  const email = otpChannel === 'email' ? document.getElementById('regEmail').value.trim() : '';
+  regState.email = email || null;
   const btn = document.getElementById('regSendOtpBtn');
   btn.disabled = true; btn.textContent = 'Envoi...';
   try {
-    await rawApiFetch('/auth/request-otp', { method:'POST', body:{ phone, purpose:'registration' } });
-    showAuthMsg(`Un code de vérification a été envoyé au ${phone}.`, 'info');
+    const body = { phone, purpose:'registration' };
+    if(email) body.email = email;
+    await rawApiFetch('/auth/request-otp', { method:'POST', body });
+    showAuthMsg(email
+      ? `Un code de vérification a été envoyé à ${email}. Pensez à regarder dans les courriers indésirables (spams).`
+      : `Un code de vérification a été envoyé au ${phone}.`, 'info');
     setAuthStep('registerOtpForm');
   } catch(err){
     showAuthMsg(authErrorMessage(err));
   } finally {
-    btn.disabled = false; btn.textContent = 'Recevoir le code par SMS';
+    btn.disabled = false; btn.textContent = libelleBoutonCode();
   }
 });
 
