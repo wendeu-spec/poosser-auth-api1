@@ -888,6 +888,28 @@
       <button type="submit" class="btn btn-primary auth-submit" id="resetPinSubmitBtn">Enregistrer mon nouveau PIN</button>
     </form>
 
+    <!-- ===== Ajout de l'adresse e-mail (maj44) =====
+         Comptes créés avant l'e-mail : sans adresse, pas de lien « PIN
+         oublié ». À la connexion, on la demande avant d'ouvrir l'application,
+         et on ne l'enregistre qu'une fois confirmée par un code. -->
+    <form id="addEmailForm" class="auth-step" hidden>
+      <p class="auth-intro"><strong>Une dernière étape avant d'ouvrir POOSSER.</strong><br>Ajoutez votre adresse e-mail. Elle vous permettra de choisir un nouveau PIN si vous l'oubliez. Elle n'est transmise à personne.</p>
+      <div class="auth-field">
+        <label>Adresse e-mail</label>
+        <input type="email" id="addEmailInput" placeholder="vous@exemple.com" autocomplete="email" required>
+      </div>
+      <button type="submit" class="btn btn-primary auth-submit" id="addEmailSubmitBtn">Recevoir le code par e-mail</button>
+      <button type="button" class="auth-link" id="addEmailLogout" style="margin-top:12px;">Se déconnecter</button>
+    </form>
+    <form id="addEmailCodeForm" class="auth-step" hidden>
+      <div class="auth-field">
+        <label>Code reçu par e-mail</label>
+        <input type="text" id="addEmailCode" inputmode="numeric" maxlength="8" autocomplete="one-time-code" required>
+      </div>
+      <button type="submit" class="btn btn-primary auth-submit" id="addEmailCodeSubmitBtn">Confirmer mon adresse</button>
+      <button type="button" class="auth-link" id="addEmailBack" style="margin-top:12px;">← Changer d'adresse ou renvoyer le code</button>
+    </form>
+
     <!-- ===== Saisie rapide hors réseau (maj33) =====
          Se connecter exige le serveur : sans réseau, l'application ne s'ouvre
          pas, et la file d'attente était donc inatteignable là où elle sert le
@@ -2809,6 +2831,7 @@ const AUTH_ERROR_MESSAGES = {
   EMAIL_SEND_FAILED: "Le code n'a pas pu être envoyé par e-mail. Vérifiez l'adresse, puis réessayez dans un instant.",
   EMAIL_ALREADY_REGISTERED: "Cette adresse e-mail est déjà utilisée par un autre compte.",
   OTP_TICKET_INVALID: "La vérification a expiré, merci de redemander un code.",
+  EMAIL_ALREADY_SET: "Une adresse e-mail est déjà enregistrée sur ce compte.",
   PIN_RESET_LINK_INVALID: "Ce lien n'est plus valable (expiré ou déjà utilisé). Demandez-en un nouveau ci-dessous.",
   PIN_TOO_WEAK: "Ce PIN est trop simple (évitez 123456, une date de naissance, etc.).",
   RATE_LIMITED: "Trop de tentatives, merci de patienter avant de réessayer.",
@@ -3352,6 +3375,9 @@ async function onAuthenticated(data){
   session.refreshToken = data.refreshToken || null;
   session.cookieMode = !data.refreshToken;
   session.user = data.user;
+  // Ancien compte sans adresse e-mail (maj44) : on la demande avant d'ouvrir
+  // l'application. S'il se déconnecte à cet écran, on s'arrête là.
+  if(!(await exigerAdresseEmail(data))) return;
   // Les saisies faites hors réseau AVANT de pouvoir se connecter rejoignent
   // la file de cette personne, et on le lui dit. À faire ici, avant
   // bootstrapAfterAuth : c'est lui qui déclenche l'envoi de la file.
@@ -3384,6 +3410,8 @@ function forceLogout(message){
   document.getElementById('appShell').hidden = true;
   document.getElementById('authScreen').hidden = false;
   document.getElementById('loginForm').reset();
+  // Déconnecté pendant l'écran « adresse e-mail » (maj44) : on le referme.
+  if(finAjoutEmail){ finAjoutEmail(false); setAuthStep('loginForm'); document.querySelector('.auth-tabs').style.display = ''; }
   showAuthMsg(message || '', message ? 'error' : 'info');
 }
 
@@ -3391,7 +3419,7 @@ function showAuthMsg(text, type='error'){
   document.getElementById('authMsg').innerHTML = text ? `<div class="auth-msg ${type}">${text}</div>` : '';
 }
 function setAuthStep(id){
-  ['loginForm','forgotPinForm','resetPinForm','registerIdentityForm','registerOtpForm','registerPinForm'].forEach(fid=>{
+  ['loginForm','forgotPinForm','resetPinForm','addEmailForm','addEmailCodeForm','registerIdentityForm','registerOtpForm','registerPinForm'].forEach(fid=>{
     document.getElementById(fid).hidden = fid !== id;
   });
   // Changer d'étape referme toujours la saisie hors réseau : sinon deux
@@ -3444,7 +3472,7 @@ function appliquerCanalCode(){
   document.getElementById('regSendOtpBtn').textContent = libelleBoutonCode();
   document.getElementById('regOtpLabel').textContent = parEmail ? 'Code reçu par e-mail' : 'Code reçu par SMS';
 }
-rawApiFetch('/auth/otp-channel').then((d)=>{
+const canalCodePret = rawApiFetch('/auth/otp-channel').then((d)=>{
   if(d && (d.channel === 'email' || d.channel === 'sms')){ otpChannel = d.channel; appliquerCanalCode(); }
 }).catch(()=>{ /* serveur ancien ou hors ligne : on reste sur le SMS */ });
 
@@ -3630,6 +3658,72 @@ document.getElementById('resetPinForm').addEventListener('submit', async (e)=>{
   } finally {
     btn.disabled = false; btn.textContent = 'Enregistrer mon nouveau PIN';
   }
+});
+
+// ---- Ajout de l'adresse e-mail aux anciens comptes (maj44) ----
+// Écran qu'on ne peut pas passer : l'application ne s'ouvre qu'une fois
+// l'adresse confirmée par le code reçu. Seule sortie : se déconnecter.
+// Uniquement quand les codes partent par e-mail (sinon rien n'arriverait).
+let finAjoutEmail = null; // résout la promesse d'exigerAdresseEmail
+async function exigerAdresseEmail(data){
+  await canalCodePret;
+  if(otpChannel !== 'email' || (data.user && data.user.email)) return true;
+  document.querySelector('.auth-tabs').style.display = 'none';
+  showAuthMsg('');
+  setAuthStep('addEmailForm');
+  const ok = await new Promise((resolve)=>{ finAjoutEmail = resolve; });
+  finAjoutEmail = null;
+  document.querySelector('.auth-tabs').style.display = '';
+  return ok;
+}
+document.getElementById('addEmailForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  showAuthMsg('');
+  const email = document.getElementById('addEmailInput').value.trim();
+  const btn = document.getElementById('addEmailSubmitBtn');
+  btn.disabled = true; btn.textContent = 'Envoi...';
+  try {
+    await apiFetch('/auth/email/request-code', { method:'POST', auth:true, body:{ email } });
+    showAuthMsg(`Un code a été envoyé à ${email}. Pensez à regarder dans les courriers indésirables (spams).`, 'info');
+    document.getElementById('addEmailCode').value = '';
+    setAuthStep('addEmailCodeForm');
+  } catch(err){
+    showAuthMsg(authErrorMessage(err));
+  } finally {
+    btn.disabled = false; btn.textContent = 'Recevoir le code par e-mail';
+  }
+});
+document.getElementById('addEmailCodeForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  showAuthMsg('');
+  const code = document.getElementById('addEmailCode').value.trim();
+  const btn = document.getElementById('addEmailCodeSubmitBtn');
+  btn.disabled = true; btn.textContent = 'Vérification...';
+  try {
+    const { user } = await apiFetch('/auth/email/confirm', { method:'POST', auth:true, body:{ code } });
+    session.user = user;
+    showAuthMsg('');
+    setAuthStep('loginForm');
+    if(finAjoutEmail) finAjoutEmail(true);
+  } catch(err){
+    showAuthMsg(authErrorMessage(err));
+  } finally {
+    btn.disabled = false; btn.textContent = 'Confirmer mon adresse';
+  }
+});
+document.getElementById('addEmailBack').addEventListener('click', ()=>{
+  showAuthMsg('');
+  setAuthStep('addEmailForm');
+});
+document.getElementById('addEmailLogout').addEventListener('click', async ()=>{
+  try {
+    if(session.refreshToken){
+      await rawApiFetch('/auth/logout', { method:'POST', auth:true, body:{ refreshToken: session.refreshToken } });
+    } else if(session.cookieMode){
+      await rawApiFetch('/auth/logout', { method:'POST', auth:true, body:{} });
+    }
+  } catch { /* on se déconnecte localement même si l'appel réseau échoue */ }
+  forceLogout();
 });
 
 document.getElementById('logoutBtn').addEventListener('click', async ()=>{

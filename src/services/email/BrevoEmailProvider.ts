@@ -21,13 +21,20 @@ export class BrevoEmailProvider implements EmailProvider {
     }
   }
 
-  async sendOtp(email: string, code: string, purpose: "registration" | "account_recovery"): Promise<void> {
+  async sendOtp(email: string, code: string, purpose: "registration" | "account_recovery" | "email_verification"): Promise<void> {
     const minutes = Math.max(1, Math.round(env.OTP_TTL_SECONDS / 60));
     const intro =
       purpose === "registration"
         ? "Voici votre code pour créer votre compte POOSSER :"
-        : "Voici votre code pour récupérer votre compte POOSSER :";
-    const subject = purpose === "registration" ? `${code} est votre code POOSSER` : `${code} : récupération de votre compte POOSSER`;
+        : purpose === "email_verification"
+          ? "Voici votre code pour confirmer votre adresse e-mail sur POOSSER :"
+          : "Voici votre code pour récupérer votre compte POOSSER :";
+    const subject =
+      purpose === "registration"
+        ? `${code} est votre code POOSSER`
+        : purpose === "email_verification"
+          ? `${code} : confirmez votre adresse e-mail POOSSER`
+          : `${code} : récupération de votre compte POOSSER`;
     const textContent =
       `${intro}\n\n${code}\n\nIl expire dans ${minutes} minutes. Ne le partagez avec personne : ` +
       `POOSSER ne vous le demandera jamais.\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.`;

@@ -33,6 +33,8 @@ export const Errors = {
   // Lien « nouveau PIN » inconnu, expiré ou déjà utilisé (maj43). Une seule
   // réponse pour les trois cas : elle ne dit rien de plus à un curieux.
   pinResetLinkInvalid: () => new AppError("PIN_RESET_LINK_INVALID", 400),
+  // Ajout d'adresse (maj44) : réservé aux comptes qui n'en ont pas encore.
+  emailAlreadySet: () => new AppError("EMAIL_ALREADY_SET", 409),
   phoneAlreadyRegistered: () => new AppError("PHONE_ALREADY_REGISTERED", 409),
   // Adresse déjà rattachée à un autre compte. Ne fuit rien : on ne le dit
   // qu'à celui qui vient de prouver qu'il lit cette boîte (code reçu).

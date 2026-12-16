@@ -81,6 +81,15 @@ export const pinResetLinkSchema = z.object({
   device: deviceSchema,
 });
 
+// Ajout d'une adresse e-mail à un ancien compte (maj44).
+export const emailRequestCodeSchema = z.object({
+  email: z.string().trim().email().max(254),
+});
+
+export const emailConfirmSchema = z.object({
+  code: z.string().regex(/^\d{4,8}$/),
+});
+
 export const changePinSchema = z.object({
   currentPin: pinSchema,
   newPin: pinSchema,

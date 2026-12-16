@@ -16,6 +16,8 @@ import {
   resetPinSchema,
   pinResetLinkCheckSchema,
   pinResetLinkSchema,
+  emailRequestCodeSchema,
+  emailConfirmSchema,
   changePinSchema,
   transactionPinSchema,
   stepUpSchema,
@@ -24,6 +26,7 @@ import {
 
 import { requestOtp, verifyOtp, consumeOtpTicket } from "../services/otpService.js";
 import { registerUser, findUserByPhone, findUserById, getPublicUser, updateUserCurrency } from "../services/userService.js";
+import { requestEmailCode, confirmEmailCode } from "../services/emailVerificationService.js";
 import { requestPinResetLink, isPinResetLinkValid, consumePinResetLink } from "../services/pinResetLinkService.js";
 import { assertPinStrength, verifyLoginPin, setLoginPin, setTransactionPin, verifyTransactionPin } from "../services/pinService.js";
 import { upsertDevice, listDevices, getDeviceForUser, revokeDevice, revokeOtherDevices, revokeAllDevices } from "../services/deviceService.js";
@@ -309,6 +312,22 @@ authRouter.post("/pin-reset-link", validateBody(pinResetLinkSchema), async (req,
 
   const publicUser = await getPublicUser(userId);
   res.json({ user: publicUser, ...tokens });
+});
+
+// ---------------------------------------------------------------------------
+// Ajout d'une adresse e-mail aux comptes qui n'en ont pas (maj44) 🔒
+// POST /auth/email/request-code { email } → code envoyé à cette adresse
+// POST /auth/email/confirm      { code }  → adresse enregistrée, { user }
+// ---------------------------------------------------------------------------
+authRouter.post("/email/request-code", requireAccessToken, validateBody(emailRequestCodeSchema), async (req, res) => {
+  res.json(await requestEmailCode(req.auth!.userId, req.body.email));
+});
+
+authRouter.post("/email/confirm", requireAccessToken, validateBody(emailConfirmSchema), async (req, res) => {
+  const userId = req.auth!.userId;
+  await confirmEmailCode(userId, req.body.code);
+  await logSecurityEvent({ userId, type: "otp_requested", ip: clientIp(req), metadata: { via: "email_added" } });
+  res.json({ user: await getPublicUser(userId) });
 });
 
 // ---------------------------------------------------------------------------

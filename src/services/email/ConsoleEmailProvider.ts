@@ -8,7 +8,7 @@ import type { EmailProvider } from "./EmailProvider.js";
  * est identique à un envoi réel.
  */
 export class ConsoleEmailProvider implements EmailProvider {
-  async sendOtp(email: string, code: string, purpose: "registration" | "account_recovery"): Promise<void> {
+  async sendOtp(email: string, code: string, purpose: "registration" | "account_recovery" | "email_verification"): Promise<void> {
     logger.warn(
       { email, purpose, otpDevOnly: code },
       "[ConsoleEmailProvider] EMAIL_PROVIDER=console — aucun e-mail réel envoyé, code affiché ici uniquement pour le développement",
