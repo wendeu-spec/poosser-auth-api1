@@ -96,6 +96,14 @@ export const changePinSchema = z.object({
   newPinConfirmation: pinSchema,
 });
 
+// Suppression du compte : le PIN de connexion, et le mot SUPPRIMER tapé en
+// toutes lettres (vérifié aussi côté serveur, pour qu'aucun appel isolé ne
+// puisse effacer un compte par erreur).
+export const deleteAccountSchema = z.object({
+  pin: pinSchema,
+  confirmation: z.literal("SUPPRIMER"),
+});
+
 export const transactionPinSchema = z.object({
   currentTransactionPin: pinSchema.optional(),
   newTransactionPin: pinSchema,

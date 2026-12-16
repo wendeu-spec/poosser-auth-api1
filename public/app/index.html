@@ -185,6 +185,7 @@
   .btn-primary:hover { filter: brightness(1.07); }
   .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
   .btn-ghost:hover { background: var(--surface-2); }
+  #delAccSubmit:disabled { opacity: .4; cursor: not-allowed; }
   .btn-danger { background: transparent; color: var(--critical); border: 1px solid var(--border); font-size: 12px; padding: 5px 10px;}
 
   /* stat tiles */
@@ -2361,10 +2362,22 @@
       <div class="sub" id="setFeedbackMsg" role="status" style="margin-top:8px; min-height:18px;"></div>
     </div>
 
-    <div class="card">
+    <div class="card" style="margin-bottom:18px;">
       <h3>Abonnement</h3>
       <div class="sub">Votre formule, ce qu'elle inclut, et ce que vous avez consommé ce mois-ci.</div>
       <button type="button" class="btn btn-ghost" id="setOpenSubscription" style="margin-top:12px;">Voir mon abonnement</button>
+    </div>
+
+    <!-- Suppression du compte : tout en bas, à part, et en rouge. Le serveur
+         redemande le PIN et le mot SUPPRIMER (POST /auth/delete-account). -->
+    <div class="card" style="border-color: color-mix(in srgb, var(--critical) 45%, var(--border));">
+      <h3 style="color: var(--critical);">Supprimer mon compte</h3>
+      <div class="set-row" style="border:0; padding-bottom:0;">
+        <div>
+          <div class="sub">Efface définitivement votre compte et <strong>toutes</strong> vos données : opérations, comptes, budgets, épargne, tontines, projets, agenda. Personne ne pourra les récupérer, ni vous, ni POOSSER.</div>
+        </div>
+        <button type="button" class="btn btn-danger" id="setDeleteAccount" style="font-size:13px; padding:8px 14px;">Supprimer mon compte</button>
+      </div>
     </div>
   </section>
 
@@ -2513,6 +2526,25 @@
     <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
       <button type="button" class="btn btn-ghost" id="savingsCancel">Annuler</button>
       <button type="submit" class="btn btn-primary" id="savingsSubmit">Valider</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Suppression définitive du compte (Paramètres). Deux verrous : le PIN de
+     connexion, et le mot SUPPRIMER à taper. Le bouton rouge reste grisé tant
+     que les deux ne sont pas remplis. -->
+<dialog id="delAccDialog" aria-labelledby="delAccTitle">
+  <form id="delAccForm" method="dialog">
+    <h3 id="delAccTitle" style="margin:0 0 6px; color: var(--critical);">Supprimer mon compte ?</h3>
+    <p class="sub" style="margin:0 0 10px;">Votre compte <strong id="delAccPhone"></strong> et <strong>toutes</strong> ses données seront effacés pour toujours. Il n'y a pas de retour possible.</p>
+    <p class="sub" style="margin:0 0 14px;">Vous voulez garder une copie ? Faites d'abord un export Excel ou PDF depuis l'Historique.
+      <button type="button" class="auth-link" id="delAccExport" style="display:inline; padding:0; margin:0;">Aller à l'Historique</button></p>
+    <div class="field"><label for="delAccPin">Votre PIN de connexion</label><input id="delAccPin" type="password" inputmode="numeric" autocomplete="current-password" pattern="\d{6}" maxlength="6" required></div>
+    <div class="field" style="margin-top:10px;"><label for="delAccWord">Tapez <strong>SUPPRIMER</strong> pour confirmer</label><input id="delAccWord" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
+    <div id="delAccMsg" class="sub" role="status" style="margin:12px 0 0; min-height:1em;"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-ghost" id="delAccCancel">Annuler</button>
+      <button type="submit" class="btn btn-primary" id="delAccSubmit" disabled style="background: var(--critical); border-color: var(--critical); color:#fff;">Supprimer définitivement</button>
     </div>
   </form>
 </dialog>
@@ -4688,6 +4720,47 @@ document.getElementById('planDialogSee').addEventListener('click', () => {
       if(err && err.code === 'INVALID_CREDENTIALS') bad('PIN actuel incorrect.');
       else bad(authErrorMessage(err));
     } finally { btn.disabled = false; }
+  });
+})();
+
+// ---- Supprimer mon compte (Paramètres) ----
+(function wireDeleteAccount(){
+  const dlg = document.getElementById('delAccDialog');
+  const msg = document.getElementById('delAccMsg');
+  const pin = document.getElementById('delAccPin');
+  const word = document.getElementById('delAccWord');
+  const btn = document.getElementById('delAccSubmit');
+  const ready = ()=> /^\d{6}$/.test(pin.value.trim()) && word.value.trim() === 'SUPPRIMER';
+  const refresh = ()=> { btn.disabled = !ready(); };
+  pin.addEventListener('input', refresh);
+  word.addEventListener('input', refresh);
+  document.getElementById('setDeleteAccount').addEventListener('click', ()=>{
+    pin.value = ''; word.value = ''; refresh();
+    msg.textContent = ''; msg.style.color = '';
+    document.getElementById('delAccPhone').textContent = (session.user && session.user.phone) || '';
+    dlg.showModal();
+    pin.focus();
+  });
+  document.getElementById('delAccCancel').addEventListener('click', ()=> dlg.close());
+  document.getElementById('delAccExport').addEventListener('click', ()=>{ dlg.close(); switchToView('transactions'); });
+  document.getElementById('delAccForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!ready()) return;
+    const bad = (t)=>{ msg.textContent = t; msg.style.color = 'var(--critical)'; };
+    btn.disabled = true; msg.style.color = ''; msg.textContent = 'Suppression en cours…';
+    try {
+      // Même précaution que pour le changement de PIN : jeton rafraîchi
+      // d'abord, puis un seul appel, pour qu'un PIN faux ne compte qu'une fois.
+      await apiFetch('/auth/me', { auth: true });
+      await rawApiFetch('/auth/delete-account', { method: 'POST', auth: true, body: { pin: pin.value.trim(), confirmation: 'SUPPRIMER' } });
+      dlg.close();
+      forceLogout();
+      showAuthMsg('Votre compte et toutes vos données ont été supprimés.', 'info');
+    } catch(err){
+      if(err && err.code === 'INVALID_CREDENTIALS') bad('PIN incorrect. Rien n\'a été supprimé.');
+      else bad(authErrorMessage(err) + ' Rien n\'a été supprimé.');
+      refresh();
+    }
   });
 })();
 
