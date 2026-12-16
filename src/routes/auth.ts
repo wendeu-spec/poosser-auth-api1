@@ -14,6 +14,8 @@ import {
   logoutSchema,
   forgotPinSchema,
   resetPinSchema,
+  pinResetLinkCheckSchema,
+  pinResetLinkSchema,
   changePinSchema,
   transactionPinSchema,
   stepUpSchema,
@@ -22,6 +24,7 @@ import {
 
 import { requestOtp, verifyOtp, consumeOtpTicket } from "../services/otpService.js";
 import { registerUser, findUserByPhone, findUserById, getPublicUser, updateUserCurrency } from "../services/userService.js";
+import { requestPinResetLink, isPinResetLinkValid, consumePinResetLink } from "../services/pinResetLinkService.js";
 import { assertPinStrength, verifyLoginPin, setLoginPin, setTransactionPin, verifyTransactionPin } from "../services/pinService.js";
 import { upsertDevice, listDevices, getDeviceForUser, revokeDevice, revokeOtherDevices, revokeAllDevices } from "../services/deviceService.js";
 import { createSession, rotateSession, revokeSessionByRefreshToken, revokeAllSessions } from "../services/sessionService.js";
@@ -261,6 +264,50 @@ authRouter.post("/reset-pin", validateBody(resetPinSchema), async (req, res) => 
   await logSecurityEvent({ userId: user.id, deviceId: device.id, type: "login_success", ip, metadata: { via: "account_recovery" } });
 
   const publicUser = await getPublicUser(user.id);
+  res.json({ user: publicUser, ...tokens });
+});
+
+// ---------------------------------------------------------------------------
+// PIN oublié par lien e-mail (maj43) — voir src/services/pinResetLinkService.ts
+//
+// POST /auth/forgot-pin-link        { phone }   → toujours 202, même réponse
+// POST /auth/pin-reset-link/check   { token }   → { valid }
+// POST /auth/pin-reset-link         { token, newPin, newPinConfirmation, device }
+//   → nouveau PIN, TOUS les anciens appareils et sessions fermés, connexion
+//     sur l'appareil qui a ouvert le lien.
+// ---------------------------------------------------------------------------
+authRouter.post("/forgot-pin-link", validateBody(forgotPinSchema), async (req, res) => {
+  const phone = normalizePhone(req.body.phone);
+  if (!phone) throw Errors.validation({ field: "phone" });
+  const result = await requestPinResetLink(phone, clientIp(req));
+  res.status(202).json(result);
+});
+
+authRouter.post("/pin-reset-link/check", validateBody(pinResetLinkCheckSchema), async (req, res) => {
+  res.json({ valid: await isPinResetLinkValid(req.body.token) });
+});
+
+authRouter.post("/pin-reset-link", validateBody(pinResetLinkSchema), async (req, res) => {
+  const body = req.body as import("zod").infer<typeof pinResetLinkSchema>;
+  const ip = clientIp(req);
+
+  // Le PIN est contrôlé AVANT de consommer le lien : un PIN trop simple ne doit
+  // pas « brûler » le lien, l'utilisateur en choisit simplement un autre.
+  assertPinStrength(body.newPin, body.newPinConfirmation);
+  const userId = await consumePinResetLink(body.token);
+
+  await setLoginPin(userId, body.newPin);
+  // Toutes les anciennes connexions sont fermées (appareils compris), AVANT
+  // d'enregistrer l'appareil courant, pour ne pas annuler la session créée.
+  await withTransaction((client) => revokeAllDevices(client, userId));
+
+  const { device } = await upsertDevice(pool, userId, body.device, ip);
+  const tokens = await createSession(pool, userId, device.id);
+
+  await logSecurityEvent({ userId, deviceId: device.id, type: "account_recovered", severity: "warning", ip, metadata: { via: "pin_reset_link" } });
+  await logSecurityEvent({ userId, deviceId: device.id, type: "login_success", ip, metadata: { via: "pin_reset_link" } });
+
+  const publicUser = await getPublicUser(userId);
   res.json({ user: publicUser, ...tokens });
 });
 

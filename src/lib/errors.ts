@@ -30,6 +30,9 @@ export const Errors = {
   smsSendFailed: () => new AppError("SMS_SEND_FAILED", 502),
   emailSendFailed: () => new AppError("EMAIL_SEND_FAILED", 502),
   otpTicketInvalid: () => new AppError("OTP_TICKET_INVALID", 400),
+  // Lien « nouveau PIN » inconnu, expiré ou déjà utilisé (maj43). Une seule
+  // réponse pour les trois cas : elle ne dit rien de plus à un curieux.
+  pinResetLinkInvalid: () => new AppError("PIN_RESET_LINK_INVALID", 400),
   phoneAlreadyRegistered: () => new AppError("PHONE_ALREADY_REGISTERED", 409),
   // Adresse déjà rattachée à un autre compte. Ne fuit rien : on ne le dit
   // qu'à celui qui vient de prouver qu'il lit cette boîte (code reçu).

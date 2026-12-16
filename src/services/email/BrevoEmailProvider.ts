@@ -38,6 +38,36 @@ export class BrevoEmailProvider implements EmailProvider {
       `<p>Il expire dans ${minutes} minutes. Ne le partagez avec personne : POOSSER ne vous le demandera jamais.</p>` +
       `<p style="color:#667">Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p></div>`;
 
+    await this.send(email, subject, textContent, htmlContent);
+    logger.info({ purpose }, "[BrevoEmailProvider] e-mail accepté par Brevo");
+  }
+
+  /**
+   * PIN oublié (maj43). Le lien n'est JAMAIS journalisé : il vaut, pendant sa
+   * durée de validité, autant que le PIN lui-même.
+   */
+  async sendPinResetLink(email: string, link: string, minutes: number): Promise<void> {
+    const subject = "Choisissez un nouveau PIN POOSSER";
+    const textContent =
+      `Vous avez demandé à changer votre PIN POOSSER.\n\n` +
+      `Ouvrez ce lien pour choisir un nouveau PIN :\n${link}\n\n` +
+      `Il est valable ${minutes} minutes et ne sert qu'une fois. Ne le transférez à personne.\n\n` +
+      `Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre PIN actuel reste valable.`;
+    const htmlContent =
+      `<div style="font-family:Arial,sans-serif;font-size:16px;color:#1d2b24;max-width:480px">` +
+      `<p>Vous avez demandé à changer votre PIN POOSSER.</p>` +
+      `<p style="margin:28px 0"><a href="${escapeHtml(link)}" style="background:#2f7be0;color:#ffffff;` +
+      `text-decoration:none;padding:14px 22px;border-radius:8px;font-weight:bold;display:inline-block">` +
+      `Choisir un nouveau PIN</a></p>` +
+      `<p>Ce lien est valable ${minutes} minutes et ne sert qu'une fois. Ne le transférez à personne.</p>` +
+      `<p style="color:#667;font-size:13px">Si le bouton ne marche pas, copiez cette adresse dans votre navigateur :<br>` +
+      `<span style="word-break:break-all">${escapeHtml(link)}</span></p>` +
+      `<p style="color:#667">Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre PIN actuel reste valable.</p></div>`;
+    await this.send(email, subject, textContent, htmlContent);
+    logger.info("[BrevoEmailProvider] e-mail de nouveau PIN accepté par Brevo");
+  }
+
+  private async send(email: string, subject: string, textContent: string, htmlContent: string): Promise<void> {
     let response: Response;
     try {
       response = await fetch(`${env.BREVO_BASE_URL}/v3/smtp/email`, {
@@ -75,6 +105,9 @@ export class BrevoEmailProvider implements EmailProvider {
       throw Errors.emailSendFailed();
     }
 
-    logger.info({ purpose }, "[BrevoEmailProvider] e-mail accepté par Brevo");
   }
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

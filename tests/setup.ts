@@ -44,11 +44,17 @@ vi.mock("../src/services/sms/index.js", () => ({
  */
 const sentEmails = vi.hoisted(() => new Map<string, string>());
 export { sentEmails };
+// PIN oublié par lien (maj43) : adresse → dernier lien reçu.
+const sentPinResetLinks = vi.hoisted(() => new Map<string, string>());
+export { sentPinResetLinks };
 
 vi.mock("../src/services/email/index.js", () => ({
   emailProvider: {
     sendOtp: async (email: string, code: string) => {
       sentEmails.set(email, code);
+    },
+    sendPinResetLink: async (email: string, link: string) => {
+      sentPinResetLinks.set(email, link);
     },
   },
 }));

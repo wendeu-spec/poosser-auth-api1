@@ -1,9 +1,9 @@
 import request from "supertest";
 import { pool } from "../src/db/pool.js";
 import { createApp } from "../src/app.js";
-import { sentOtps } from "./setup.js";
+import { sentOtps, sentPinResetLinks } from "./setup.js";
 
-export { sentOtps };
+export { sentOtps, sentPinResetLinks };
 
 export const app = createApp();
 
@@ -17,6 +17,7 @@ export async function resetDb(): Promise<void> {
   await pool.query(`
     TRUNCATE TABLE
       used_otp_tickets,
+      pin_reset_links,
       admin_actions,
       feedback,
       announcements,
@@ -46,6 +47,7 @@ export async function resetDb(): Promise<void> {
     RESTART IDENTITY CASCADE
   `);
   sentOtps.clear();
+  sentPinResetLinks.clear();
 }
 
 export async function closeDb(): Promise<void> {
