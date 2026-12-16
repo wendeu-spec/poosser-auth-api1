@@ -135,6 +135,33 @@ Termine la récupération de compte : définit un nouveau PIN de connexion.
   (scénario « téléphone perdu ») ; journalise `account_recovered` ; le nouvel appareil
   utilisé pour la récupération devient le nouvel appareil principal.
 
+## POST /auth/forgot-pin-link
+
+PIN oublié par lien e-mail (maj43) : c'est ce qu'utilise l'application.
+
+- **Paramètres** : `{ phone }`
+- **Réponse 202** : `{ expiresInSeconds, retryAfterSeconds }`, **toujours la même**, que le
+  numéro ait un compte, une adresse e-mail, ou non (anti-énumération).
+- **Erreurs** : `429 RATE_LIMITED` (mêmes plafonds que `request-otp`).
+- **Effet** : si le compte est actif et a une adresse e-mail, envoie un lien
+  `APP_PUBLIC_URL/app/#nouveau-pin=<jeton>`, valable `PIN_RESET_LINK_TTL_SECONDS`
+  (30 min), à usage unique. Un nouveau lien annule le précédent. Seule l'empreinte
+  SHA-256 du jeton est gardée (table `pin_reset_links`).
+
+## POST /auth/pin-reset-link/check
+
+- **Paramètres** : `{ token }`
+- **Réponse 200** : `{ valid: boolean }` (ne consomme pas le lien).
+
+## POST /auth/pin-reset-link
+
+- **Paramètres** : `{ token, newPin, newPinConfirmation, device: { fingerprint, name, platform } }`
+- **Réponse 200** : `{ user, accessToken, refreshToken, expiresIn }`
+- **Erreurs** : `400 PIN_RESET_LINK_INVALID` (inconnu, expiré ou déjà utilisé), `400 PIN_TOO_WEAK`
+  (le lien n'est alors pas consommé).
+- **Règles de sécurité** : révoque tous les appareils et sessions du compte, puis connecte
+  l'appareil courant ; journalise `account_recovered` (`via: pin_reset_link`).
+
 ## POST /auth/change-pin
 
 🔒 Change le PIN de connexion (utilisateur déjà authentifié, connaît son PIN actuel).

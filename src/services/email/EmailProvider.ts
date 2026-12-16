@@ -5,4 +5,6 @@
  */
 export interface EmailProvider {
   sendOtp(email: string, code: string, purpose: "registration" | "account_recovery"): Promise<void>;
+  /** PIN oublié (maj43) : e-mail avec le lien « Choisir un nouveau PIN ». */
+  sendPinResetLink(email: string, link: string, minutes: number): Promise<void>;
 }

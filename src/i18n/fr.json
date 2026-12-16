@@ -3,6 +3,7 @@
   "RATE_LIMITED": "Trop de tentatives. Veuillez réessayer plus tard.",
   "OTP_INVALID": "Code invalide ou expiré.",
   "OTP_TICKET_INVALID": "Impossible de poursuivre. Veuillez recommencer la vérification.",
+  "PIN_RESET_LINK_INVALID": "Ce lien n'est plus valable (expiré ou déjà utilisé). Demandez-en un nouveau.",
   "PHONE_ALREADY_REGISTERED": "Impossible de poursuivre la création du compte.",
   "EMAIL_ALREADY_REGISTERED": "Cette adresse e-mail est déjà utilisée par un autre compte.",
   "EMAIL_SEND_FAILED": "Le code n'a pas pu être envoyé par e-mail. Réessayez dans un instant.",

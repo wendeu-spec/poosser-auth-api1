@@ -14,4 +14,11 @@ export class ConsoleEmailProvider implements EmailProvider {
       "[ConsoleEmailProvider] EMAIL_PROVIDER=console — aucun e-mail réel envoyé, code affiché ici uniquement pour le développement",
     );
   }
+
+  async sendPinResetLink(email: string, link: string, minutes: number): Promise<void> {
+    logger.warn(
+      { email, minutes, linkDevOnly: link },
+      "[ConsoleEmailProvider] EMAIL_PROVIDER=console — aucun e-mail réel envoyé, lien de nouveau PIN affiché ici uniquement pour le développement",
+    );
+  }
 }

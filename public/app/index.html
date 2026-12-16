@@ -513,6 +513,7 @@
   .auth-settings { margin-top: 18px; }
   .auth-settings summary { font-size: 11.5px; color: var(--text-muted); cursor: pointer; }
   .auth-settings .auth-field { margin-top: 10px; }
+  .auth-intro { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin: 12px 0 14px; }
   .auth-footnote { font-size: 11px; color: var(--text-muted); margin-top: 16px; line-height: 1.5; }
   .user-badge { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; margin-bottom: 8px; }
   .user-badge .name { font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -856,6 +857,35 @@
         <span>Rester connecté sur cet appareil (30 jours)</span>
       </label>
       <button type="submit" class="btn btn-primary auth-submit" id="loginSubmitBtn">Se connecter</button>
+      <button type="button" class="auth-link" id="forgotPinLink" style="margin-top:12px;">PIN oublié ?</button>
+    </form>
+
+    <!-- ===== PIN oublié (maj43) : le numéro, puis un lien par e-mail =====
+         Le message affiché après l'envoi est toujours le même, que le numéro
+         ait un compte ou non : ce formulaire ne doit pas servir à savoir qui
+         est client de POOSSER. -->
+    <form id="forgotPinForm" class="auth-step" hidden>
+      <p class="auth-intro">Tapez le numéro de votre compte. Nous enverrons à l'adresse e-mail de ce compte un lien pour choisir un nouveau PIN.</p>
+      <div class="auth-field">
+        <label>Numéro de téléphone</label>
+        <input type="tel" id="forgotPinPhone" placeholder="+237690000000" autocomplete="tel" required>
+      </div>
+      <button type="submit" class="btn btn-primary auth-submit" id="forgotPinSubmitBtn">Recevoir le lien par e-mail</button>
+      <button type="button" class="auth-link" id="forgotPinBack" style="margin-top:12px;">← Revenir à la connexion</button>
+    </form>
+
+    <!-- ===== Nouveau PIN, ouvert depuis le lien de l'e-mail (maj43) ===== -->
+    <form id="resetPinForm" class="auth-step" hidden>
+      <p class="auth-intro">Choisissez votre nouveau PIN. Toutes vos anciennes connexions seront fermées ; vos données ne changent pas.</p>
+      <div class="auth-field">
+        <label>Nouveau PIN POOSSER (6 chiffres)</label>
+        <input type="password" id="resetPin" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="new-password" required>
+      </div>
+      <div class="auth-field">
+        <label>Confirmez le nouveau PIN</label>
+        <input type="password" id="resetPinConfirm" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="new-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary auth-submit" id="resetPinSubmitBtn">Enregistrer mon nouveau PIN</button>
     </form>
 
     <!-- ===== Saisie rapide hors réseau (maj33) =====
@@ -2779,6 +2809,7 @@ const AUTH_ERROR_MESSAGES = {
   EMAIL_SEND_FAILED: "Le code n'a pas pu être envoyé par e-mail. Vérifiez l'adresse, puis réessayez dans un instant.",
   EMAIL_ALREADY_REGISTERED: "Cette adresse e-mail est déjà utilisée par un autre compte.",
   OTP_TICKET_INVALID: "La vérification a expiré, merci de redemander un code.",
+  PIN_RESET_LINK_INVALID: "Ce lien n'est plus valable (expiré ou déjà utilisé). Demandez-en un nouveau ci-dessous.",
   PIN_TOO_WEAK: "Ce PIN est trop simple (évitez 123456, une date de naissance, etc.).",
   RATE_LIMITED: "Trop de tentatives, merci de patienter avant de réessayer.",
   CATEGORY_ALREADY_EXISTS: "Cette catégorie existe déjà.",
@@ -3360,7 +3391,7 @@ function showAuthMsg(text, type='error'){
   document.getElementById('authMsg').innerHTML = text ? `<div class="auth-msg ${type}">${text}</div>` : '';
 }
 function setAuthStep(id){
-  ['loginForm','registerIdentityForm','registerOtpForm','registerPinForm'].forEach(fid=>{
+  ['loginForm','forgotPinForm','resetPinForm','registerIdentityForm','registerOtpForm','registerPinForm'].forEach(fid=>{
     document.getElementById(fid).hidden = fid !== id;
   });
   // Changer d'étape referme toujours la saisie hors réseau : sinon deux
@@ -3508,6 +3539,96 @@ document.getElementById('registerPinForm').addEventListener('submit', async (e)=
     showAuthMsg(authErrorMessage(err));
   } finally {
     btn.disabled = false; btn.textContent = 'Créer mon compte';
+  }
+});
+
+// ---- PIN oublié par lien e-mail (maj43) ----
+// 1) « PIN oublié ? » : on demande le numéro, le serveur envoie un lien à
+//    l'adresse e-mail du compte (POST /auth/forgot-pin-link).
+// 2) Le lien ouvre /app/#nouveau-pin=<jeton>. Le jeton est lu puis retiré de
+//    l'adresse tout de suite (il ne reste ni dans l'historique ni dans un
+//    favori), et l'écran « Nouveau PIN » s'affiche.
+document.getElementById('forgotPinLink').addEventListener('click', ()=>{
+  showAuthMsg('');
+  const phone = document.getElementById('loginPhone').value.trim();
+  if(phone) document.getElementById('forgotPinPhone').value = phone;
+  setAuthStep('forgotPinForm');
+});
+document.getElementById('forgotPinBack').addEventListener('click', ()=>{
+  showAuthMsg('');
+  setAuthStep('loginForm');
+});
+document.getElementById('forgotPinForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  showAuthMsg('');
+  const phone = document.getElementById('forgotPinPhone').value.trim();
+  const btn = document.getElementById('forgotPinSubmitBtn');
+  btn.disabled = true; btn.textContent = 'Envoi...';
+  try {
+    const data = await rawApiFetch('/auth/forgot-pin-link', { method:'POST', body:{ phone } });
+    const minutes = Math.round(((data && data.expiresInSeconds) || 1800) / 60);
+    showAuthMsg(`Si ce numéro a un compte POOSSER avec une adresse e-mail, un lien vient d'y être envoyé. `
+      + `Il est valable ${minutes} minutes. Pensez à regarder dans les courriers indésirables (spams). `
+      + `Votre compte n'a pas d'adresse e-mail ? Écrivez à contact@poosser.com.`, 'info');
+    setAuthStep('loginForm');
+  } catch(err){
+    showAuthMsg(authErrorMessage(err));
+  } finally {
+    btn.disabled = false; btn.textContent = 'Recevoir le lien par e-mail';
+  }
+});
+
+let pinResetToken = null;
+function lireLienNouveauPin(){
+  const m = /^#nouveau-pin=([A-Za-z0-9_-]{43})$/.exec(window.location.hash || '');
+  if(!m) return;
+  pinResetToken = m[1];
+  showAuthMsg('');
+  try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch {}
+  setAuthStep('resetPinForm');
+  rawApiFetch('/auth/pin-reset-link/check', { method:'POST', body:{ token: pinResetToken } }).then((d)=>{
+    if(d && d.valid === false){
+      pinResetToken = null;
+      showAuthMsg("Ce lien n'est plus valable (expiré ou déjà utilisé). Demandez-en un nouveau ci-dessous.");
+      setAuthStep('forgotPinForm');
+    }
+  }).catch(()=>{ /* hors ligne : l'envoi du formulaire dira ce qu'il en est */ });
+}
+lireLienNouveauPin();
+// Lien ouvert dans un onglet où l'application était déjà affichée : seule la
+// partie « # » change, la page ne se recharge pas.
+window.addEventListener('hashchange', ()=>{ if(!session.accessToken) lireLienNouveauPin(); });
+
+document.getElementById('resetPinForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  showAuthMsg('');
+  const newPin = document.getElementById('resetPin').value.trim();
+  const newPinConfirmation = document.getElementById('resetPinConfirm').value.trim();
+  if(!/^\d{6}$/.test(newPin)) return showAuthMsg('Le PIN doit contenir exactement 6 chiffres.');
+  if(newPin !== newPinConfirmation) return showAuthMsg('Les deux PIN ne sont pas identiques.');
+  if(!pinResetToken){ setAuthStep('forgotPinForm'); return showAuthMsg("Ce lien n'est plus valable. Demandez-en un nouveau ci-dessous."); }
+  const btn = document.getElementById('resetPinSubmitBtn');
+  btn.disabled = true; btn.textContent = 'Enregistrement...';
+  try {
+    const data = await rawApiFetch('/auth/pin-reset-link', { method:'POST', body:{
+      token: pinResetToken, newPin, newPinConfirmation,
+      device: { fingerprint: deviceFingerprint, name: 'Navigateur web', platform: 'web' },
+    }});
+    pinResetToken = null;
+    // Les anciennes connexions sont fermées, « Rester connecté » compris :
+    // il faudra le recocher à la prochaine connexion.
+    storageSet(REMEMBER_PREF_KEY, '0');
+    document.getElementById('resetPin').value = '';
+    document.getElementById('resetPinConfirm').value = '';
+    await onAuthenticated(data);
+  } catch(err){
+    if(err && err.code === 'PIN_RESET_LINK_INVALID'){
+      pinResetToken = null;
+      setAuthStep('forgotPinForm');
+    }
+    showAuthMsg(authErrorMessage(err));
+  } finally {
+    btn.disabled = false; btn.textContent = 'Enregistrer mon nouveau PIN';
   }
 });
 
@@ -11539,6 +11660,7 @@ if ('serviceWorker' in navigator) {
   const rememberBox = document.getElementById('loginRemember');
   if (rememberBox) rememberBox.checked = storageGet(REMEMBER_PREF_KEY) === '1';
   if (storageGet(REMEMBER_PREF_KEY) !== '1') return; // jamais coché sur cet appareil : rien à tenter
+  if (pinResetToken) return; // ouvert depuis un lien « nouveau PIN » : on reste sur cet écran
 
   window.addEventListener('DOMContentLoaded', async () => {
     showAuthMsg('Reconnexion automatique…', 'info');

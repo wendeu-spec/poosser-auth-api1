@@ -66,6 +66,21 @@ export const resetPinSchema = z.object({
   device: deviceSchema,
 });
 
+// PIN oublié par lien e-mail (maj43). Le jeton est celui de generateOpaqueToken
+// (32 octets en base64url = 43 caractères).
+const pinResetTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+export const pinResetLinkCheckSchema = z.object({
+  token: pinResetTokenSchema,
+});
+
+export const pinResetLinkSchema = z.object({
+  token: pinResetTokenSchema,
+  newPin: pinSchema,
+  newPinConfirmation: pinSchema,
+  device: deviceSchema,
+});
+
 export const changePinSchema = z.object({
   currentPin: pinSchema,
   newPin: pinSchema,

@@ -67,6 +67,14 @@ const envSchema = z.object({
   EMAIL_FROM_ADDRESS: z.string().email().default("noreply@poosser.com"),
   EMAIL_FROM_NAME: z.string().min(1).max(80).default("POOSSER"),
 
+  // PIN oublié par lien e-mail (maj43). Adresse publique de l'application,
+  // utilisée pour fabriquer le lien envoyé par e-mail. Elle est FIXÉE ici et
+  // jamais déduite de la requête : sinon un tiers pourrait, en trafiquant
+  // l'en-tête Host, faire pointer le lien de quelqu'un d'autre vers son site.
+  APP_PUBLIC_URL: z.string().url().default("https://app.poosser.com"),
+  // Durée de validité du lien (30 minutes par défaut). Usage unique.
+  PIN_RESET_LINK_TTL_SECONDS: z.coerce.number().int().positive().max(86_400).default(1800),
+
   // Code d'invitation de la période de test (pilote). Tant que les vrais SMS ne
   // sont pas branchés, les testeurs tapent ce code à la place du code SMS —
   // UNIQUEMENT pour créer un compte, jamais pour récupérer un compte (sinon
