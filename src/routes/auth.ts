@@ -326,7 +326,7 @@ authRouter.post("/email/request-code", requireAccessToken, validateBody(emailReq
 authRouter.post("/email/confirm", requireAccessToken, validateBody(emailConfirmSchema), async (req, res) => {
   const userId = req.auth!.userId;
   await confirmEmailCode(userId, req.body.code);
-  await logSecurityEvent({ userId, type: "otp_requested", ip: clientIp(req), metadata: { via: "email_added" } });
+  await logSecurityEvent({ userId, type: "email_added", ip: clientIp(req), metadata: { via: "user_code" } });
   res.json({ user: await getPublicUser(userId) });
 });
 

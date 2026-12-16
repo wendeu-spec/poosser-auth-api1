@@ -20,9 +20,11 @@ import {
   maskPhone,
   recordAdminAction,
   unlockAccount,
+  addEmailByAdmin,
 } from "../services/adminActionsService.js";
 import { getEntitlements } from "../services/entitlementService.js";
 import { normalizePhone } from "../lib/phone.js";
+import { logSecurityEvent } from "../services/securityEventService.js";
 
 /**
  * Espace administrateur — étape 1 : tableau de bord en lecture seule.
@@ -329,6 +331,50 @@ adminApiRouter.post("/users/unlock", requireAdminToken, async (req, res, next) =
       ip: req.ip ?? null,
     });
     res.json({ unlocked });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Ajout d'une adresse e-mail à un compte qui n'en a pas (maj45), pour qu'une
+// personne qui a oublié son PIN puisse ensuite utiliser « PIN oublié ».
+// Garde-fous : comptes SANS adresse uniquement (jamais de remplacement), mot de
+// passe admin retapé (une session admin volée ne suffit pas), mêmes plafonds
+// d'essais que la connexion admin, et chaque usage noté au journal admin ET au
+// journal de sécurité du compte. À n'utiliser qu'après avoir vérifié l'identité
+// de la personne (par exemple au téléphone).
+const addEmailSchema = z.object({
+  phone: z.string().min(4).max(32),
+  email: z.string().trim().toLowerCase().email().max(254),
+  password: z.string().min(1).max(200),
+});
+
+adminApiRouter.post("/users/add-email", requireAdminToken, async (req, res, next) => {
+  try {
+    const ip = req.ip ?? "unknown";
+    const perIp = await checkRateLimit(`admin_login:ip:${ip}`, LOGIN_PER_IP, LOGIN_PER_IP_WINDOW_SECONDS);
+    if (!perIp.allowed) throw Errors.rateLimited(perIp.retryAfterSeconds);
+
+    const parsed = addEmailSchema.safeParse(req.body);
+    if (!parsed.success) throw Errors.validation({ field: parsed.error.issues[0]?.path[0] ?? "body" });
+    if (!sameSecret(parsed.data.password, adminPassword()!)) {
+      logger.warn({ ip }, "[admin] mot de passe refusé à la confirmation d'un ajout d'e-mail");
+      await recordAdminAction({ action: "login_failed", ip });
+      throw Errors.adminPasswordInvalid();
+    }
+
+    const phone = normalizePhone(parsed.data.phone);
+    if (!phone) throw Errors.validation({ field: "phone" });
+    const found = await findSupportCard(phone, planLabel);
+    if (!found) throw Errors.userNotFound();
+
+    const outcome = await addEmailByAdmin(found.userId, parsed.data.email);
+    await recordAdminAction({ action: "email_added", userId: found.userId, phoneMasked: maskPhone(phone), outcome, ip });
+    if (outcome === "already_set") throw Errors.emailAlreadySet();
+    if (outcome === "taken") throw Errors.emailAlreadyRegistered();
+
+    await logSecurityEvent({ userId: found.userId, type: "email_added", severity: "warning", ip, metadata: { via: "admin" } });
+    res.json({ added: true });
   } catch (err) {
     next(err);
   }

@@ -6,7 +6,7 @@ import { logger } from "../lib/logger.js";
  * Journal des actions de l'administrateur, en ajout seul. Rien de secret n'y
  * entre : ni mot de passe, ni PIN, ni code, et le numéro seulement masqué.
  */
-export type AdminAction = "login" | "login_failed" | "search" | "unlock" | "feedback_status" | "announcement_create" | "announcement_stop";
+export type AdminAction = "login" | "login_failed" | "search" | "unlock" | "feedback_status" | "announcement_create" | "announcement_stop" | "email_added";
 
 /** +237670000012 → "+237 6•• ••• •12" : on garde l'indicatif, le 1er et les 2 derniers chiffres. */
 export function maskPhone(e164: string): string {
@@ -86,6 +86,9 @@ export interface SupportCard {
   locked: boolean;
   lockedUntil: string | null;
   lastActiveAt: string | null;
+  // Le compte a-t-il une adresse e-mail ? (oui/non seulement : l'adresse
+  // elle-même n'est pas montrée à l'admin)
+  hasEmail: boolean;
 }
 
 export async function findSupportCard(phoneE164: string, planName: (userId: string) => Promise<string>) {
@@ -96,9 +99,10 @@ export async function findSupportCard(phoneE164: string, planName: (userId: stri
     pin_locked_until: Date | null;
     first_name: string | null;
     last_active: Date | null;
+    email: string | null;
   }>(
     `
-    SELECT u.id, u.status, u.created_at, u.pin_locked_until, p.first_name,
+    SELECT u.id, u.status, u.created_at, u.pin_locked_until, p.first_name, p.email,
            (SELECT max(s.created_at) FROM sessions s WHERE s.user_id = u.id) AS last_active
     FROM users u
     LEFT JOIN user_profiles p ON p.user_id = u.id
@@ -118,6 +122,7 @@ export async function findSupportCard(phoneE164: string, planName: (userId: stri
     locked,
     lockedUntil: locked ? row.pin_locked_until!.toISOString() : null,
     lastActiveAt: row.last_active ? row.last_active.toISOString() : null,
+    hasEmail: !!row.email,
   };
   return { userId: row.id, card };
 }
@@ -130,4 +135,22 @@ export async function unlockAccount(userId: string): Promise<boolean> {
     [userId],
   );
   return (rowCount ?? 0) > 0;
+}
+
+/**
+ * Ajout par l'admin d'une adresse e-mail à un compte qui n'en a pas (maj45).
+ * Ne remplace JAMAIS une adresse existante : sinon l'admin, ou quiconque lui
+ * volerait son accès, pourrait détourner le lien « PIN oublié » de n'importe
+ * quel compte. Renvoie "added", "already_set" ou "taken" (adresse d'un autre compte).
+ */
+export async function addEmailByAdmin(userId: string, email: string): Promise<"added" | "already_set" | "taken"> {
+  const taken = await pool.query(`SELECT 1 FROM user_profiles WHERE email = $1 AND user_id <> $2`, [email, userId]);
+  if (taken.rows[0]) return "taken";
+  try {
+    const { rowCount } = await pool.query(`UPDATE user_profiles SET email = $2 WHERE user_id = $1 AND email IS NULL`, [userId, email]);
+    return (rowCount ?? 0) > 0 ? "added" : "already_set";
+  } catch (err) {
+    if ((err as { code?: string }).code === "23505") return "taken";
+    throw err;
+  }
 }

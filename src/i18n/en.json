@@ -5,6 +5,7 @@
   "OTP_TICKET_INVALID": "Unable to continue. Please restart the verification.",
   "PIN_RESET_LINK_INVALID": "This link is no longer valid (expired or already used). Please request a new one.",
   "EMAIL_ALREADY_SET": "An email address is already set on this account.",
+  "ADMIN_PASSWORD_INVALID": "Incorrect administrator password.",
   "PHONE_ALREADY_REGISTERED": "Unable to continue creating this account.",
   "EMAIL_ALREADY_REGISTERED": "This email address is already used by another account.",
   "EMAIL_SEND_FAILED": "The code could not be sent by email. Please try again in a moment.",

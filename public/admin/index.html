@@ -56,6 +56,9 @@
   .pill.ok { background: #e3f6ee; color: var(--good); }
   .pill.ko { background: #fdecec; color: var(--out); }
   .btn-warn { background: var(--out); color: #fff; margin-top: 14px; }
+  .add-email input[type=email], .add-email input[type=password] { display: block; width: 100%; margin-top: 8px; }
+  .add-email .check { display: flex; gap: 8px; align-items: center; justify-content: flex-start; margin-top: 10px; font-size: 14px; font-weight: normal; }
+  .add-email .check input { width: auto; flex: none; margin: 0; }
   .msg { font-size: 14px; margin-top: 10px; min-height: 1em; }
   .msg.ok { color: var(--good); } .msg.ko { color: var(--out); }
   .journal td { font-size: 13.5px; }
@@ -213,9 +216,20 @@
           <dt>Forfait</dt><dd id="acc-plan"></dd>
           <dt>Dernière activité</dt><dd id="acc-last"></dd>
           <dt>Connexion</dt><dd id="acc-lock"></dd>
+          <dt>Adresse e-mail</dt><dd id="acc-email"></dd>
         </dl>
         <button id="unlock" class="btn-warn" hidden>Débloquer le compte</button>
         <div id="unlock-msg" class="msg" role="status"></div>
+        <!-- Ajout d'une adresse e-mail (maj45) : seulement pour un compte qui
+             n'en a pas, pour qu'il puisse ensuite utiliser « PIN oublié ». -->
+        <form id="add-email-form" class="add-email" hidden>
+          <p class="note" style="margin-top:14px"><strong>Ajouter une adresse e-mail.</strong> Ce compte n'en a pas : sans adresse, la personne ne peut pas utiliser « PIN oublié ». Ajoutez-en une uniquement après avoir vérifié son identité, par exemple en l'appelant. Une adresse déjà enregistrée ne peut jamais être remplacée ici.</p>
+          <input id="add-email-address" type="email" placeholder="Adresse e-mail de la personne" autocomplete="off" required>
+          <input id="add-email-password" type="password" placeholder="Votre mot de passe administrateur" autocomplete="current-password" required>
+          <label class="check"><input id="add-email-verified" type="checkbox" required> J'ai vérifié l'identité de la personne</label>
+          <button type="submit" class="btn-warn" id="add-email-btn">Ajouter l'adresse</button>
+          <div id="add-email-msg" class="msg" role="status"></div>
+        </form>
       </div>
       <p class="note">Vous ne voyez que le nécessaire pour aider. Aucune donnée financière n'est accessible ici, et chaque recherche est inscrite au journal.</p>
     </div>
@@ -338,8 +352,8 @@
   // ---- Aide aux utilisateurs --------------------------------------------
   let currentPhone = null;
   const fmtDate = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "Jamais";
-  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage", feedback_status: "Retour", announcement_create: "Annonce publiée", announcement_stop: "Annonce arrêtée" };
-  const OUTCOMES = { found: "Trouvé", not_found: "Aucun compte", done: "Débloqué", not_locked: "N'était pas bloqué", traite: "Marqué traité", nouveau: "Remis à traiter", info: "Information", maintenance: "Maintenance" };
+  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage", feedback_status: "Retour", announcement_create: "Annonce publiée", announcement_stop: "Annonce arrêtée", email_added: "Ajout d'e-mail" };
+  const OUTCOMES = { found: "Trouvé", not_found: "Aucun compte", done: "Débloqué", not_locked: "N'était pas bloqué", traite: "Marqué traité", nouveau: "Remis à traiter", info: "Information", maintenance: "Maintenance", added: "Adresse ajoutée", already_set: "Avait déjà une adresse", taken: "Adresse déjà prise" };
 
   async function api(path, body) {
     const token = sessionStorage.getItem(KEY);
@@ -381,6 +395,13 @@
       lock.appendChild(pill);
       if (a.status === "suspended") { const s2 = document.createElement("span"); s2.className = "pill ko"; s2.style.marginLeft = "6px"; s2.textContent = "Compte suspendu"; lock.appendChild(s2); }
       $("unlock").hidden = !a.locked;
+      const em = document.createElement("span");
+      em.className = "pill " + (a.hasEmail ? "ok" : "ko");
+      em.textContent = a.hasEmail ? "Oui" : "Aucune";
+      $("acc-email").replaceChildren(em);
+      $("add-email-form").reset();
+      setMsg("add-email-msg", "", true);
+      $("add-email-form").hidden = !!a.hasEmail;
       $("account").hidden = false;
     } catch (err) {
       if (err.message !== "session") setMsg("search-msg", "Le serveur ne répond pas. Réessayez.", false);
@@ -402,6 +423,39 @@
     } catch (err) {
       if (err.message !== "session") setMsg("unlock-msg", "Le déblocage a échoué. Réessayez.", false);
     } finally { $("unlock").disabled = false; }
+  }
+
+  async function addEmail(e) {
+    e.preventDefault();
+    if (!currentPhone) return;
+    $("add-email-btn").disabled = true;
+    try {
+      const r = await api("/users/add-email", {
+        phone: currentPhone,
+        email: $("add-email-address").value.trim(),
+        password: $("add-email-password").value,
+      });
+      $("add-email-password").value = "";
+      loadJournal();
+      if (r.status === 401) return;
+      if (!r.ok) {
+        const code = (await r.json().catch(() => ({}))).error?.code;
+        const msgs = {
+          ADMIN_PASSWORD_INVALID: "Mot de passe administrateur incorrect.",
+          EMAIL_ALREADY_SET: "Ce compte a déjà une adresse e-mail : elle ne peut pas être remplacée ici.",
+          EMAIL_ALREADY_REGISTERED: "Cette adresse est déjà utilisée par un autre compte.",
+          VALIDATION_ERROR: "Vérifiez l'adresse e-mail.",
+          RATE_LIMITED: "Trop d'essais. Réessayez dans un moment.",
+        };
+        return setMsg("add-email-msg", msgs[code] || "L'ajout a échoué. Réessayez.", false);
+      }
+      const em = document.createElement("span"); em.className = "pill ok"; em.textContent = "Oui";
+      $("acc-email").replaceChildren(em);
+      $("add-email-form").hidden = true;
+      setMsg("unlock-msg", "Adresse ajoutée. La personne peut maintenant toucher « PIN oublié ? » dans l'application pour recevoir un lien.", true);
+    } catch (err) {
+      if (err.message !== "session") setMsg("add-email-msg", "Le serveur ne répond pas. Réessayez.", false);
+    } finally { $("add-email-btn").disabled = false; }
   }
 
   async function loadJournal() {
@@ -638,6 +692,7 @@
     pin_changed: "PIN changés par leur propriétaire",
     account_recovered: "Comptes récupérés (PIN oublié)",
     refresh_reuse_detected: "Alertes de vol de session",
+    email_added: "Adresses e-mail ajoutées à un compte",
   };
   async function loadSecurity() {
     try {
@@ -672,6 +727,7 @@
   }
   $("search-form").addEventListener("submit", search);
   $("unlock").addEventListener("click", unlock);
+  $("add-email-form").addEventListener("submit", addEmail);
   $("login-form").addEventListener("submit", login);
   $("refresh").addEventListener("click", load);
   $("logout").addEventListener("click", () => { sessionStorage.removeItem(KEY); show(false); });
