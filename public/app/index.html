@@ -1261,7 +1261,7 @@
           <button type="button" class="btn btn-ghost" id="txExportExcel" style="padding:6px 12px; font-size:12.5px;">📊 Export Excel</button>
         </div>
       </div>
-      <div class="sub" style="margin-top:4px;">Les exports reprennent exactement les mouvements affichés ci-dessous (filtres et recherche appliqués).</div>
+      <div class="sub" style="margin-top:4px;">Les exports reprennent tous les mouvements qui correspondent aux filtres et à la recherche, y compris ceux pas encore affichés.</div>
       <div class="filters" id="txFilters"></div>
 
       <div class="tx-search-row">
@@ -1325,6 +1325,7 @@
       </div>
 
       <table id="txTable"><thead><tr><th>Date</th><th>Type</th><th>Catégorie</th><th>Compte</th><th>Méthode</th><th>Note</th><th style="text-align:right">Montant</th><th></th></tr></thead><tbody></tbody></table>
+      <div id="txMoreWrap" style="text-align:center; padding:14px 0 0;"></div>
     </div>
   </section>
 
@@ -3747,6 +3748,18 @@ let txTypeFilter = 'all';
 let txSearchField = 'note';
 let txSearchValue = '';
 const txAdvFilters = { dateFrom: '', dateTo: '', category: '', method: '', account: '', amountMin: '', amountMax: '' };
+// L'Historique n'affiche d'abord que les TX_PAGE_SIZE opérations les plus
+// récentes (+ bouton « Voir les N suivantes ») : avec des années de saisie, une
+// seule liste de milliers de lignes devient lente sur un petit téléphone. La
+// recherche, les filtres et les exports portent toujours sur TOUT l'historique
+// (filteredTransactionRows) ; seul l'affichage est découpé. Le compteur revient
+// à TX_PAGE_SIZE dès que les filtres changent (voir txFilterKey).
+const TX_PAGE_SIZE = 50;
+let txVisibleCount = TX_PAGE_SIZE;
+let txLastFilterKey = null;
+function txFilterKey(){
+  return JSON.stringify([txTypeFilter, txSearchField, txSearchValue, txAdvFilters]);
+}
 function txFiltersActive(){
   return txTypeFilter !== 'all' || txSearchValue !== ''
     || !!txAdvFilters.dateFrom || !!txAdvFilters.dateTo || !!txAdvFilters.category || !!txAdvFilters.method || !!txAdvFilters.account
@@ -6175,6 +6188,12 @@ function revealTxRow(id){
   if(!filteredTransactionRows().some(r => r.id === id)){
     document.getElementById('txResetFilters')?.click(); // lève les filtres qui cachent la ligne
   }
+  // La ligne peut être au-delà des opérations affichées : on déplie jusqu'à elle.
+  const idx = filteredTransactionRows().findIndex(r => r.id === id);
+  if(idx >= txVisibleCount){
+    txVisibleCount = Math.ceil((idx + 1) / TX_PAGE_SIZE) * TX_PAGE_SIZE;
+    renderTxTable();
+  }
   const row = document.querySelector(`#txTable tr[data-row="${id}"]`);
   if(!row) return;
   row.scrollIntoView({ behavior:'smooth', block:'center' });
@@ -6446,7 +6465,11 @@ function filteredTransactionRows(){
 }
 
 function renderTxTable(){
-  const rows = filteredTransactionRows();
+  const allRows = filteredTransactionRows();
+  const key = txFilterKey();
+  if(key !== txLastFilterKey){ txLastFilterKey = key; txVisibleCount = TX_PAGE_SIZE; }
+  const rows = allRows.slice(0, txVisibleCount);
+  const remaining = allRows.length - rows.length;
   document.querySelector('#txTable tbody').innerHTML = rows.map(t=>`
     <tr data-row="${t.id}">
       <td>${t.date}</td>
@@ -6470,6 +6493,17 @@ function renderTxTable(){
         <button class="btn-danger" style="margin:0 0 4px 0;" data-del="${t.id}">Suppr.</button>`}
       </td>
     </tr>`).join('') || '<tr><td colspan="8" class="empty-state">Aucune transaction pour ce filtre</td></tr>';
+
+  // Hors du tableau : sur téléphone, le tableau défile de côté et un bouton
+  // placé dans une de ses lignes pourrait sortir de l'écran.
+  document.getElementById('txMoreWrap').innerHTML = remaining > 0 ? `
+    <div class="sub" style="margin:0 0 8px;">${rows.length} opérations affichées sur ${allRows.length}</div>
+    <button type="button" class="btn btn-ghost" id="txShowMore">Voir les ${Math.min(TX_PAGE_SIZE, remaining)} suivantes</button>` : '';
+
+  document.getElementById('txShowMore')?.addEventListener('click', ()=>{
+    txVisibleCount += TX_PAGE_SIZE;
+    renderTxTable();
+  });
 
   document.querySelectorAll('#txTable [data-goto-comptes]').forEach(btn=>{
     btn.addEventListener('click', ()=> switchToView('comptes'));
