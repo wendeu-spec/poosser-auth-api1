@@ -162,6 +162,22 @@ PIN oublié par lien e-mail (maj43) : c'est ce qu'utilise l'application.
 - **Règles de sécurité** : révoque tous les appareils et sessions du compte, puis connecte
   l'appareil courant ; journalise `account_recovered` (`via: pin_reset_link`).
 
+## POST /auth/email/request-code
+
+🔒 Ajout d'une adresse e-mail à un compte qui n'en a pas (maj44). L'application
+l'exige à la connexion quand `OTP_CHANNEL=email`.
+
+- **Paramètres** : `{ email }`
+- **Réponse 200** : `{ expiresInSeconds, retryAfterSeconds }` ; un code est envoyé à cette adresse.
+- **Erreurs** : `409 EMAIL_ALREADY_SET` (le compte a déjà une adresse), `409 EMAIL_ALREADY_REGISTERED`
+  (adresse d'un autre compte), `429 RATE_LIMITED`, `502 EMAIL_SEND_FAILED`.
+
+## POST /auth/email/confirm
+
+🔒 - **Paramètres** : `{ code }`
+- **Réponse 200** : `{ user }` (avec `email` désormais renseigné).
+- **Erreurs** : `400 OTP_INVALID` (mauvais code, expiré, ou trop d'essais : `OTP_MAX_ATTEMPTS`).
+
 ## POST /auth/change-pin
 
 🔒 Change le PIN de connexion (utilisateur déjà authentifié, connaît son PIN actuel).
