@@ -22,6 +22,7 @@ import {
   transactionPinSchema,
   stepUpSchema,
   updateProfileSchema,
+  deleteAccountSchema,
 } from "../validators/authSchemas.js";
 
 import { requestOtp, verifyOtp, consumeOtpTicket } from "../services/otpService.js";
@@ -31,6 +32,7 @@ import { requestPinResetLink, isPinResetLinkValid, consumePinResetLink } from ".
 import { assertPinStrength, verifyLoginPin, setLoginPin, setTransactionPin, verifyTransactionPin } from "../services/pinService.js";
 import { upsertDevice, listDevices, getDeviceForUser, revokeDevice, revokeOtherDevices, revokeAllDevices } from "../services/deviceService.js";
 import { createSession, rotateSession, revokeSessionByRefreshToken, revokeAllSessions } from "../services/sessionService.js";
+import { deleteUserAccount } from "../services/accountDeletionService.js";
 import { assessLoginRisk } from "../services/riskService.js";
 import { logSecurityEvent, listSecurityEvents } from "../services/securityEventService.js";
 import { signStepUpToken } from "../lib/jwt.js";
@@ -355,6 +357,31 @@ authRouter.post("/change-pin", requireAccessToken, validateBody(changePinSchema)
   await logSecurityEvent({ userId: user.id, type: "pin_changed", ip });
 
   res.json({ success: true });
+});
+
+// ---------------------------------------------------------------------------
+// POST /auth/delete-account   🔒
+// Supprime définitivement le compte connecté et toutes ses données. Exige le
+// PIN de connexion (mêmes compteurs d'essais et même blocage qu'à la
+// connexion) et le mot SUPPRIMER. Ferme aussi le cookie « rester connecté ».
+// ---------------------------------------------------------------------------
+authRouter.post("/delete-account", requireAccessToken, validateBody(deleteAccountSchema), async (req, res) => {
+  const user = await findUserById(req.auth!.userId);
+  if (!user) throw Errors.unauthorized();
+
+  const pinOk = await verifyLoginPin(
+    user.id,
+    user.pin_hash,
+    user.pin_failed_attempts,
+    user.pin_locked_until,
+    req.body.pin,
+    clientIp(req),
+  );
+  if (!pinOk) throw Errors.invalidCredentials();
+
+  await deleteUserAccount(user.id);
+  clearRefreshCookie(res);
+  res.json({ deleted: true });
 });
 
 // ---------------------------------------------------------------------------
