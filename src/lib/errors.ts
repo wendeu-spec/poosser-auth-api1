@@ -35,6 +35,9 @@ export const Errors = {
   pinResetLinkInvalid: () => new AppError("PIN_RESET_LINK_INVALID", 400),
   // Ajout d'adresse (maj44) : réservé aux comptes qui n'en ont pas encore.
   emailAlreadySet: () => new AppError("EMAIL_ALREADY_SET", 409),
+  // Mot de passe admin retapé pour confirmer une action sensible (maj45).
+  // 403 et non 401 : la session admin reste valable, seul ce geste est refusé.
+  adminPasswordInvalid: () => new AppError("ADMIN_PASSWORD_INVALID", 403),
   phoneAlreadyRegistered: () => new AppError("PHONE_ALREADY_REGISTERED", 409),
   // Adresse déjà rattachée à un autre compte. Ne fuit rien : on ne le dit
   // qu'à celui qui vient de prouver qu'il lit cette boîte (code reçu).

@@ -21,7 +21,8 @@ export type SecurityEventType =
   | "suspicious_attempt"
   | "step_up_granted"
   | "step_up_denied"
-  | "transaction_pin_set";
+  | "transaction_pin_set"
+  | "email_added";
 
 export type SecuritySeverity = "info" | "warning" | "critical";
 

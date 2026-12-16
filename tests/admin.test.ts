@@ -180,7 +180,7 @@ describe("Espace administrateur : aide aux utilisateurs et journal", () => {
     expect(res.body.found).toBe(true);
     const a = res.body.account;
     expect(Object.keys(a).sort()).toEqual(
-      ["firstName", "lastActiveAt", "locked", "lockedUntil", "phoneMasked", "plan", "registeredAt", "status"].sort(),
+      ["firstName", "hasEmail", "lastActiveAt", "locked", "lockedUntil", "phoneMasked", "plan", "registeredAt", "status"].sort(),
     );
     expect(a.firstName).toBe("Yannis");
     expect(a.plan).toBe("Gratuit");
