@@ -2,6 +2,8 @@ import type { PoolClient } from "pg";
 import { pool, withTransaction } from "../db/pool.js";
 import { hashShortSecret } from "../lib/crypto.js";
 import { Errors } from "../lib/errors.js";
+import { env } from "../config/env.js";
+import { grantPlan } from "./entitlementService.js";
 import { upsertDevice, type DeviceInput } from "./deviceService.js";
 import { createSession, type SessionTokens } from "./sessionService.js";
 import { logSecurityEvent } from "./securityEventService.js";
@@ -163,6 +165,22 @@ export async function registerUser(input: RegisterInput): Promise<RegisterResult
         input.profileTypeCode,
       ],
     );
+
+    // Essai Premium offert à l'inscription (PLAN_TRIAL_DAYS, 30 jours par
+    // défaut ; 0 = pas d'essai). Dans la même transaction que le compte :
+    // un compte créé sans son essai serait bloqué au Gratuit dès qu'on allume
+    // PLANS_ENFORCED. À l'échéance, resolvePlan le ramène seul au Gratuit.
+    if (env.PLAN_TRIAL_DAYS > 0) {
+      await grantPlan(
+        userId,
+        {
+          planCode: "premium",
+          status: "trialing",
+          periodEnd: new Date(Date.now() + env.PLAN_TRIAL_DAYS * 24 * 60 * 60 * 1000),
+        },
+        client,
+      );
+    }
 
     const { device } = await upsertDevice(client, userId, input.device, input.ip, true);
     const tokens = await createSession(client, userId, device.id);
