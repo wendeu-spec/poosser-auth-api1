@@ -2671,11 +2671,21 @@ const ADD_RUBRIQUE_OPTION_VALUE = '__add_rubrique__';
 // bootstrapAfterAuth) : toujours disponibles à la fois en dépense et en
 // revenu (décision produit : pas de distinction à la création), d'où leur
 // présence dans depenseCategories() ET revenuCategories().
+//
+// Ordre alphabétique partout (demande de Jean Pierre, 18/12) : on retrouve
+// une catégorie d'un coup d'œil au lieu de parcourir toute la liste. « Autres »
+// reste en dernier, comme le fourre-tout qu'elle est. Tri à la française :
+// « Éducation » se range avec les E, sans tenir compte des majuscules.
+function parNom(a, b){ return a.localeCompare(b, 'fr', { sensitivity: 'base' }); }
+function trierCategories(list){
+  return [...new Set(list)].sort((a,b)=>
+    (a==='Autres') - (b==='Autres') || parNom(a, b));
+}
 function depenseCategories(){
-  return [...CATEGORIES_DEPENSE, ...state.customCategories.map(c=>c.name)];
+  return trierCategories([...CATEGORIES_DEPENSE, ...state.customCategories.map(c=>c.name)]);
 }
 function revenuCategories(){
-  return [...CATEGORIES_REVENU, ...state.customCategories.map(c=>c.name)];
+  return trierCategories([...CATEGORIES_REVENU, ...state.customCategories.map(c=>c.name)]);
 }
 // Couleur d'affichage d'une catégorie, qu'elle soit de base (CAT_HEX, fixe)
 // ou personnalisée (couleur assignée une fois par le serveur à la création,
@@ -3133,13 +3143,20 @@ function mapRubriqueFromApi(r){
   };
 }
 function rubriqueById(id){ return state.rubriques.find(r=>r.id===id); }
-function rubriquesForProject(projectId){ return state.rubriques.filter(r=>r.projectId===projectId); }
+// Rubriques triées par ordre alphabétique (demande de Jean Pierre, 18/12) ;
+// les sous-rubriques restent sous leur rubrique, triées entre elles.
+function trierRubriques(list){ return [...list].sort((a,b)=> parNom(a.name, b.name)); }
+function rubriquesForProject(projectId){ return trierRubriques(state.rubriques.filter(r=>r.projectId===projectId)); }
+// Enfants directs de parentId (null = premier niveau) d'un projet, triés.
+function rubriquesSous(projectId, parentId){
+  return trierRubriques(state.rubriques.filter(r=>r.projectId===projectId && r.parentId===parentId));
+}
 // Rubriques de premier niveau d'un projet (racines de l'arborescence),
-// dans l'ordre renvoyé par l'API (position/date de création).
+// par ordre alphabétique.
 function topLevelRubriquesForProject(projectId){ return rubriquesForProject(projectId).filter(r=>!r.parentId); }
 // Enfants DIRECTS d'une rubrique (profondeur illimitée : un enfant peut
 // lui-même avoir des enfants, voir rubriqueDescendantIds ci-dessous).
-function rubriqueChildren(rubriqueId){ return state.rubriques.filter(r=>r.parentId===rubriqueId); }
+function rubriqueChildren(rubriqueId){ return trierRubriques(state.rubriques.filter(r=>r.parentId===rubriqueId)); }
 // Tous les descendants (enfants, petits-enfants, ...) d'une rubrique, à
 // n'importe quelle profondeur — utilisé pour le cumul des montants et pour
 // empêcher de choisir un descendant comme nouveau parent (cycle).
@@ -4544,7 +4561,7 @@ async function renderGestionCategories(){
     return;
   }
   const usages = await chargerUsages();
-  liste.innerHTML = state.customCategories.map(c=>`
+  liste.innerHTML = [...state.customCategories].sort((a,b)=> parNom(a.name, b.name)).map(c=>`
     <div class="cat-row" data-cat-row="${c.id}">
       <span class="swatch" style="background:${c.color || 'var(--s1)'}"></span>
       <span class="cat-name">${escapeHtml(c.name)}</span>
@@ -5324,7 +5341,7 @@ function populateRubriqueSelectForProject(projectId, keepCurrent){
   sel.required = false;
   const options = [];
   (function walk(parentId, depth){
-    state.rubriques.filter(r=>r.projectId===projectId && r.parentId===parentId).forEach(r=>{
+    rubriquesSous(projectId, parentId).forEach(r=>{
       options.push(`<option value="${r.id}">${'　'.repeat(depth)}${depth>0?'↳ ':''}${r.name}</option>`);
       walk(r.id, depth+1);
     });
@@ -5908,7 +5925,7 @@ function setOfflineCapture(open){
     const sel = document.getElementById('ocCategory');
     // Liste GÉNÉRALE seulement : les catégories personnelles diraient déjà
     // quelque chose du propriétaire du téléphone.
-    const liste = document.getElementById('ocType').value === 'revenu' ? CATEGORIES_REVENU : CATEGORIES_DEPENSE;
+    const liste = trierCategories(document.getElementById('ocType').value === 'revenu' ? CATEGORIES_REVENU : CATEGORIES_DEPENSE);
     sel.innerHTML = liste.map(c=>`<option value="${c}">${c}</option>`).join('');
     renderPreloginCount();
     document.getElementById('ocAmount').focus();
@@ -6419,7 +6436,7 @@ function renderTxFilters(){
   // rester cohérentes après un rendu complet déclenché ailleurs (ex: ajout
   // d'une transaction) pendant que le panneau est ouvert.
   const advCategory = document.getElementById('txAdvCategory');
-  const allCats = [...new Set([...revenuCategories(), ...depenseCategories()])];
+  const allCats = trierCategories([...revenuCategories(), ...depenseCategories()]);
   advCategory.innerHTML = '<option value="">Toutes</option>' + allCats.map(c=>`<option value="${c}">${c}</option>`).join('');
   document.getElementById('txAdvDateFrom').value = txAdvFilters.dateFrom;
   document.getElementById('txAdvDateTo').value = txAdvFilters.dateTo;
@@ -8873,7 +8890,7 @@ function populateRubParentSelect(projectId, excludeId){
   const excluded = new Set(excludeId ? [excludeId, ...rubriqueDescendantIds(excludeId)] : []);
   const options = ['<option value="">Aucune (rubrique principale)</option>'];
   (function walk(parentId, depth){
-    state.rubriques.filter(r=>r.projectId===projectId && r.parentId===parentId).forEach(r=>{
+    rubriquesSous(projectId, parentId).forEach(r=>{
       if(excluded.has(r.id)) return; // ne descend pas non plus dans sa propre sous-arborescence exclue
       options.push(`<option value="${r.id}">${'　'.repeat(depth)}${depth>0?'↳ ':''}${r.name}</option>`);
       walk(r.id, depth+1);
@@ -9186,7 +9203,7 @@ function exportProjectSheet(id, format){
 function buildRubriqueBreakdownRows(p, totalOut){
   const rows = [];
   (function walk(parentId, depth){
-    state.rubriques.filter(r=>r.projectId===p.id && r.parentId===parentId).forEach(r=>{
+    rubriquesSous(p.id, parentId).forEach(r=>{
       rows.push({ name: r.name, depth, spent: rubriqueRollupStats(r.id).total, planned: r.plannedAmount || null });
       walk(r.id, depth+1);
     });
