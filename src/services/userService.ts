@@ -167,10 +167,13 @@ export async function registerUser(input: RegisterInput): Promise<RegisterResult
     );
 
     // Essai Premium offert à l'inscription (PLAN_TRIAL_DAYS, 30 jours par
-    // défaut ; 0 = pas d'essai). Dans la même transaction que le compte :
-    // un compte créé sans son essai serait bloqué au Gratuit dès qu'on allume
-    // PLANS_ENFORCED. À l'échéance, resolvePlan le ramène seul au Gratuit.
-    if (env.PLAN_TRIAL_DAYS > 0) {
+    // défaut ; 0 = pas d'essai), seulement une fois les formules allumées
+    // (PLANS_ENFORCED) : l'essai démarre avec l'ouverture des ventes. Les
+    // inscrits d'avant restent sans abonnement et reçoivent le Premium de
+    // courtoisie (npm run grant:courtesy) au moment de l'allumage.
+    // Dans la même transaction que le compte. À l'échéance, resolvePlan le
+    // ramène seul au Gratuit.
+    if (env.PLANS_ENFORCED && env.PLAN_TRIAL_DAYS > 0) {
       await grantPlan(
         userId,
         {

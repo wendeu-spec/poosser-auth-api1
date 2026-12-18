@@ -28,8 +28,9 @@ function setEnforced(on: boolean) {
 afterEach(() => setEnforced(false)); // l'interrupteur est éteint par défaut
 
 /**
- * Un compte au Gratuit. L'inscription offre l'essai Premium (PLAN_TRIAL_DAYS) :
- * on le retire pour tester les limites du Gratuit, comme à la fin de l'essai.
+ * Un compte au Gratuit. Formules allumées, l'inscription offre l'essai Premium
+ * (PLAN_TRIAL_DAYS) : on le retire pour tester les limites du Gratuit, comme à
+ * la fin de l'essai.
  */
 async function freeUser() {
   const { body } = await registerFreshUser();
@@ -280,13 +281,25 @@ describe("Résolution de la formule applicable", () => {
   });
 });
 
-describe("Essai Premium offert à l'inscription (PLAN_TRIAL_DAYS)", () => {
+describe("Essai Premium offert à l'inscription, une fois les formules allumées", () => {
   const trialDays = env.PLAN_TRIAL_DAYS;
   afterEach(() => {
     (env as { PLAN_TRIAL_DAYS: number }).PLAN_TRIAL_DAYS = trialDays;
   });
 
-  it("un nouveau compte reçoit l'essai Premium, échéance dans PLAN_TRIAL_DAYS jours", async () => {
+  it("formules éteintes (avant l'ouverture des ventes) : pas d'essai, compte sans abonnement", async () => {
+    setEnforced(false);
+    const { body } = await registerFreshUser();
+    const res = await request(app).get("/api/subscription")
+      .set(auth(`Bearer ${body.accessToken as string}`)).expect(200);
+    expect(res.body.subscription.plan).toBe("gratuit");
+    expect(res.body.subscription.status).toBe("aucun");
+    const { rows } = await pool.query(`SELECT 1 FROM subscriptions WHERE user_id = $1`, [body.user.id]);
+    expect(rows).toHaveLength(0);
+  });
+
+  it("formules allumées : un nouveau compte reçoit l'essai Premium, échéance dans PLAN_TRIAL_DAYS jours", async () => {
+    setEnforced(true);
     (env as { PLAN_TRIAL_DAYS: number }).PLAN_TRIAL_DAYS = 30;
     const avant = Date.now();
     const { body } = await registerFreshUser();
@@ -315,6 +328,7 @@ describe("Essai Premium offert à l'inscription (PLAN_TRIAL_DAYS)", () => {
   });
 
   it("PLAN_TRIAL_DAYS=0 : pas d'essai, le compte démarre au Gratuit", async () => {
+    setEnforced(true);
     (env as { PLAN_TRIAL_DAYS: number }).PLAN_TRIAL_DAYS = 0;
     const { body } = await registerFreshUser();
     const res = await request(app).get("/api/subscription")
@@ -324,6 +338,7 @@ describe("Essai Premium offert à l'inscription (PLAN_TRIAL_DAYS)", () => {
   });
 
   it("l'essai d'un compte n'est pas offert à un autre (isolation)", async () => {
+    setEnforced(true);
     const alice = await registerFreshUser();
     const bob = await freeUser();
     const res = await request(app).get("/api/subscription").set(auth(bob.auth)).expect(200);
