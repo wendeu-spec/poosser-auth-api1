@@ -9,12 +9,18 @@ import { recordServerError, resetHealthMonitor } from "../src/lib/healthMonitor.
 // que sur Render).
 const PASSWORD = "mot-de-passe-de-test-tres-long";
 
+// Ces tests posent eux-mêmes les abonnements de leurs comptes : on coupe
+// l'essai offert à l'inscription pour partir de comptes sans abonnement.
+const TRIAL_DAYS = env.PLAN_TRIAL_DAYS;
+
 beforeEach(async () => {
   await resetDb();
   env.ADMIN_PASSWORD = PASSWORD;
+  (env as { PLAN_TRIAL_DAYS: number }).PLAN_TRIAL_DAYS = 0;
 });
 afterEach(() => {
   env.ADMIN_PASSWORD = "";
+  (env as { PLAN_TRIAL_DAYS: number }).PLAN_TRIAL_DAYS = TRIAL_DAYS;
 });
 afterAll(() => {
   env.ADMIN_PASSWORD = "";

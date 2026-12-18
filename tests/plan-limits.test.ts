@@ -7,6 +7,7 @@ import {
   type CountedResource, type Quota,
 } from "../src/config/plans.js";
 import { grantPlan, monthsFromNow, resolvePlan, getUsage } from "../src/services/entitlementService.js";
+import { pool } from "../src/db/pool.js";
 
 /**
  * Limites des formules d'abonnement (migrations/032, src/config/plans.ts,
@@ -26,9 +27,16 @@ function setEnforced(on: boolean) {
 }
 afterEach(() => setEnforced(false)); // l'interrupteur est éteint par défaut
 
+/**
+ * Un compte au Gratuit. Formules allumées, l'inscription offre l'essai Premium
+ * (PLAN_TRIAL_DAYS) : on le retire pour tester les limites du Gratuit, comme à
+ * la fin de l'essai.
+ */
 async function freeUser() {
   const { body } = await registerFreshUser();
-  return { auth: `Bearer ${body.accessToken as string}`, userId: body.user.id as string };
+  const userId = body.user.id as string;
+  await pool.query(`DELETE FROM subscriptions WHERE user_id = $1`, [userId]);
+  return { auth: `Bearer ${body.accessToken as string}`, userId };
 }
 
 const auth = (a: string) => ({ Authorization: a });
@@ -270,6 +278,73 @@ describe("Résolution de la formule applicable", () => {
 
   it("un code de formule inconnu en base ne donne jamais plus que le Gratuit", () => {
     expect(resolvePlan(sub({ plan_code: "platine_or_massif" })).code).toBe("gratuit");
+  });
+});
+
+describe("Essai Premium offert à l'inscription, une fois les formules allumées", () => {
+  const trialDays = env.PLAN_TRIAL_DAYS;
+  afterEach(() => {
+    (env as { PLAN_TRIAL_DAYS: number }).PLAN_TRIAL_DAYS = trialDays;
+  });
+
+  it("formules éteintes (avant l'ouverture des ventes) : pas d'essai, compte sans abonnement", async () => {
+    setEnforced(false);
+    const { body } = await registerFreshUser();
+    const res = await request(app).get("/api/subscription")
+      .set(auth(`Bearer ${body.accessToken as string}`)).expect(200);
+    expect(res.body.subscription.plan).toBe("gratuit");
+    expect(res.body.subscription.status).toBe("aucun");
+    const { rows } = await pool.query(`SELECT 1 FROM subscriptions WHERE user_id = $1`, [body.user.id]);
+    expect(rows).toHaveLength(0);
+  });
+
+  it("formules allumées : un nouveau compte reçoit l'essai Premium, échéance dans PLAN_TRIAL_DAYS jours", async () => {
+    setEnforced(true);
+    (env as { PLAN_TRIAL_DAYS: number }).PLAN_TRIAL_DAYS = 30;
+    const avant = Date.now();
+    const { body } = await registerFreshUser();
+    const res = await request(app).get("/api/subscription")
+      .set(auth(`Bearer ${body.accessToken as string}`)).expect(200);
+    expect(res.body.subscription.plan).toBe("premium");
+    expect(res.body.subscription.status).toBe("trialing");
+
+    const { rows } = await pool.query<{ current_period_end: Date }>(
+      `SELECT current_period_end FROM subscriptions WHERE user_id = $1`, [body.user.id],
+    );
+    const fin = rows[0]!.current_period_end.getTime();
+    const trente = 30 * 86_400_000;
+    expect(fin).toBeGreaterThanOrEqual(avant + trente - 1000);
+    expect(fin).toBeLessThanOrEqual(Date.now() + trente + 1000);
+  });
+
+  it("pendant l'essai, interrupteur allumé, on dépasse les limites du Gratuit", async () => {
+    setEnforced(true);
+    const { body } = await registerFreshUser();
+    const a = `Bearer ${body.accessToken as string}`;
+    const limiteGratuit = PLANS.gratuit.limits.project ?? 0;
+    for (let i = 0; i <= limiteGratuit; i++) {
+      expect((await CREATE.project(a, i)).status).toBe(201);
+    }
+  });
+
+  it("PLAN_TRIAL_DAYS=0 : pas d'essai, le compte démarre au Gratuit", async () => {
+    setEnforced(true);
+    (env as { PLAN_TRIAL_DAYS: number }).PLAN_TRIAL_DAYS = 0;
+    const { body } = await registerFreshUser();
+    const res = await request(app).get("/api/subscription")
+      .set(auth(`Bearer ${body.accessToken as string}`)).expect(200);
+    expect(res.body.subscription.plan).toBe("gratuit");
+    expect(res.body.subscription.status).toBe("aucun");
+  });
+
+  it("l'essai d'un compte n'est pas offert à un autre (isolation)", async () => {
+    setEnforced(true);
+    const alice = await registerFreshUser();
+    const bob = await freeUser();
+    const res = await request(app).get("/api/subscription").set(auth(bob.auth)).expect(200);
+    expect(res.body.subscription.plan).toBe("gratuit");
+    const { rows } = await pool.query(`SELECT user_id FROM subscriptions`);
+    expect(rows.map((r) => r.user_id)).toEqual([alice.body.user.id]);
   });
 });
 
