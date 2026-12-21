@@ -18,7 +18,8 @@ export interface RubriqueRow {
 
 export interface RubriqueInput {
   name: string;
-  plannedAmount?: number;
+  // En modification : undefined = inchangée, null = enveloppe retirée.
+  plannedAmount?: number | null;
   isLandedCost?: boolean;
   // undefined = non fourni (ne touche pas au parent existant, en update) ;
   // null = retire explicitement le parent (la rubrique redevient de premier
@@ -150,15 +151,17 @@ export async function updateRubrique(
     }
   }
 
+  const nextPlanned = input.plannedAmount === undefined ? existing.rows[0]!.planned_amount : input.plannedAmount;
+
   const { rows } = await pool.query<RubriqueRow>(
     `UPDATE rubriques SET
        name              = COALESCE($3, name),
-       planned_amount    = COALESCE($4, planned_amount),
+       planned_amount    = $4,
        parent_rubrique_id = $5,
        is_landed_cost    = COALESCE($6, is_landed_cost)
      WHERE id = $1 AND project_id = $2
      RETURNING *`,
-    [id, projectId, input.name ?? null, input.plannedAmount ?? null, nextParentId, input.isLandedCost ?? null],
+    [id, projectId, input.name ?? null, nextPlanned, nextParentId, input.isLandedCost ?? null],
   );
   return rows[0]!;
 }
