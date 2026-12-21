@@ -1,5 +1,5 @@
 import { logger } from "../../lib/logger.js";
-import type { EmailProvider } from "./EmailProvider.js";
+import type { EmailOtpPurpose, EmailProvider } from "./EmailProvider.js";
 
 /**
  * Fournisseur de développement : n'envoie AUCUN e-mail réel. Le code n'apparaît
@@ -8,10 +8,17 @@ import type { EmailProvider } from "./EmailProvider.js";
  * est identique à un envoi réel.
  */
 export class ConsoleEmailProvider implements EmailProvider {
-  async sendOtp(email: string, code: string, purpose: "registration" | "account_recovery" | "email_verification"): Promise<void> {
+  async sendOtp(email: string, code: string, purpose: EmailOtpPurpose): Promise<void> {
     logger.warn(
       { email, purpose, otpDevOnly: code },
       "[ConsoleEmailProvider] EMAIL_PROVIDER=console — aucun e-mail réel envoyé, code affiché ici uniquement pour le développement",
+    );
+  }
+
+  async sendNotice(email: string, subject: string, paragraphs: string[]): Promise<void> {
+    logger.warn(
+      { email, subject, noticeDevOnly: paragraphs },
+      "[ConsoleEmailProvider] EMAIL_PROVIDER=console — e-mail d'information non envoyé, affiché ici",
     );
   }
 

@@ -1,7 +1,7 @@
 import { env } from "../../config/env.js";
 import { Errors } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
-import type { EmailProvider } from "./EmailProvider.js";
+import type { EmailOtpPurpose, EmailProvider } from "./EmailProvider.js";
 
 /**
  * Envoi réel par l'API transactionnelle de Brevo (maj42) :
@@ -21,20 +21,28 @@ export class BrevoEmailProvider implements EmailProvider {
     }
   }
 
-  async sendOtp(email: string, code: string, purpose: "registration" | "account_recovery" | "email_verification"): Promise<void> {
+  async sendOtp(email: string, code: string, purpose: EmailOtpPurpose): Promise<void> {
     const minutes = Math.max(1, Math.round(env.OTP_TTL_SECONDS / 60));
-    const intro =
-      purpose === "registration"
-        ? "Voici votre code pour créer votre compte POOSSER :"
-        : purpose === "email_verification"
-          ? "Voici votre code pour confirmer votre adresse e-mail sur POOSSER :"
-          : "Voici votre code pour récupérer votre compte POOSSER :";
-    const subject =
-      purpose === "registration"
-        ? `${code} est votre code POOSSER`
-        : purpose === "email_verification"
-          ? `${code} : confirmez votre adresse e-mail POOSSER`
-          : `${code} : récupération de votre compte POOSSER`;
+    const texts: Record<EmailOtpPurpose, [string, string]> = {
+      registration: ["Voici votre code pour créer votre compte POOSSER :", `${code} est votre code POOSSER`],
+      email_verification: [
+        "Voici votre code pour confirmer votre adresse e-mail sur POOSSER :",
+        `${code} : confirmez votre adresse e-mail POOSSER`,
+      ],
+      email_change: [
+        "Voici votre code pour faire de cette adresse la nouvelle adresse e-mail de votre compte POOSSER :",
+        `${code} : confirmez votre nouvelle adresse e-mail POOSSER`,
+      ],
+      phone_change: [
+        "Voici votre code pour changer le numéro de téléphone de votre compte POOSSER :",
+        `${code} : changement de numéro POOSSER`,
+      ],
+      account_recovery: [
+        "Voici votre code pour récupérer votre compte POOSSER :",
+        `${code} : récupération de votre compte POOSSER`,
+      ],
+    };
+    const [intro, subject] = texts[purpose];
     const textContent =
       `${intro}\n\n${code}\n\nIl expire dans ${minutes} minutes. Ne le partagez avec personne : ` +
       `POOSSER ne vous le demandera jamais.\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.`;
@@ -72,6 +80,16 @@ export class BrevoEmailProvider implements EmailProvider {
       `<p style="color:#667">Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre PIN actuel reste valable.</p></div>`;
     await this.send(email, subject, textContent, htmlContent);
     logger.info("[BrevoEmailProvider] e-mail de nouveau PIN accepté par Brevo");
+  }
+
+  async sendNotice(email: string, subject: string, paragraphs: string[]): Promise<void> {
+    const textContent = paragraphs.join("\n\n");
+    const htmlContent =
+      `<div style="font-family:Arial,sans-serif;font-size:16px;color:#1d2b24;max-width:480px">` +
+      paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("") +
+      `</div>`;
+    await this.send(email, subject, textContent, htmlContent);
+    logger.info("[BrevoEmailProvider] e-mail d'information accepté par Brevo");
   }
 
   private async send(email: string, subject: string, textContent: string, htmlContent: string): Promise<void> {

@@ -22,7 +22,9 @@ export type SecurityEventType =
   | "step_up_granted"
   | "step_up_denied"
   | "transaction_pin_set"
-  | "email_added";
+  | "email_added"
+  | "email_changed"
+  | "phone_changed";
 
 export type SecuritySeverity = "info" | "warning" | "critical";
 
