@@ -78,20 +78,52 @@ export async function getPublicUser(
 }
 
 /**
- * Change la devise du compte — une seule à la fois, pas de multi-devises par
- * transaction (voir le commentaire sur SUPPORTED_CURRENCIES plus haut). Ne
- * touche à rien d'autre : les montants déjà enregistrés ne sont PAS
- * convertis, ils restent le même nombre brut, juste affiché avec une autre
- * unité à partir de maintenant (cohérent avec la décision produit : POOSSER
- * reste "devise unique par compte", pas une conversion rétroactive).
+ * Écran « Modifier mon profil » : prénom, nom, type de profil (et devise).
+ * Les montants déjà enregistrés ne sont jamais convertis quand la devise
+ * change : POOSSER reste « devise unique par compte ».
+ * Ne met à jour QUE les champs fournis, et uniquement sur la ligne de
+ * l'utilisateur connecté (WHERE user_id). Le type de profil est vérifié
+ * contre la liste active, comme à l'inscription.
  */
-export async function updateUserCurrency(
+export interface ProfileUpdate {
+  currency?: SupportedCurrency;
+  firstName?: string;
+  lastName?: string;
+  profileTypeCode?: string;
+}
+
+export async function updateUserProfile(
   userId: string,
-  currency: SupportedCurrency,
+  update: ProfileUpdate,
 ): Promise<PublicUser | null> {
+  if (update.profileTypeCode !== undefined) {
+    const check = await pool.query(
+      `SELECT 1 FROM profile_types WHERE code = $1 AND is_active = true`,
+      [update.profileTypeCode],
+    );
+    if (!check.rows[0]) throw Errors.validation({ field: "profileTypeCode" });
+  }
+
+  const columns: Record<keyof ProfileUpdate, string> = {
+    currency: "currency",
+    firstName: "first_name",
+    lastName: "last_name",
+    profileTypeCode: "profile_type_code",
+  };
+  const sets: string[] = [];
+  const values: unknown[] = [];
+  for (const key of Object.keys(columns) as (keyof ProfileUpdate)[]) {
+    const value = update[key];
+    if (value === undefined) continue;
+    values.push(value);
+    sets.push(`${columns[key]} = $${values.length}`);
+  }
+  if (sets.length === 0) return getPublicUser(userId);
+
+  values.push(userId);
   const { rowCount } = await pool.query(
-    `UPDATE user_profiles SET currency = $1, updated_at = now() WHERE user_id = $2`,
-    [currency, userId],
+    `UPDATE user_profiles SET ${sets.join(", ")}, updated_at = now() WHERE user_id = $${values.length}`,
+    values,
   );
   if (!rowCount) return null;
   return getPublicUser(userId);

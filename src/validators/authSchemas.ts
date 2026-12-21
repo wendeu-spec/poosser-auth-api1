@@ -117,6 +117,21 @@ export const stepUpSchema = z.object({
 // Devise du compte — un seul code à la fois (pas de multi-devises par
 // transaction), parmi la liste fermée SUPPORTED_CURRENCIES partagée avec le
 // service (elle-même synchronisée avec le CHECK de la migration 027).
-export const updateProfileSchema = z.object({
-  currency: z.enum(SUPPORTED_CURRENCIES),
-});
+//
+// Écran « Modifier mon profil » (étape 1) : prénom, nom et type de profil
+// s'ajoutent, chacun facultatif, mais au moins un champ doit être envoyé.
+// L'e-mail et le téléphone n'y sont PAS : ils servent à se connecter et à
+// récupérer le compte, ils auront leur propre parcours (PIN + code).
+// `.strict()` : un champ inconnu (phone, email…) est refusé au lieu d'être
+// ignoré en silence.
+export const updateProfileSchema = z
+  .object({
+    currency: z.enum(SUPPORTED_CURRENCIES).optional(),
+    firstName: z.string().trim().min(1).max(80).optional(),
+    lastName: z.string().trim().min(1).max(80).optional(),
+    profileTypeCode: z.string().min(1).max(40).optional(),
+  })
+  .strict()
+  .refine((v) => Object.values(v).some((x) => x !== undefined), {
+    message: "Au moins un champ à modifier",
+  });

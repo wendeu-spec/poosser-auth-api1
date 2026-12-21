@@ -26,7 +26,7 @@ import {
 } from "../validators/authSchemas.js";
 
 import { requestOtp, verifyOtp, consumeOtpTicket } from "../services/otpService.js";
-import { registerUser, findUserByPhone, findUserById, getPublicUser, updateUserCurrency } from "../services/userService.js";
+import { registerUser, findUserByPhone, findUserById, getPublicUser, updateUserProfile } from "../services/userService.js";
 import { requestEmailCode, confirmEmailCode } from "../services/emailVerificationService.js";
 import { requestPinResetLink, isPinResetLinkValid, consumePinResetLink } from "../services/pinResetLinkService.js";
 import { assertPinStrength, verifyLoginPin, setLoginPin, setTransactionPin, verifyTransactionPin } from "../services/pinService.js";
@@ -395,14 +395,15 @@ authRouter.get("/me", requireAccessToken, async (req, res) => {
 
 // ---------------------------------------------------------------------------
 // PATCH /auth/me   🔒
-// Pour l'instant ne change QUE la devise du compte (un seul champ supporté
-// par updateProfileSchema) — pas un PATCH profil générique. Réponse
+// Change la devise et/ou le prénom, le nom, le type de profil (écran
+// « Modifier mon profil »). Jamais l'e-mail ni le téléphone : le schéma
+// strict les refuse. Réponse
 // enveloppée `{ user }` comme /auth/login et /auth/register (contrairement à
 // GET /me qui renvoie l'objet nu), pour que le frontend réutilise le même
 // `data.user` partout après une mutation réussie.
 // ---------------------------------------------------------------------------
 authRouter.patch("/me", requireAccessToken, validateBody(updateProfileSchema), async (req, res) => {
-  const user = await updateUserCurrency(req.auth!.userId, req.body.currency);
+  const user = await updateUserProfile(req.auth!.userId, req.body);
   if (!user) throw Errors.unauthorized();
   res.json({ user });
 });
