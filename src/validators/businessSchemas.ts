@@ -184,7 +184,10 @@ export const createRubriqueSchema = z.object({
   // d'achat (migration 038).
   isLandedCost: z.boolean().optional(),
 });
-export const updateRubriqueSchema = createRubriqueSchema.partial();
+// En modification, null retire l'enveloppe prévue (absent = inchangée).
+export const updateRubriqueSchema = createRubriqueSchema.partial().extend({
+  plannedAmount: amountSchema.nullable().optional(),
+});
 
 // ---------------------------------------------------------------------------
 // Tontines

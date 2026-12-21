@@ -513,7 +513,8 @@ est toujours recalculé côté client, jamais stocké.
   `parentRubriqueId` a une sémantique à 3 états : absent du corps = parent inchangé,
   `null` = détache (la rubrique redevient de premier niveau), uuid = rattache à cette
   rubrique. Refuse un parent qui créerait un cycle (déplacer une rubrique sous l'une de
-  ses propres sous-rubriques) avec `400 VALIDATION_ERROR`.
+  ses propres sous-rubriques) avec `400 VALIDATION_ERROR`. `plannedAmount: null` retire
+  l'enveloppe prévue (absent = inchangée).
 - `DELETE /api/projects/:projectId/rubriques/:id` → `204` — détache (`rubrique_id = NULL`)
   les transactions concernées sans les supprimer. Si la rubrique supprimée avait des
   sous-rubriques, elles sont ré-attachées à SON propre parent (remontent d'un seul

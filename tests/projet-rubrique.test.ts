@@ -255,3 +255,27 @@ describe("un favori de projet suit la même règle", () => {
     expect(res.body.transactionFavorite.category).toBeNull();
   });
 });
+
+describe("Modifier l'enveloppe d'une rubrique", () => {
+  it("la garde si elle est absente, la retire si elle vaut null", async () => {
+    const { access } = await authedUser();
+    const p = await createProject(access);
+    const r = await createRubrique(access, p.id, "Fondation");
+    const url = `/api/projects/${p.id}/rubriques/${r.id}`;
+
+    await request(app).patch(url).set(auth(access)).send({ plannedAmount: 50000 }).expect(200);
+    const garde = await request(app).patch(url).set(auth(access)).send({ name: "Fondations" }).expect(200);
+    expect(Number(garde.body.rubrique.planned_amount)).toBe(50000);
+    const retire = await request(app).patch(url).set(auth(access)).send({ plannedAmount: null }).expect(200);
+    expect(retire.body.rubrique.planned_amount).toBeNull();
+    expect(retire.body.rubrique.name).toBe("Fondations");
+  });
+
+  it("refuse de modifier la rubrique d'un autre utilisateur", async () => {
+    const a = await authedUser();
+    const p = await createProject(a.access);
+    const r = await createRubrique(a.access, p.id, "Fondation");
+    const b = await authedUser();
+    await request(app).patch(`/api/projects/${p.id}/rubriques/${r.id}`).set(auth(b.access)).send({ plannedAmount: null }).expect(404);
+  });
+});

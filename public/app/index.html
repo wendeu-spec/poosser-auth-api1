@@ -304,6 +304,34 @@
   .set-acc-body { padding-bottom: 18px; }
   .set-acc-body[hidden] { display: none; }
   .set-row > div:first-child { min-width: 0; flex: 1 1 14rem; }
+  /* Catégories et rubriques (Paramètres). */
+  .cls-tabs { display: flex; gap: 6px; max-width: 440px; margin: 2px 0 14px; padding: 4px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; }
+  .cls-tabs button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 10px 8px; cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+  .cls-tabs button[aria-selected="true"] { background: var(--s1); color: #fff; }
+  .cls-add { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin: 14px 0 6px; }
+  .cls-add[hidden] { display: none; }
+  .cls-add .field { flex: 1 1 220px; min-width: 0; }
+  .cls-title { font-size: 12.5px; font-weight: 700; color: var(--text-secondary); margin: 18px 0 2px; overflow-wrap: anywhere; }
+  .cls-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--grid); }
+  .cls-row .cls-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .cls-row .cls-name strong { display: block; font-size: 14px; font-weight: 600; }
+  .cls-row .cls-name span { font-size: 12px; color: var(--text-muted); }
+  .cls-row .cls-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cls-row .cls-actions button { padding: 6px 10px; font-family: inherit; font-size: 12px; border-radius: 10px; cursor: pointer; }
+  .cls-base { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .cls-edit { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin: 8px 0; }
+  .cls-edit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .cls-edit-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  @media (max-width: 560px) {
+    .cls-row { flex-wrap: wrap; }
+    .cls-row .cls-name { flex-basis: 70%; }
+    .cls-row .cls-actions { width: 100%; padding-left: 20px; }
+    .cls-row.cls-sub .cls-actions { padding-left: 0; }
+    .cls-row .cls-actions button { padding: 6px 8px; }
+    .cls-add .btn { width: 100%; }
+  }
   .set-row .sub { margin-top: 2px; }
   @media (max-width: 560px) {
     .set-row > div:last-child { width: 100%; }
@@ -2442,8 +2470,41 @@
     <div class="card set-acc" data-set-section="categories">
       <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-categories"><span>Catégories et rubriques</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
       <div class="set-acc-body" id="setAcc-categories" hidden>
-      <div class="sub">Renommer une catégorie mal orthographiée, ou supprimer celles que vous n'utilisez pas.</div>
-      <button type="button" class="btn btn-ghost" id="setOpenCategories" style="margin-top:12px;">Gérer les catégories</button>
+      <div class="cls-tabs" role="tablist" aria-label="Catégories ou rubriques">
+        <button type="button" role="tab" id="clsTabCategories" aria-controls="clsCategories" aria-selected="true">Catégories</button>
+        <button type="button" role="tab" id="clsTabRubriques" aria-controls="clsRubriques" aria-selected="false">Rubriques</button>
+      </div>
+      <div role="tabpanel" id="clsCategories" aria-labelledby="clsTabCategories">
+        <div class="sub">Pour classer vos opérations de tous les jours et vos budgets.</div>
+        <form class="cls-add" id="clsCatForm">
+          <div class="field">
+            <label for="clsCatName">Nouvelle catégorie</label>
+            <input type="text" id="clsCatName" maxlength="60" placeholder="Ex : Scolarité" autocomplete="off" required>
+          </div>
+          <button type="submit" class="btn btn-primary">+ Ajouter</button>
+        </form>
+        <div id="clsCatList"></div>
+        <div class="cls-title">Catégories de POOSSER</div>
+        <div class="sub">Toujours disponibles. Elles ne se modifient pas.</div>
+        <div class="cls-base" id="clsCatBase"></div>
+      </div>
+      <div role="tabpanel" id="clsRubriques" aria-labelledby="clsTabRubriques" hidden>
+        <div class="sub">Pour classer les dépenses à l'intérieur d'un projet. Chaque projet a ses propres rubriques.</div>
+        <div class="cls-add" id="clsProjectRow">
+          <div class="field">
+            <label for="clsProject">Projet</label>
+            <select id="clsProject"></select>
+          </div>
+        </div>
+        <form class="cls-add" id="clsRubForm">
+          <div class="field">
+            <label for="clsRubName">Nouvelle rubrique</label>
+            <input type="text" id="clsRubName" maxlength="120" placeholder="Ex : Plomberie" autocomplete="off" required>
+          </div>
+          <button type="submit" class="btn btn-primary">+ Ajouter</button>
+        </form>
+        <div id="clsRubList"></div>
+      </div>
       </div>
     </div>
 
@@ -4640,10 +4701,11 @@ async function demanderTexte(options){
 
 function usageEnPhrase(u){
   const parts = [];
-  if(u.transactions) parts.push(`${u.transactions} opération(s)`);
-  if(u.budgets)      parts.push(`${u.budgets} budget(s)`);
-  if(u.plannerEvents) parts.push(`${u.plannerEvents} échéance(s)`);
-  if(u.favorites)    parts.push(`${u.favorites} favori(s)`);
+  const compte = (n, mot) => { if(n) parts.push(`${n} ${mot}${n > 1 ? 's' : ''}`); };
+  compte(u.transactions, 'opération');
+  compte(u.budgets, 'budget');
+  compte(u.plannerEvents, 'échéance');
+  compte(u.favorites, 'favori');
   if(!parts.length) return "Utilisée nulle part pour l'instant.";
   return parts.join(' · ');
 }
@@ -4694,7 +4756,10 @@ async function renderGestionCategories(){
     b.addEventListener('click', ()=> supprimerCategorie(b.dataset.catDel, usages[b.dataset.catDel])));
 }
 
-async function renommerCategorie(id, usage){
+// `retour` : l'écran à retrouver ensuite. Le dialogue par défaut (ouvert
+// depuis un menu de saisie), ou rien depuis Paramètres, où la liste est déjà
+// sous les yeux.
+async function renommerCategorie(id, usage, retour = ouvrirGestionCategories){
   // Un dialogue de saisie déjà ouvert veut dire qu'une action est en cours :
   // on ne la double pas. Sans ce garde-fou, demander() renverrait null (il
   // refuse d'empiler) et on rouvrirait la liste PAR-DESSUS le dialogue
@@ -4712,7 +4777,7 @@ async function renommerCategorie(id, usage){
     saisie: { label: 'Nouveau nom', valeur: cat.name },
     confirmer: 'Renommer partout',
   });
-  if(!nom || nom === cat.name){ await ouvrirGestionCategories(); return; }
+  if(!nom || nom === cat.name){ await retour(); return; }
   try {
     const { category, usage: reecrit } = await apiFetch(`/api/categories/${id}`, { method:'PATCH', auth:true, body:{ name: nom } });
     // Le nom est recopié dans state.transactions, state.budgets,
@@ -4736,10 +4801,10 @@ async function renommerCategorie(id, usage){
       reportError('Renommage impossible : ', err);
     }
   }
-  await ouvrirGestionCategories();
+  await retour();
 }
 
-async function supprimerCategorie(id, usage){
+async function supprimerCategorie(id, usage, retour = ouvrirGestionCategories){
   // Un dialogue de saisie déjà ouvert veut dire qu'une action est en cours :
   // on ne la double pas. Sans ce garde-fou, demander() renverrait null (il
   // refuse d'empiler) et on rouvrirait la liste PAR-DESSUS le dialogue
@@ -4769,7 +4834,7 @@ async function supprimerCategorie(id, usage){
       confirmer: 'Supprimer', danger: true,
     });
   }
-  if(!reponse){ await ouvrirGestionCategories(); return; }
+  if(!reponse){ await retour(); return; }
 
   try {
     const cible = typeof reponse === 'string' ? reponse : null;
@@ -4785,7 +4850,7 @@ async function supprimerCategorie(id, usage){
   } catch(err){
     reportError('Suppression impossible : ', err);
   }
-  await ouvrirGestionCategories();
+  await retour();
 }
 
 function reportError(prefix, err, retry){
@@ -7534,8 +7599,295 @@ async function deconnecterAppareil(id, btn){
 function renderParametres(){
   renderParametresProfil();
   renderParametresComptes();
+  renderParametresClassement();
   renderParametresAppareils();
 }
+
+/* ---- Catégories et rubriques ----
+   Créer et gérer au même endroit les catégories (vie courante) et les
+   rubriques (propres à chaque projet). Un ajout se voit aussitôt dans la
+   liste : pas de message en plus, ils s'empileraient par-dessus sur téléphone
+   quand on en crée plusieurs de suite. Aucune route nouvelle : ce sont les
+   mêmes que celles de la saisie et de la fiche du projet. */
+let clsProjectId = null;       // projet dont on montre les rubriques
+let clsEditRubriqueId = null;  // rubrique dont le formulaire est ouvert
+
+function ouvrirClassement(onglet){
+  [['Categories','categories'],['Rubriques','rubriques']].forEach(([id, cle])=>{
+    document.getElementById('clsTab' + id).setAttribute('aria-selected', String(cle === onglet));
+    document.getElementById('cls' + id).hidden = cle !== onglet;
+  });
+}
+document.getElementById('clsTabCategories').addEventListener('click', ()=> ouvrirClassement('categories'));
+document.getElementById('clsTabRubriques').addEventListener('click', ()=> ouvrirClassement('rubriques'));
+
+function renderParametresClassement(){
+  renderClassementCategories();
+  renderClassementRubriques();
+}
+
+/** Ce qui porte ce nom, compté sur les données déjà chargées. Même règle que
+ *  le serveur (categoryUsage) : la casse ne compte pas. */
+function usageLocalCategorie(nom){
+  const n = nom.toLowerCase();
+  const compter = list => list.filter(x => (x.category || '').toLowerCase() === n).length;
+  return { transactions: compter(state.transactions), budgets: compter(state.budgets),
+           plannerEvents: compter(state.plannerEvents), favorites: compter(state.favorites) };
+}
+/** Avant de renommer ou supprimer, on demande le compte exact au serveur. */
+async function usageCategorie(cat){
+  try { return (await apiFetch(`/api/categories/${cat.id}/usage`, { auth:true })).usage; }
+  catch { return usageLocalCategorie(cat.name); }
+}
+
+function renderClassementCategories(){
+  const liste = [...state.customCategories].sort((a,b)=> parNom(a.name, b.name));
+  const box = document.getElementById('clsCatList');
+  box.innerHTML = `<div class="cls-title">Mes catégories (${liste.length})</div>` + (liste.length ? liste.map(c=>{
+    const u = usageLocalCategorie(c.name);
+    const utilisee = u.transactions || u.budgets || u.plannerEvents || u.favorites;
+    return `
+    <div class="cls-row" data-cls-cat="${c.id}">
+      <span class="swatch" style="background:${escapeHtml(c.color || 'var(--s1)')}"></span>
+      <div class="cls-name"><strong>${escapeHtml(c.name)}</strong><span>${utilisee ? usageEnPhrase(u) : 'Pas encore utilisée'}</span></div>
+      <div class="cls-actions">
+        <button type="button" class="btn btn-ghost" data-cls-cat-edit="${c.id}">✎ Modifier</button>
+        <button type="button" class="btn-danger" data-cls-cat-del="${c.id}">Supprimer</button>
+      </div>
+    </div>`; }).join('') : '<div class="sub">Vous n\'avez pas encore créé de catégorie.</div>');
+  const brancher = (attr, action) => box.querySelectorAll(`[${attr}]`).forEach(b => b.addEventListener('click', async ()=>{
+    const cat = state.customCategories.find(c=>c.id === b.getAttribute(attr));
+    if(!cat) return;
+    b.disabled = true;
+    try { await action(cat.id, await usageCategorie(cat), ()=>{}); } finally { b.disabled = false; }
+  }));
+  brancher('data-cls-cat-edit', renommerCategorie);
+  brancher('data-cls-cat-del', supprimerCategorie);
+  document.getElementById('clsCatBase').innerHTML = trierCategories([...CATEGORIES_DEPENSE, ...CATEGORIES_REVENU])
+    .map(c=>`<span class="pill">${escapeHtml(c)}</span>`).join('');
+}
+
+document.getElementById('clsCatForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const input = document.getElementById('clsCatName');
+  const name = input.value.trim();
+  if(!name) return;
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  try {
+    const { category } = await apiFetch('/api/categories', { method:'POST', auth:true, body:{ name } });
+    state.customCategories.push(mapCategoryFromApi(category));
+    input.value = '';
+    rafraichirMenusCategories();
+    renderClassementCategories();
+  } catch(err){
+    if(err && err.code === 'CATEGORY_ALREADY_EXISTS') showToast({ title: `« ${name} » existe déjà`, body: 'Choisissez un autre nom.', tone: 'alerte' });
+    else reportError('Impossible de créer la catégorie : ', err);
+  } finally { btn.disabled = false; }
+});
+
+/** Ajoute la nouvelle catégorie aux menus sans toucher à une saisie en cours. */
+function rafraichirMenusCategories(){
+  const revenu = document.getElementById('txType').value === 'revenu';
+  const evType = document.getElementById('evType');
+  [['txCategory', revenu], ['budgetCategory', false], ['evCategory', !!evType && evType.value === 'revenu']].forEach(([id, rev])=>{
+    const sel = document.getElementById(id);
+    if(!sel) return;
+    const choix = sel.value;
+    sel.innerHTML = categorySelectOptionsHtml(rev ? revenuCategories() : depenseCategories());
+    if([...sel.options].some(o=>o.value === choix)) sel.value = choix;
+  });
+  renderTxFilters();
+}
+
+function renderClassementRubriques(){
+  const sel = document.getElementById('clsProject');
+  const box = document.getElementById('clsRubList');
+  if(!projectById(clsProjectId)) clsProjectId = state.projects.length ? state.projects[0].id : null;
+  if(!rubriqueById(clsEditRubriqueId)) clsEditRubriqueId = null;
+  sel.innerHTML = state.projects.map(p=>`<option value="${p.id}">${escapeHtml(p.icon)} ${escapeHtml(p.name)}</option>`).join('');
+  document.getElementById('clsProjectRow').hidden = !clsProjectId;
+  document.getElementById('clsRubForm').hidden = !clsProjectId;
+  if(!clsProjectId){
+    box.innerHTML = `<div class="sub" style="margin-top:14px;">Vous n'avez pas encore de projet. Créez-en un pour y ajouter des rubriques.</div>
+      <button type="button" class="btn btn-primary" id="clsCreateProject" style="margin-top:12px;">+ Créer un projet</button>`;
+    document.getElementById('clsCreateProject').addEventListener('click', ()=>{
+      switchToView('projets');
+      const form = document.getElementById('projectFormCard');
+      if(!form || form.style.display === 'none') document.getElementById('openProjectForm').click();
+    });
+    return;
+  }
+  sel.value = clsProjectId;
+  // Formulaire ouvert : un rafraîchissement venu d'ailleurs ne doit pas
+  // effacer ce qui est en train d'être tapé.
+  const ouvert = box.querySelector('.cls-edit');
+  if(ouvert && clsEditRubriqueId && ouvert.dataset.clsEditing === clsEditRubriqueId) return;
+
+  const p = projectById(clsProjectId);
+  const toutes = rubriquesForProject(p.id);
+  const lignes = [];
+  (function parcourir(parentId, depth, couleur){
+    rubriquesSous(p.id, parentId).forEach((r, i)=>{
+      const c = depth ? couleur : rubriqueColor(i);
+      lignes.push(r.id === clsEditRubriqueId ? formulaireRubriqueHtml(r) : ligneRubriqueHtml(r, depth, c));
+      parcourir(r.id, depth + 1, c);
+    });
+  })(null, 0, null);
+  box.innerHTML = `<div class="cls-title">Rubriques de « ${escapeHtml(p.name)} » (${toutes.length})</div>`
+    + (lignes.join('') || '<div class="sub">Ce projet n\'a pas encore de rubrique.</div>');
+  box.querySelectorAll('[data-cls-rub-sub]').forEach(b=> b.addEventListener('click', ()=> ajouterSousRubrique(b.dataset.clsRubSub)));
+  box.querySelectorAll('[data-cls-rub-edit]').forEach(b=> b.addEventListener('click', ()=>{
+    clsEditRubriqueId = b.dataset.clsRubEdit;
+    renderClassementRubriques();
+    document.getElementById('clsEditName').focus();
+  }));
+  box.querySelectorAll('[data-cls-rub-del]').forEach(b=> b.addEventListener('click', ()=>{
+    fermerEditionRubrique();
+    deleteRubriqueWithConfirm(b.dataset.clsRubDel, p.id);
+  }));
+  const form = document.getElementById('clsEditForm');
+  if(form){
+    form.addEventListener('submit', enregistrerRubriqueClassement);
+    document.getElementById('clsEditCancel').addEventListener('click', fermerEditionRubrique);
+  }
+}
+
+function fermerEditionRubrique(){
+  if(!clsEditRubriqueId) return;
+  clsEditRubriqueId = null;
+  renderClassementRubriques();
+}
+
+function ligneRubriqueHtml(r, depth, couleur){
+  const total = rubriqueRollupStats(r.id).total;
+  const montant = total ? `${fmt(total)} dépensés` : 'Aucune dépense';
+  const prevu = r.plannedAmount ? (total ? ` sur ${fmt(r.plannedAmount)} prévus` : ` · ${fmt(r.plannedAmount)} prévus`) : '';
+  return `
+    <div class="cls-row${depth ? ' cls-sub' : ''}" data-cls-rub="${r.id}" style="padding-left:${Math.min(depth, 4) * 22}px;">
+      ${depth ? '<span style="opacity:.45;" aria-hidden="true">↳</span>' : `<span class="swatch" style="background:${couleur}"></span>`}
+      <div class="cls-name"><strong>${escapeHtml(r.name)}</strong><span>${montant}${prevu}${r.isLandedCost ? ' · frais d’approche' : ''}</span></div>
+      <div class="cls-actions">
+        <button type="button" class="btn btn-ghost" data-cls-rub-sub="${r.id}">+ Sous-rubrique</button>
+        <button type="button" class="btn btn-ghost" data-cls-rub-edit="${r.id}">✎ Modifier</button>
+        <button type="button" class="btn-danger" data-cls-rub-del="${r.id}">Supprimer</button>
+      </div>
+    </div>`;
+}
+
+function formulaireRubriqueHtml(r){
+  // Ni elle-même ni ses descendantes : le serveur refuserait la boucle.
+  const exclues = new Set([r.id, ...rubriqueDescendantIds(r.id)]);
+  const options = ['<option value="">Aucune (rubrique principale)</option>'];
+  (function parcourir(parentId, depth){
+    rubriquesSous(r.projectId, parentId).forEach(x=>{
+      if(exclues.has(x.id)) return;
+      options.push(`<option value="${x.id}"${x.id === r.parentId ? ' selected' : ''}>${'　'.repeat(depth)}${depth ? '↳ ' : ''}${escapeHtml(x.name)}</option>`);
+      parcourir(x.id, depth + 1);
+    });
+  })(null, 0);
+  return `
+    <form class="cls-edit" id="clsEditForm" data-cls-editing="${r.id}">
+      <div class="cls-edit-grid">
+        <div class="field"><label for="clsEditName">Nom de la rubrique</label>
+          <input type="text" id="clsEditName" maxlength="120" value="${escapeHtml(r.name)}" autocomplete="off" required></div>
+        <div class="field"><label for="clsEditPlanned">Montant prévu (${currencyUnitLabel()}, facultatif)</label>
+          <input type="number" id="clsEditPlanned" min="1" step="any" value="${r.plannedAmount || ''}"></div>
+        <div class="field"><label for="clsEditParent">Rangée sous</label>
+          <select id="clsEditParent">${options.join('')}</select></div>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; margin-top:12px;">
+        <input type="checkbox" id="clsEditLanded" style="width:auto; margin:0;"${r.isLandedCost ? ' checked' : ''}>
+        C'est un frais d'approche (transport, emballage, douane)
+      </label>
+      <div class="cls-edit-actions">
+        <button type="button" class="btn btn-ghost" id="clsEditCancel">Annuler</button>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+      </div>
+    </form>`;
+}
+
+/** Deux rubriques du même nom au même endroit seraient impossibles à
+ *  distinguer dans le menu de saisie. */
+function rubriqueDejaLa(projectId, parentId, nom, saufId){
+  const double = rubriquesSous(projectId, parentId || null)
+    .some(r=> r.id !== saufId && r.name.toLowerCase() === nom.toLowerCase());
+  if(double) showToast({ title: `« ${nom} » existe déjà`, body: 'Choisissez un autre nom pour cette rubrique.', tone: 'alerte' });
+  return double;
+}
+
+/** Fiche du projet, historique, menu de saisie : tous montrent les rubriques. */
+function apresChangementRubrique(){
+  populateRubriqueSelectForProject(document.getElementById('txProject').value, true);
+  renderAll();
+}
+
+async function creerRubriqueClassement(projectId, name, parentId){
+  if(rubriqueDejaLa(projectId, parentId, name)) return false;
+  try {
+    const { rubrique } = await apiFetch(`/api/projects/${projectId}/rubriques`,
+      { method:'POST', auth:true, body:{ name, parentRubriqueId: parentId || null } });
+    state.rubriques.push(mapRubriqueFromApi(rubrique));
+    if(parentId) state.expandedRubriqueIds.add(parentId);
+    apresChangementRubrique();
+    return true;
+  } catch(err){
+    reportError('Impossible de créer la rubrique : ', err);
+    return false;
+  }
+}
+
+async function ajouterSousRubrique(parentId){
+  const parent = rubriqueById(parentId);
+  if(!parent) return;
+  fermerEditionRubrique();
+  const name = await demanderTexte({
+    titre: `Nouvelle sous-rubrique de « ${parent.name} »`,
+    saisie: { label: 'Nom de la sous-rubrique', placeholder: 'Ex : Maçon' },
+    confirmer: 'Ajouter',
+  });
+  if(name) await creerRubriqueClassement(parent.projectId, name, parent.id);
+}
+
+async function enregistrerRubriqueClassement(e){
+  e.preventDefault();
+  const r = rubriqueById(clsEditRubriqueId);
+  if(!r) return;
+  const name = document.getElementById('clsEditName').value.trim();
+  const parentRubriqueId = document.getElementById('clsEditParent').value || null;
+  if(!name || rubriqueDejaLa(r.projectId, parentRubriqueId, name, r.id)) return;
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  try {
+    const { rubrique } = await apiFetch(`/api/projects/${r.projectId}/rubriques/${r.id}`, { method:'PATCH', auth:true, body:{
+      name, parentRubriqueId,
+      plannedAmount: parseFloat(document.getElementById('clsEditPlanned').value) || null, // vidé = plus de montant prévu
+      isLandedCost: document.getElementById('clsEditLanded').checked,
+    } });
+    Object.assign(r, mapRubriqueFromApi(rubrique));
+    if(parentRubriqueId) state.expandedRubriqueIds.add(parentRubriqueId);
+    clsEditRubriqueId = null;
+    apresChangementRubrique();
+  } catch(err){
+    reportError("Impossible d'enregistrer la rubrique : ", err);
+  } finally { btn.disabled = false; }
+}
+
+document.getElementById('clsProject').addEventListener('change', (e)=>{
+  clsProjectId = e.target.value;
+  clsEditRubriqueId = null;
+  renderClassementRubriques();
+});
+document.getElementById('clsRubForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const input = document.getElementById('clsRubName');
+  const name = input.value.trim();
+  if(!name || !clsProjectId) return;
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  if(await creerRubriqueClassement(clsProjectId, name, null)) input.value = '';
+  btn.disabled = false;
+});
 
 /* ---- Paramètres en bandeaux qui se déplient ----
    Un seul bandeau ouvert à la fois, pour que la page reste courte sur
@@ -7728,7 +8080,6 @@ document.getElementById('setProfileForm').addEventListener('submit', async (e)=>
 document.getElementById('setChangeLoginPin').addEventListener('click', ()=>
   document.getElementById('changePinBtn').click());
 
-document.getElementById('setOpenCategories').addEventListener('click', ouvrirGestionCategories);
 document.getElementById('setOpenSubscription').addEventListener('click', showSubscription);
 
 document.getElementById('setRevokeOthers').addEventListener('click', async (e)=>{
@@ -9349,7 +9700,7 @@ document.getElementById('rubriqueForm').addEventListener('submit', async (e)=>{
   if(btn) btn.disabled = true;
   try {
     if(editingRubriqueId){
-      const { rubrique } = await apiFetch(`/api/projects/${p.id}/rubriques/${editingRubriqueId}`, { method:'PATCH', auth:true, body:{ name, plannedAmount, parentRubriqueId, isLandedCost } });
+      const { rubrique } = await apiFetch(`/api/projects/${p.id}/rubriques/${editingRubriqueId}`, { method:'PATCH', auth:true, body:{ name, plannedAmount: plannedAmount ?? null, parentRubriqueId, isLandedCost } });
       const existing = rubriqueById(editingRubriqueId);
       Object.assign(existing, mapRubriqueFromApi(rubrique));
     } else {
@@ -9375,8 +9726,8 @@ document.getElementById('rubriqueForm').addEventListener('submit', async (e)=>{
   }
 });
 
-async function deleteRubriqueWithConfirm(id){
-  const p = projectById(selectedProjectId);
+async function deleteRubriqueWithConfirm(id, projectId = selectedProjectId){
+  const p = projectById(projectId);
   const r = rubriqueById(id);
   if(!p || !r) return;
   const children = rubriqueChildren(id);
@@ -9402,7 +9753,7 @@ async function deleteRubriqueWithConfirm(id){
     // qu'ils restent visibles au lieu de disparaître derrière un repli.
     if(grandparentId) state.expandedRubriqueIds.add(grandparentId);
     populateRubriqueSelectForProject(document.getElementById('txProject').value, true);
-    renderProjectDetail();
+    renderAll(); // fiche du projet, historique et Paramètres montrent tous les rubriques
   } catch(err){
     reportError('Suppression impossible : ', err);
   }
@@ -12193,6 +12544,7 @@ function renderAll(){
   renderBudgetProposalBanner();
   renderOutboxBanner();
   renderParametresComptes();
+  renderParametresClassement();
 }
 
 populateCategorySelect();
