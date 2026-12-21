@@ -288,6 +288,8 @@
     padding: 12px 0; border-bottom: 1px solid var(--border);
   }
   .set-row:last-child { border-bottom: 0; }
+  /* .form-grid impose display:grid, qui l'emporte sur l'attribut hidden. */
+  #setProfileForm[hidden] { display: none; }
   .set-row > div:first-child { min-width: 0; flex: 1 1 14rem; }
   .set-row .sub { margin-top: 2px; }
   @media (max-width: 560px) {
@@ -2250,6 +2252,57 @@
         <h1>Paramètres</h1>
         <p>Vos préférences, la sécurité de votre compte, et le rangement de vos comptes et catégories.</p>
       </div>
+    </div>
+
+    <!-- Mon profil : prénom, nom, type de profil modifiables ici (PATCH
+         /auth/me). L'e-mail et le téléphone servent à se connecter : ils
+         sont affichés mais auront leur propre parcours protégé (PIN + code). -->
+    <div class="card" style="margin-bottom:18px;" id="setProfileCard">
+      <h3>Mon profil</h3>
+      <div class="sub">Vos informations personnelles.</div>
+
+      <div id="setProfileView">
+        <div class="set-row">
+          <div><strong>Nom</strong><div class="sub" id="setProfileName">—</div></div>
+          <button type="button" class="btn btn-ghost" id="setProfileEdit" aria-expanded="false" aria-controls="setProfileForm">Modifier mon profil</button>
+        </div>
+        <div class="set-row">
+          <div><strong>Type de profil</strong><div class="sub" id="setProfileType">—</div></div>
+        </div>
+        <div class="set-row">
+          <div><strong>Téléphone</strong><div class="sub" id="setProfilePhone">—</div></div>
+        </div>
+        <div class="set-row">
+          <div><strong>Adresse e-mail</strong><div class="sub" id="setProfileEmail">—</div></div>
+        </div>
+        <div class="sub" style="margin-top:10px;">Le téléphone et l'adresse e-mail servent à vous connecter. Ils pourront bientôt être changés ici, avec votre code PIN.</div>
+      </div>
+
+      <form id="setProfileForm" class="form-grid" hidden style="margin-top:12px;">
+        <div class="field">
+          <label for="setProfileFirstName">Prénom</label>
+          <input type="text" id="setProfileFirstName" maxlength="80" autocomplete="given-name" required>
+        </div>
+        <div class="field">
+          <label for="setProfileLastName">Nom</label>
+          <input type="text" id="setProfileLastName" maxlength="80" autocomplete="family-name" required>
+        </div>
+        <div class="field">
+          <label for="setProfileTypeSelect">Type de profil</label>
+          <select id="setProfileTypeSelect">
+            <option value="salarie">Salarié</option>
+            <option value="commercant">Commerçant</option>
+            <option value="entrepreneur">Entrepreneur</option>
+            <option value="etudiant">Étudiant</option>
+            <option value="autre">Autre</option>
+          </select>
+        </div>
+        <div style="grid-column:1/-1; display:flex; flex-direction:row; gap:8px; flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary" id="setProfileSubmit">Enregistrer</button>
+          <button type="button" class="btn btn-ghost" id="setProfileCancel">Annuler</button>
+        </div>
+      </form>
+      <div class="sub" id="setProfileMsg" role="status" style="margin-top:8px; min-height:18px;"></div>
     </div>
 
     <div class="card" style="margin-bottom:18px;">
@@ -7420,9 +7473,74 @@ async function deconnecterAppareil(id, btn){
 
 /** Tout ce que l'onglet doit (re)charger à son ouverture. */
 function renderParametres(){
+  renderParametresProfil();
   renderParametresComptes();
   renderParametresAppareils();
 }
+
+/* ---- Mon profil ---- */
+const PROFIL_LIBELLES = { salarie:'Salarié', commercant:'Commerçant', entrepreneur:'Entrepreneur', etudiant:'Étudiant', autre:'Autre' };
+
+function nomAffiche(u){
+  return [u.firstName, u.lastName].filter(Boolean).join(' ') || u.phone || 'Mon compte';
+}
+
+function renderParametresProfil(){
+  const u = session.user;
+  if(!u) return;
+  // textContent partout : ces valeurs viennent de l'utilisateur.
+  document.getElementById('setProfileName').textContent = [u.firstName, u.lastName].filter(Boolean).join(' ') || '—';
+  document.getElementById('setProfileType').textContent = PROFIL_LIBELLES[u.profileType] || u.profileType || '—';
+  document.getElementById('setProfilePhone').textContent = u.phone || '—';
+  document.getElementById('setProfileEmail').textContent = u.email || 'Aucune adresse enregistrée';
+}
+
+function fermerFormulaireProfil(){
+  document.getElementById('setProfileForm').hidden = true;
+  document.getElementById('setProfileView').hidden = false;
+  document.getElementById('setProfileEdit').setAttribute('aria-expanded', 'false');
+  document.getElementById('setProfileMsg').textContent = '';
+}
+
+document.getElementById('setProfileEdit').addEventListener('click', ()=>{
+  const u = session.user;
+  document.getElementById('setProfileFirstName').value = u.firstName || '';
+  document.getElementById('setProfileLastName').value = u.lastName || '';
+  document.getElementById('setProfileTypeSelect').value = PROFIL_LIBELLES[u.profileType] ? u.profileType : 'autre';
+  document.getElementById('setProfileView').hidden = true;
+  document.getElementById('setProfileForm').hidden = false;
+  document.getElementById('setProfileEdit').setAttribute('aria-expanded', 'true');
+  document.getElementById('setProfileMsg').textContent = '';
+  document.getElementById('setProfileFirstName').focus();
+});
+
+document.getElementById('setProfileCancel').addEventListener('click', fermerFormulaireProfil);
+
+document.getElementById('setProfileForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const msg = document.getElementById('setProfileMsg');
+  const firstName = document.getElementById('setProfileFirstName').value.trim();
+  const lastName = document.getElementById('setProfileLastName').value.trim();
+  const profileTypeCode = document.getElementById('setProfileTypeSelect').value;
+  msg.style.color = '';
+  if(!firstName || !lastName){ msg.textContent = 'Le prénom et le nom ne peuvent pas être vides.'; msg.style.color = 'var(--danger)'; return; }
+  const btn = document.getElementById('setProfileSubmit');
+  btn.disabled = true;
+  msg.textContent = 'Enregistrement…';
+  try {
+    const { user } = await apiFetch('/auth/me', { method:'PATCH', auth:true, body:{ firstName, lastName, profileTypeCode } });
+    session.user = user;
+    document.getElementById('sidebarUserName').textContent = nomAffiche(user);
+    renderParametresProfil();
+    fermerFormulaireProfil();
+    showToast({ title: 'Profil enregistré' });
+  } catch(err){
+    msg.textContent = authErrorMessage(err);
+    msg.style.color = 'var(--danger)';
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 /* ---- Câblage des boutons de l'onglet ---- */
 // Le code de connexion a déjà son dialogue dans le menu : on le réutilise au
