@@ -291,7 +291,18 @@
   }
   .set-row:last-child { border-bottom: 0; }
   /* .form-grid impose display:grid, qui l'emporte sur l'attribut hidden. */
-  #setProfileForm[hidden], #setContactAsk[hidden], #setContactConfirm[hidden] { display: none; }
+  #setProfileForm[hidden], #setContactAsk[hidden], #setContactConfirm[hidden], #setTxPinForm[hidden] { display: none; }
+  /* Paramètres en bandeaux qui se déplient (un seul ouvert à la fois). */
+  .set-acc { margin-bottom: 10px; padding-top: 0; padding-bottom: 0; }
+  .card .set-acc-title { margin: 0; font-size: inherit; }
+  .set-acc-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: none; border: 0; padding: 16px 0; cursor: pointer; text-align: left;
+    font: inherit; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+  .set-acc-danger .set-acc-head { color: var(--critical); }
+  .set-acc-chev { transition: transform .2s; color: var(--text-muted); font-size: 1rem; }
+  .set-acc-head[aria-expanded="true"] .set-acc-chev { transform: rotate(90deg); }
+  .set-acc-body { padding-bottom: 18px; }
+  .set-acc-body[hidden] { display: none; }
   .set-row > div:first-child { min-width: 0; flex: 1 1 14rem; }
   .set-row .sub { margin-top: 2px; }
   @media (max-width: 560px) {
@@ -2259,8 +2270,9 @@
     <!-- Mon profil : prénom, nom, type de profil modifiables ici (PATCH
          /auth/me). L'e-mail et le téléphone servent à se connecter : ils
          sont affichés mais auront leur propre parcours protégé (PIN + code). -->
-    <div class="card" style="margin-bottom:18px;" id="setProfileCard">
-      <h3>Mon profil</h3>
+    <div class="card set-acc" data-set-section="profil" id="setProfileCard">
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-profil"><span>Mon profil</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <div class="set-acc-body" id="setAcc-profil" hidden>
       <div class="sub">Vos informations personnelles.</div>
 
       <div id="setProfileView">
@@ -2334,29 +2346,12 @@
         </div>
       </form>
       <div class="sub" id="setProfileMsg" role="status" style="margin-top:8px; min-height:18px;"></div>
-    </div>
-
-    <div class="card" style="margin-bottom:18px;">
-      <h3>Préférences</h3>
-      <div class="sub">La devise s'applique partout : saisie, totaux, exports. Changer de devise ne convertit aucun montant déjà enregistré.</div>
-      <div class="form-grid" style="margin-top:14px; margin-bottom:0;">
-        <div class="field">
-          <label for="currencySelect">Devise</label>
-          <select id="currencySelect">
-            <option value="XAF">FCFA (Afrique Centrale)</option>
-            <option value="XOF">FCFA (Afrique de l'Ouest)</option>
-            <option value="EUR">Euro (€)</option>
-            <option value="USD">Dollar US ($)</option>
-            <option value="GBP">Livre sterling (£)</option>
-            <option value="CAD">Dollar canadien ($)</option>
-          </select>
-        </div>
       </div>
-      <div class="sub" style="margin-top:12px;">Le thème clair ou sombre se bascule depuis le menu, tout en bas — c'est un geste quotidien, il reste à portée de main.</div>
     </div>
 
-    <div class="card" style="margin-bottom:18px;">
-      <h3>Sécurité</h3>
+    <div class="card set-acc" data-set-section="securite">
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-securite"><span>Sécurité</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <div class="set-acc-body" id="setAcc-securite" hidden>
       <div class="sub">Deux codes différents : celui qui ouvre l'application, et celui qui autorisera les opérations sensibles.</div>
 
       <div class="set-row">
@@ -2404,22 +2399,57 @@
         </div>
         <div id="setDevicesList" style="margin-top:12px;"></div>
       </div>
+      </div>
     </div>
 
-    <div class="card" style="margin-bottom:18px;">
-      <h3>Vos comptes</h3>
+    <div class="card set-acc" data-set-section="preferences">
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-preferences"><span>Préférences</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <div class="set-acc-body" id="setAcc-preferences" hidden>
+      <div class="sub">La devise s'applique partout : saisie, totaux, exports. Changer de devise ne convertit aucun montant déjà enregistré.</div>
+      <div class="form-grid" style="margin-top:14px; margin-bottom:0;">
+        <div class="field">
+          <label for="currencySelect">Devise</label>
+          <select id="currencySelect">
+            <option value="XAF">FCFA (Afrique Centrale)</option>
+            <option value="XOF">FCFA (Afrique de l'Ouest)</option>
+            <option value="EUR">Euro (€)</option>
+            <option value="USD">Dollar US ($)</option>
+            <option value="GBP">Livre sterling (£)</option>
+            <option value="CAD">Dollar canadien ($)</option>
+          </select>
+        </div>
+      </div>
+      <div class="sub" style="margin-top:12px;">Le thème clair ou sombre se bascule depuis le menu, tout en bas — c'est un geste quotidien, il reste à portée de main.</div>
+      </div>
+    </div>
+
+    <div class="card set-acc" data-set-section="abonnement">
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-abonnement"><span>Abonnement</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <div class="set-acc-body" id="setAcc-abonnement" hidden>
+      <div class="sub">Votre formule, ce qu'elle inclut, et ce que vous avez consommé ce mois-ci.</div>
+      <button type="button" class="btn btn-ghost" id="setOpenSubscription" style="margin-top:12px;">Voir mon abonnement</button>
+      </div>
+    </div>
+
+    <div class="card set-acc" data-set-section="comptes">
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-comptes"><span>Vos comptes</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <div class="set-acc-body" id="setAcc-comptes" hidden>
       <div class="sub">Archiver met un compte hors service sans rien effacer : son historique reste, il ne peut simplement plus recevoir de mouvement. Supprimer n'est possible que s'il ne porte aucune opération.</div>
       <div id="setAccountsList" style="margin-top:14px;"></div>
+      </div>
     </div>
 
-    <div class="card" style="margin-bottom:18px;">
-      <h3>Catégories et rubriques</h3>
+    <div class="card set-acc" data-set-section="categories">
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-categories"><span>Catégories et rubriques</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <div class="set-acc-body" id="setAcc-categories" hidden>
       <div class="sub">Renommer une catégorie mal orthographiée, ou supprimer celles que vous n'utilisez pas.</div>
       <button type="button" class="btn btn-ghost" id="setOpenCategories" style="margin-top:12px;">Gérer les catégories</button>
+      </div>
     </div>
 
-    <div class="card" style="margin-bottom:18px;">
-      <h3>Votre avis</h3>
+    <div class="card set-acc" data-set-section="avis">
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-avis"><span>Votre avis</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <div class="set-acc-body" id="setAcc-avis" hidden>
       <div class="sub">Un problème, une question, une idée ? Écrivez-nous ici : l'équipe POOSSER lit chaque message. N'y mettez jamais votre code PIN.</div>
       <form id="setFeedbackForm" class="form-grid" style="margin-top:14px; margin-bottom:0;">
         <div class="field" style="grid-column: 1 / -1; max-width: 22rem;">
@@ -2444,23 +2474,20 @@
         </div>
       </form>
       <div class="sub" id="setFeedbackMsg" role="status" style="margin-top:8px; min-height:18px;"></div>
-    </div>
-
-    <div class="card" style="margin-bottom:18px;">
-      <h3>Abonnement</h3>
-      <div class="sub">Votre formule, ce qu'elle inclut, et ce que vous avez consommé ce mois-ci.</div>
-      <button type="button" class="btn btn-ghost" id="setOpenSubscription" style="margin-top:12px;">Voir mon abonnement</button>
+      </div>
     </div>
 
     <!-- Suppression du compte : tout en bas, à part, et en rouge. Le serveur
          redemande le PIN et le mot SUPPRIMER (POST /auth/delete-account). -->
-    <div class="card" style="border-color: color-mix(in srgb, var(--critical) 45%, var(--border));">
-      <h3 style="color: var(--critical);">Supprimer mon compte</h3>
+    <div class="card set-acc" data-set-section="supprimer" style="border-color: color-mix(in srgb, var(--critical) 45%, var(--border));">
+      <h3 class="set-acc-title set-acc-danger"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-supprimer"><span>Supprimer mon compte</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <div class="set-acc-body" id="setAcc-supprimer" hidden>
       <div class="set-row" style="border:0; padding-bottom:0;">
         <div>
           <div class="sub">Efface définitivement votre compte et <strong>toutes</strong> vos données : opérations, comptes, budgets, épargne, tontines, projets, agenda. Personne ne pourra les récupérer, ni vous, ni POOSSER.</div>
         </div>
         <button type="button" class="btn btn-danger" id="setDeleteAccount" style="font-size:13px; padding:8px 14px;">Supprimer mon compte</button>
+      </div>
       </div>
     </div>
   </section>
@@ -7509,6 +7536,26 @@ function renderParametres(){
   renderParametresComptes();
   renderParametresAppareils();
 }
+
+/* ---- Paramètres en bandeaux qui se déplient ----
+   Un seul bandeau ouvert à la fois, pour que la page reste courte sur
+   téléphone. « Mon profil » est ouvert au départ. */
+function ouvrirSectionParametres(cle){
+  document.querySelectorAll('#view-parametres .set-acc').forEach(card=>{
+    const ouvrir = card.dataset.setSection === cle;
+    card.querySelector('.set-acc-head').setAttribute('aria-expanded', String(ouvrir));
+    card.querySelector('.set-acc-body').hidden = !ouvrir;
+  });
+}
+document.querySelectorAll('#view-parametres .set-acc-head').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const card = btn.closest('.set-acc');
+    const dejaOuvert = btn.getAttribute('aria-expanded') === 'true';
+    ouvrirSectionParametres(dejaOuvert ? null : card.dataset.setSection);
+    if(!dejaOuvert) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+});
+ouvrirSectionParametres('profil');
 
 /* ---- Mon profil ---- */
 const PROFIL_LIBELLES = { salarie:'Salarié', commercant:'Commerçant', entrepreneur:'Entrepreneur', etudiant:'Étudiant', autre:'Autre' };
