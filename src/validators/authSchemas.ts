@@ -135,3 +135,19 @@ export const updateProfileSchema = z
   .refine((v) => Object.values(v).some((x) => x !== undefined), {
     message: "Au moins un champ à modifier",
   });
+
+// Écran « Modifier mon profil », étape 2 : changer l'e-mail ou le téléphone.
+// Le PIN de connexion est exigé à la demande du code.
+export const emailChangeRequestSchema = z.object({
+  pin: pinSchema,
+  newEmail: z.string().trim().email().max(255),
+});
+
+export const phoneChangeRequestSchema = z.object({
+  pin: pinSchema,
+  newPhone: phoneSchema,
+});
+
+export const contactChangeConfirmSchema = z.object({
+  code: otpCodeSchema,
+});

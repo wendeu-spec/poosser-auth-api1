@@ -47,6 +47,9 @@ export { sentEmails };
 // PIN oublié par lien (maj43) : adresse → dernier lien reçu.
 const sentPinResetLinks = vi.hoisted(() => new Map<string, string>());
 export { sentPinResetLinks };
+// E-mails d'information (« votre e-mail a changé ») : adresse → dernier sujet.
+const sentNotices = vi.hoisted(() => new Map<string, string>());
+export { sentNotices };
 
 vi.mock("../src/services/email/index.js", () => ({
   emailProvider: {
@@ -55,6 +58,9 @@ vi.mock("../src/services/email/index.js", () => ({
     },
     sendPinResetLink: async (email: string, link: string) => {
       sentPinResetLinks.set(email, link);
+    },
+    sendNotice: async (email: string, subject: string) => {
+      sentNotices.set(email, subject);
     },
   },
 }));

@@ -15,6 +15,8 @@ const EVENT_TYPES = [
   "account_recovered",
   "pin_changed",
   "email_added",
+  "email_changed",
+  "phone_changed",
 ] as const;
 
 export async function getAdminSecurity(now = new Date()) {

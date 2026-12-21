@@ -54,6 +54,8 @@
     --in: #0f9d6b;
     --in-soft: #e3f6ee;
     --out: #e0484d;
+    /* Utilisé par les messages d'erreur des Paramètres, mais jamais défini : ils restaient noirs. */
+    --danger: var(--out);
     --out-soft: #fdecec;
     --shadow: 0 1px 2px rgba(15,35,64,.05), 0 6px 18px -10px rgba(15,35,64,.18);
 
@@ -289,7 +291,7 @@
   }
   .set-row:last-child { border-bottom: 0; }
   /* .form-grid impose display:grid, qui l'emporte sur l'attribut hidden. */
-  #setProfileForm[hidden] { display: none; }
+  #setProfileForm[hidden], #setContactAsk[hidden], #setContactConfirm[hidden] { display: none; }
   .set-row > div:first-child { min-width: 0; flex: 1 1 14rem; }
   .set-row .sub { margin-top: 2px; }
   @media (max-width: 560px) {
@@ -2271,12 +2273,41 @@
         </div>
         <div class="set-row">
           <div><strong>Téléphone</strong><div class="sub" id="setProfilePhone">—</div></div>
+          <button type="button" class="btn btn-ghost" id="setChangePhone">Changer</button>
         </div>
         <div class="set-row">
           <div><strong>Adresse e-mail</strong><div class="sub" id="setProfileEmail">—</div></div>
+          <button type="button" class="btn btn-ghost" id="setChangeEmail">Changer</button>
         </div>
-        <div class="sub" style="margin-top:10px;">Le téléphone et l'adresse e-mail servent à vous connecter. Ils pourront bientôt être changés ici, avec votre code PIN.</div>
+        <div class="sub" style="margin-top:10px;">Le téléphone et l'adresse e-mail servent à vous connecter et à récupérer votre compte. Pour les changer, il faut votre code PIN, puis un code reçu par e-mail.</div>
       </div>
+
+      <!-- Changer l'e-mail ou le téléphone : 1) nouvelle valeur + PIN, 2) code reçu par e-mail. -->
+      <form id="setContactAsk" class="form-grid" hidden style="margin-top:12px;">
+        <div class="field">
+          <label for="setContactValue" id="setContactValueLabel">Nouvelle adresse e-mail</label>
+          <input type="email" id="setContactValue" maxlength="255" required>
+        </div>
+        <div class="field">
+          <label for="setContactPin">Votre code PIN</label>
+          <input type="password" id="setContactPin" inputmode="numeric" autocomplete="current-password" maxlength="6" required>
+        </div>
+        <div style="grid-column:1/-1; display:flex; flex-direction:row; gap:8px; flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary" id="setContactAskSubmit">Recevoir le code</button>
+          <button type="button" class="btn btn-ghost" data-contact-cancel>Annuler</button>
+        </div>
+      </form>
+      <form id="setContactConfirm" class="form-grid" hidden style="margin-top:12px;">
+        <div class="sub" id="setContactSentTo" style="grid-column:1/-1;"></div>
+        <div class="field">
+          <label for="setContactCode">Code reçu</label>
+          <input type="text" id="setContactCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
+        </div>
+        <div style="grid-column:1/-1; display:flex; flex-direction:row; gap:8px; flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary" id="setContactConfirmSubmit">Confirmer</button>
+          <button type="button" class="btn btn-ghost" data-contact-cancel>Annuler</button>
+        </div>
+      </form>
 
       <form id="setProfileForm" class="form-grid" hidden style="margin-top:12px;">
         <div class="field">
@@ -2928,6 +2959,7 @@ const AUTH_ERROR_MESSAGES = {
   EMAIL_ALREADY_REGISTERED: "Cette adresse e-mail est déjà utilisée par un autre compte.",
   OTP_TICKET_INVALID: "La vérification a expiré, merci de redemander un code.",
   EMAIL_ALREADY_SET: "Une adresse e-mail est déjà enregistrée sur ce compte.",
+  EMAIL_REQUIRED: "Pour changer de numéro, ajoutez d'abord une adresse e-mail à votre compte (bouton « Ajouter » à côté de l'adresse e-mail).",
   PIN_RESET_LINK_INVALID: "Ce lien n'est plus valable (expiré ou déjà utilisé). Demandez-en un nouveau ci-dessous.",
   PIN_TOO_WEAK: "Ce PIN est trop simple (évitez 123456, une date de naissance, etc.).",
   RATE_LIMITED: "Trop de tentatives, merci de patienter avant de réessayer.",
@@ -7493,10 +7525,13 @@ function renderParametresProfil(){
   document.getElementById('setProfileType').textContent = PROFIL_LIBELLES[u.profileType] || u.profileType || '—';
   document.getElementById('setProfilePhone').textContent = u.phone || '—';
   document.getElementById('setProfileEmail').textContent = u.email || 'Aucune adresse enregistrée';
+  document.getElementById('setChangeEmail').textContent = u.email ? 'Changer' : 'Ajouter';
 }
 
 function fermerFormulaireProfil(){
   document.getElementById('setProfileForm').hidden = true;
+  document.getElementById('setContactAsk').hidden = true;
+  document.getElementById('setContactConfirm').hidden = true;
   document.getElementById('setProfileView').hidden = false;
   document.getElementById('setProfileEdit').setAttribute('aria-expanded', 'false');
   document.getElementById('setProfileMsg').textContent = '';
@@ -7516,6 +7551,104 @@ document.getElementById('setProfileEdit').addEventListener('click', ()=>{
 
 document.getElementById('setProfileCancel').addEventListener('click', fermerFormulaireProfil);
 
+/* ---- Changer l'adresse e-mail ou le numéro (PIN, puis code reçu par e-mail) ---- */
+let contactMode = null; // 'email' | 'phone'
+
+// Un PIN faux renvoie 401 : apiFetch prendrait ça pour une session expirée et
+// renverrait la demande, ce qui compterait deux erreurs de PIN au lieu d'une.
+async function apiFetchAvecPin(path, opts){
+  try { return await rawApiFetch(path, opts); }
+  catch(err){
+    if(err instanceof ApiError && err.status === 401 && err.code !== 'INVALID_CREDENTIALS') return apiFetch(path, opts);
+    throw err;
+  }
+}
+
+function contactMsg(texte, erreur){
+  const msg = document.getElementById('setProfileMsg');
+  msg.textContent = texte;
+  msg.style.color = erreur ? 'var(--danger)' : '';
+}
+
+function ouvrirChangementContact(mode){
+  contactMode = mode;
+  const champ = document.getElementById('setContactValue');
+  document.getElementById('setContactAsk').reset();
+  document.getElementById('setContactConfirm').reset();
+  if(mode === 'email'){
+    document.getElementById('setContactValueLabel').textContent = 'Nouvelle adresse e-mail';
+    champ.type = 'email'; champ.autocomplete = 'email'; champ.placeholder = 'vous@exemple.com';
+  } else {
+    document.getElementById('setContactValueLabel').textContent = 'Nouveau numéro de téléphone';
+    champ.type = 'tel'; champ.autocomplete = 'tel'; champ.placeholder = '+237690000000';
+  }
+  document.getElementById('setProfileView').hidden = true;
+  document.getElementById('setContactAsk').hidden = false;
+  document.getElementById('setContactConfirm').hidden = true;
+  contactMsg('', false);
+  champ.focus();
+}
+
+document.getElementById('setChangeEmail').addEventListener('click', ()=> ouvrirChangementContact('email'));
+document.getElementById('setChangePhone').addEventListener('click', ()=> ouvrirChangementContact('phone'));
+document.querySelectorAll('[data-contact-cancel]').forEach(b => b.addEventListener('click', fermerFormulaireProfil));
+
+document.getElementById('setContactAsk').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const valeur = document.getElementById('setContactValue').value.trim();
+  const pin = document.getElementById('setContactPin').value.trim();
+  if(!valeur){ contactMsg(contactMode === 'email' ? 'Saisissez la nouvelle adresse.' : 'Saisissez le nouveau numéro.', true); return; }
+  if(!/^\d{6}$/.test(pin)){ contactMsg('Le code PIN contient exactement 6 chiffres.', true); return; }
+  const btn = document.getElementById('setContactAskSubmit');
+  btn.disabled = true;
+  contactMsg('Envoi du code…', false);
+  try {
+    const chemin = contactMode === 'email' ? '/auth/email/change/request-code' : '/auth/phone/change/request-code';
+    const body = contactMode === 'email' ? { pin, newEmail: valeur } : { pin, newPhone: valeur };
+    const r = await apiFetchAvecPin(chemin, { method:'POST', auth:true, body });
+    document.getElementById('setContactPin').value = '';
+    document.getElementById('setContactSentTo').textContent =
+      `Nous avons envoyé un code à ${r.sentTo}. Recopiez-le ici. Pensez à regarder dans les courriers indésirables.`;
+    document.getElementById('setContactAsk').hidden = true;
+    document.getElementById('setContactConfirm').hidden = false;
+    contactMsg('', false);
+    document.getElementById('setContactCode').focus();
+  } catch(err){
+    contactMsg(err.code === 'INVALID_CREDENTIALS' ? 'Le code PIN est incorrect.'
+      : err.code === 'VALIDATION_ERROR' ? (contactMode === 'email' ? 'Cette adresse n\'est pas valide, ou c\'est déjà la vôtre.' : 'Ce numéro n\'est pas valide, ou c\'est déjà le vôtre. Mettez l\'indicatif du pays, par exemple +237.')
+      : err.code === 'PHONE_ALREADY_REGISTERED' ? 'Ce numéro est déjà utilisé par un autre compte.'
+      : err.code === 'RATE_LIMITED' ? 'Un code vient déjà d\'être envoyé. Patientez une minute avant d\'en demander un nouveau.'
+      : authErrorMessage(err), true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('setContactConfirm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const code = document.getElementById('setContactCode').value.trim();
+  if(!/^\d{4,8}$/.test(code)){ contactMsg('Recopiez le code reçu par e-mail (des chiffres uniquement).', true); return; }
+  const btn = document.getElementById('setContactConfirmSubmit');
+  btn.disabled = true;
+  contactMsg('Vérification…', false);
+  try {
+    const chemin = contactMode === 'email' ? '/auth/email/change/confirm' : '/auth/phone/change/confirm';
+    const { user } = await apiFetch(chemin, { method:'POST', auth:true, body:{ code } });
+    session.user = user;
+    document.getElementById('sidebarUserName').textContent = nomAffiche(user);
+    renderParametresProfil();
+    const etaitTelephone = contactMode === 'phone';
+    fermerFormulaireProfil();
+    showToast(etaitTelephone
+      ? { title: 'Numéro changé', body: `Pour vous connecter, utilisez désormais le ${user.phone}.`, timeout: 8000 }
+      : { title: 'Adresse e-mail changée', timeout: 6000 });
+  } catch(err){
+    contactMsg(authErrorMessage(err), true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 document.getElementById('setProfileForm').addEventListener('submit', async (e)=>{
   e.preventDefault();
   const msg = document.getElementById('setProfileMsg');
@@ -7533,7 +7666,7 @@ document.getElementById('setProfileForm').addEventListener('submit', async (e)=>
     document.getElementById('sidebarUserName').textContent = nomAffiche(user);
     renderParametresProfil();
     fermerFormulaireProfil();
-    showToast({ title: 'Profil enregistré' });
+    showToast({ title: 'Profil enregistré', timeout: 6000 });
   } catch(err){
     msg.textContent = authErrorMessage(err);
     msg.style.color = 'var(--danger)';

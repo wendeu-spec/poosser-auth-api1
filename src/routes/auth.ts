@@ -18,6 +18,9 @@ import {
   pinResetLinkSchema,
   emailRequestCodeSchema,
   emailConfirmSchema,
+  emailChangeRequestSchema,
+  phoneChangeRequestSchema,
+  contactChangeConfirmSchema,
   changePinSchema,
   transactionPinSchema,
   stepUpSchema,
@@ -28,6 +31,12 @@ import {
 import { requestOtp, verifyOtp, consumeOtpTicket } from "../services/otpService.js";
 import { registerUser, findUserByPhone, findUserById, getPublicUser, updateUserProfile } from "../services/userService.js";
 import { requestEmailCode, confirmEmailCode } from "../services/emailVerificationService.js";
+import {
+  requestEmailChange,
+  confirmEmailChange,
+  requestPhoneChange,
+  confirmPhoneChange,
+} from "../services/contactChangeService.js";
 import { requestPinResetLink, isPinResetLinkValid, consumePinResetLink } from "../services/pinResetLinkService.js";
 import { assertPinStrength, verifyLoginPin, setLoginPin, setTransactionPin, verifyTransactionPin } from "../services/pinService.js";
 import { upsertDevice, listDevices, getDeviceForUser, revokeDevice, revokeOtherDevices, revokeAllDevices } from "../services/deviceService.js";
@@ -329,6 +338,52 @@ authRouter.post("/email/confirm", requireAccessToken, validateBody(emailConfirmS
   const userId = req.auth!.userId;
   await confirmEmailCode(userId, req.body.code);
   await logSecurityEvent({ userId, type: "email_added", ip: clientIp(req), metadata: { via: "user_code" } });
+  res.json({ user: await getPublicUser(userId) });
+});
+
+// ---------------------------------------------------------------------------
+// Changer l'adresse e-mail ou le numéro de téléphone (« Modifier mon profil »,
+// étape 2) 🔒. Demande : PIN de connexion (mêmes compteurs et blocage qu'à la
+// connexion) + nouvelle valeur → un code part par e-mail. Confirmation : le
+// code → le compte est modifié. Voir services/contactChangeService.ts.
+// ---------------------------------------------------------------------------
+async function assertLoginPin(userId: string, pin: string, ip: string | null): Promise<void> {
+  const user = await findUserById(userId);
+  if (!user) throw Errors.unauthorized();
+  const ok = await verifyLoginPin(user.id, user.pin_hash, user.pin_failed_attempts, user.pin_locked_until, pin, ip);
+  if (!ok) throw Errors.invalidCredentials();
+}
+
+authRouter.post("/email/change/request-code", requireAccessToken, validateBody(emailChangeRequestSchema), async (req, res) => {
+  await assertLoginPin(req.auth!.userId, req.body.pin, clientIp(req));
+  res.json(await requestEmailChange(req.auth!.userId, req.body.newEmail));
+});
+
+authRouter.post("/email/change/confirm", requireAccessToken, validateBody(contactChangeConfirmSchema), async (req, res) => {
+  const userId = req.auth!.userId;
+  const { oldEmail } = await confirmEmailChange(userId, req.body.code);
+  await logSecurityEvent({
+    userId,
+    deviceId: req.auth!.deviceId,
+    type: "email_changed",
+    severity: "warning",
+    ip: clientIp(req),
+    metadata: { hadEmail: oldEmail !== null },
+  });
+  res.json({ user: await getPublicUser(userId) });
+});
+
+authRouter.post("/phone/change/request-code", requireAccessToken, validateBody(phoneChangeRequestSchema), async (req, res) => {
+  const newPhone = normalizePhone(req.body.newPhone);
+  if (!newPhone) throw Errors.validation({ field: "newPhone" });
+  await assertLoginPin(req.auth!.userId, req.body.pin, clientIp(req));
+  res.json(await requestPhoneChange(req.auth!.userId, newPhone));
+});
+
+authRouter.post("/phone/change/confirm", requireAccessToken, validateBody(contactChangeConfirmSchema), async (req, res) => {
+  const userId = req.auth!.userId;
+  await confirmPhoneChange(userId, req.body.code);
+  await logSecurityEvent({ userId, deviceId: req.auth!.deviceId, type: "phone_changed", severity: "warning", ip: clientIp(req) });
   res.json({ user: await getPublicUser(userId) });
 });
 

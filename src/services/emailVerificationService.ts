@@ -81,7 +81,7 @@ export async function requestEmailCode(userId: string, rawEmail: string): Promis
 export async function confirmEmailCode(userId: string, code: string): Promise<string> {
   const { rows } = await pool.query<{ id: string; email: string; code_hash: string; attempts: number; max_attempts: number }>(
     `SELECT id, email, code_hash, attempts, max_attempts FROM email_verifications
-      WHERE user_id = $1 AND consumed_at IS NULL AND expires_at > now()
+      WHERE user_id = $1 AND purpose = 'email_add' AND consumed_at IS NULL AND expires_at > now()
       ORDER BY created_at DESC LIMIT 1`,
     [userId],
   );
