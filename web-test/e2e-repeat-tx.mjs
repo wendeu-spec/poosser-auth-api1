@@ -59,6 +59,7 @@ const consoleErrors = [];
   await page.waitForTimeout(150);
   await page.selectOption('#txCategory', 'Commerce');
   await page.fill('#txAmount', '12345');
+  await page.click('#txMoreToggle'); // date, méthode, note sont repliées
   await page.selectOption('#txMethod', 'Espèces');
   await page.fill('#txNote', 'Vente originale');
   await page.click('#txForm button[type="submit"]');
