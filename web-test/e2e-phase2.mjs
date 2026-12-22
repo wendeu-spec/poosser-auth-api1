@@ -84,7 +84,7 @@ const consoleErrors = [];
   console.log('Sidebar user name:', userName);
 
   await page.waitForTimeout(500);
-  const dashboardEmptyState = await page.textContent('#recentTxTable');
+  const dashboardEmptyState = await page.textContent('#recentTxList');
   console.log('Recent tx table (should be empty state):', dashboardEmptyState.trim().slice(0, 80));
 
   console.log('--- 5. Add a transaction via the real form ---');
