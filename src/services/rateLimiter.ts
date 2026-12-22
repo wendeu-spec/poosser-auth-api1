@@ -46,6 +46,15 @@ export async function checkRateLimit(
   };
 }
 
+/** Rend une unité consommée par checkRateLimit (ex. : la tentative a réussi). */
+export async function refundRateLimit(key: string, windowSeconds: number): Promise<void> {
+  const windowStart = new Date(Math.floor(Date.now() / (windowSeconds * 1000)) * (windowSeconds * 1000));
+  await pool.query(
+    `UPDATE rate_limit_buckets SET count = GREATEST(count - 1, 0) WHERE key = $1 AND window_start = $2`,
+    [key, windowStart],
+  );
+}
+
 /** Vérifie une limite sans la consommer (utile pour un cooldown de renvoi). */
 export async function peekRateLimit(key: string, windowSeconds: number): Promise<number> {
   const now = new Date();

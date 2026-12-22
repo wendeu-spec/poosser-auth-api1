@@ -9,6 +9,7 @@ import { authRouter } from "./routes/auth.js";
 import { businessRouter } from "./routes/business.js";
 import { adminApiRouter, adminPageRouter } from "./routes/admin.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import { TRUSTED_PROXIES } from "./lib/clientIp.js";
 import { globalIpRateLimit } from "./middleware/rateLimit.js";
 
 // Dossier des fichiers statiques (PWA installable : manifest, service worker,
@@ -22,6 +23,8 @@ export function createApp() {
   const app = express();
 
   app.disable("x-powered-by");
+  // req.ip = le visiteur, pas l'intermédiaire (voir lib/clientIp.ts).
+  app.set("trust proxy", TRUSTED_PROXIES);
   app.use(
     helmet({
       // La CSP stricte par défaut de helmet (aucun script/style inline,
