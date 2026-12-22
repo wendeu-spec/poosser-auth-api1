@@ -344,6 +344,33 @@
   .wm-more small { margin-top: 2px; font-size: 13px; color: var(--text-muted); }
   .wm-more i { font-style: normal; font-size: 20px; transition: transform .15s; }
   .wm-more[aria-expanded="true"] i { transform: rotate(90deg); }
+  /* Accueil guidé des nouveaux inscrits. */
+  #view-dashboard.guide-full > :not(#guideBox) { display: none !important; }
+  #view-dashboard.guide-light > .grid-2 { display: none; }
+  #guideBox .card { max-width: 560px; margin-bottom: 18px; }
+  .guide-step { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 0; border: 0; border-top: 1px solid var(--border); background: none; text-align: left; font: inherit; color: var(--text-primary); }
+  button.guide-step { cursor: pointer; }
+  .guide-step:first-child { border-top: 0; }
+  .guide-step .n { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface-2); font-weight: 700; color: var(--text-muted); }
+  .guide-step.on .n { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .guide-step.ok .n { border-color: var(--in); background: var(--in); color: #fff; }
+  .guide-step .t { flex: 1; min-width: 0; }
+  .guide-step b { display: block; font-size: 15px; }
+  .guide-step.ok b { color: var(--text-muted); }
+  .guide-step small { display: block; font-size: 13px; color: var(--text-muted); }
+  .guide-step i { font-style: normal; font-size: 20px; color: var(--primary); }
+  .guide-step:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
+  #guideBox .go { width: 100%; justify-content: center; padding: 15px; font-size: 16px; margin-top: 14px; }
+  #guideBox .wm-link { display: block; margin: 8px auto 0; padding: 10px; }
+  .guide-acc { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+  .guide-acc:first-child { border-top: 0; }
+  .guide-acc label { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .guide-acc input { width: 120px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text-primary); font: 600 16px var(--font-ui); text-align: right; }
+  .guide-acc small { color: var(--text-muted); }
+  .guide-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; border-top: 1px solid var(--border); }
+  .guide-total b { font-size: 18px; }
+  .guide-err { margin: 10px 0 0; font-size: 14px; color: var(--out); }
+  .guide-err:empty { display: none; }
   .tx-item.row-flash { animation: rowFlash 2.4s ease-out 1; }
   @media (max-width: 900px) {
     #txTable { display: none; }
@@ -1220,6 +1247,8 @@
     </div>
 
     <div class="dash-hero" id="dashTiles" aria-live="polite"></div>
+
+    <div id="guideBox"></div>
 
     <div class="card" id="remindersCard" style="margin-bottom:18px; display:none;"></div>
 
@@ -3577,6 +3606,7 @@ function tontineDueInfo(t){
  * une seule fois juste après connexion/inscription — voir onAuthenticated().
  */
 async function bootstrapAfterAuth(){
+  guideReset();
   try {
     // /api/accounts AVANT /api/transactions dans le même lot : sa lecture
     // crée au besoin le compte « Espèces » par défaut côté serveur.
@@ -3606,6 +3636,7 @@ async function bootstrapAfterAuth(){
     state.projects = projRes.projects.map(mapProjectFromApi);
     state.rubriques = rubRes.rubriques.map(mapRubriqueFromApi);
     state.customCategories = catRes.categories.map(mapCategoryFromApi);
+    guideDataLoaded = true;
   } catch (err) {
     showToast({
       title: '⚠️ Vos données n\'ont pas pu être chargées',
@@ -4399,6 +4430,7 @@ function switchToView(viewName){
   // Quitter le formulaire pour une autre rubrique abandonne le retour prévu
   // vers le projet (voir txReturnProjectId).
   if(viewName !== 'transactions') txReturnProjectId = null;
+  if(viewName !== 'budget') guideBackHome = false; // idem pour le retour vers l'accueil guidé
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.view===viewName));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active', v.id==='view-'+viewName));
   // Petit écran : la barre du haut affiche la rubrique ouverte, et le menu se referme.
@@ -5369,11 +5401,168 @@ function renderDashboard(){
     alertsEl.innerHTML = '';
   }
 
+  renderGuide();
   renderDashWhere();
   renderBarChart();
   renderRecentTx();
   renderWeeklySummary();
   renderRemindersCard();
+}
+
+/* ===================== ACCUEIL GUIDÉ ===================== */
+// Trois étapes pour un compte tout neuf. Rien n'est enregistré côté serveur :
+// les étapes se cochent d'après les vraies données, et seul le choix « guidé »
+// (on) ou « masqué » (off) reste sur l'appareil. Un compte qui contient déjà
+// quelque chose ne voit jamais la bienvenue.
+let guideDataLoaded = false; // jamais de bienvenue si les données n'ont pas pu être lues
+let guideWelcomed = false;   // la bienvenue a été affichée pendant cette visite
+let guideForm = false;       // l'écran « Combien avez-vous ? » est ouvert
+let guideBackHome = false;   // le budget en cours vient de l'étape 3
+let guideFlagMem = null;     // repli si le stockage du téléphone est bloqué
+const GUIDE_ACCOUNTS = [
+  { name: 'Espèces', type: 'especes' }, { name: 'MTN MoMo', type: 'mobile_money' },
+  { name: 'Orange Money', type: 'mobile_money' }, { name: 'Banque', type: 'banque' },
+];
+
+function guideReset(){
+  guideDataLoaded = guideWelcomed = guideForm = guideBackHome = false;
+  guideFlagMem = null;
+  document.getElementById('guideBox').innerHTML = '';
+}
+function guideKey(){ return 'poosser.guide.' + (session.user ? session.user.id : ''); }
+function guideFlag(){ return guideFlagMem || storageGet(guideKey()); }
+function setGuideFlag(v){ guideFlagMem = v; storageSet(guideKey(), v); }
+function guideMoneyDone(){ return state.accounts.length > 1 || state.accounts.some(a => a.openingBalance !== 0); }
+function guideIsNew(){
+  return !guideMoneyDone() && ![state.transactions, state.transfers, state.budgets, state.goals,
+    state.projects, state.tontines, state.plannerEvents, state.favorites].some(l => l.length);
+}
+
+function renderGuide(){
+  const view = document.getElementById('view-dashboard');
+  const box = document.getElementById('guideBox');
+  const isNew = guideDataLoaded && guideIsNew();
+  if(guideDataLoaded && guideWelcomed && !isNew && !guideFlag()) setGuideFlag('on');
+  const welcome = isNew && !guideFlag();
+  const on = guideDataLoaded && (welcome || guideFlag() === 'on');
+  if(!on) guideForm = false;
+  view.classList.toggle('guide-full', on && (welcome || guideForm));
+  view.classList.toggle('guide-light', on && !state.transactions.length);
+  if(!on){ box.innerHTML = ''; return; }
+  // Un rendu général ne doit pas effacer des montants en cours de frappe.
+  if(guideForm){ if(!document.getElementById('guideForm')) renderGuideForm(); return; }
+
+  const steps = [
+    { id:'money', t:'Dire combien vous avez', s:'Espèces, Mobile Money, banque', ok: guideMoneyDone() },
+    { id:'tx', t:'Noter une première dépense', s:"Le taxi ou le marché d'aujourd'hui", ok: state.transactions.some(t=>t.type==='depense') },
+    { id:'budget', t:'Fixer une limite', s:`Par exemple ${fmt(60000)} pour le marché`, ok: state.budgets.length > 0 },
+  ];
+  const done = steps.filter(x=>x.ok).length;
+  const next = steps.find(x=>!x.ok);
+  const list = steps.map((x,i)=>{
+    const inner = `<span class="n" aria-hidden="true">${x.ok ? '✓' : i+1}</span><span class="t"><b>${x.t}</b><small>${x.ok ? 'Fait' : x.s}</small></span>`;
+    return x.ok ? `<div class="guide-step ok">${inner}</div>`
+      : `<button type="button" class="guide-step${x === next ? ' on' : ''}" data-guide="${x.id}">${inner}${x === next ? '<i aria-hidden="true">›</i>' : ''}</button>`;
+  }).join('');
+
+  if(welcome){
+    guideWelcomed = true;
+    const first = session.user && session.user.firstName;
+    box.innerHTML = `
+      <div class="page-head"><div><h1>Bienvenue${first ? ' ' + escapeHtml(first) : ''} 👋</h1>
+        <p>Trois petites étapes pour savoir où va votre argent. Deux minutes suffisent.</p></div></div>
+      <div class="card">${list}
+        <button type="button" class="btn btn-primary go" data-guide="money">Commencer</button>
+        <button type="button" class="wm-link" id="guideHide">Je découvre seul</button>
+      </div>`;
+  } else {
+    box.innerHTML = `
+      <div class="card">
+        <div class="wm-head"><h3>${next ? 'Bien démarrer' : 'Vous êtes prêt'}</h3><span class="sub" style="margin:0;">${done} sur 3</span></div>
+        <div>${list}</div>
+        ${next ? '' : '<p style="margin:4px 0 0; font-size:14px;">Notez chaque dépense : POOSSER vous montrera où va votre argent.</p>'}
+        <button type="button" class="wm-link" id="guideHide">${next ? 'Masquer' : 'Terminer'}</button>
+      </div>`;
+  }
+  box.querySelectorAll('[data-guide]').forEach(b=>b.addEventListener('click', ()=> openGuideStep(b.dataset.guide)));
+  document.getElementById('guideHide').addEventListener('click', ()=>{ setGuideFlag('off'); renderGuide(); window.scrollTo(0, 0); });
+}
+
+function openGuideStep(id){
+  setGuideFlag('on');
+  if(id === 'money'){ guideForm = true; renderGuide(); window.scrollTo(0, 0); return; }
+  renderGuide();
+  if(id === 'tx'){ openQuickAdd(); return; }
+  guideBackHome = true;
+  switchToView('budget');
+  const cat = document.getElementById('budgetCategory');
+  if([...cat.options].some(o=>o.value === 'Alimentation')) cat.value = 'Alimentation';
+  document.getElementById('budgetForm').closest('.card').scrollIntoView({ block: 'center' });
+  document.getElementById('budgetLimit').focus({ preventScroll: true });
+}
+
+function renderGuideForm(){
+  // Les comptes déjà là d'abord, puis les plus courants qui manquent.
+  const have = activeAccounts();
+  const named = n => state.accounts.some(a => a.name.trim().toLowerCase() === n.toLowerCase());
+  const rows = [
+    ...have.map(a=>({ id: a.id, name: a.name, type: a.type, value: accountBalance(a.id) })),
+    ...GUIDE_ACCOUNTS.filter(g => !named(g.name)).map(g=>({ ...g, value: 0 })),
+  ];
+  const grouped = n => new Intl.NumberFormat('fr-FR').format(n);
+  const box = document.getElementById('guideBox');
+  box.innerHTML = `
+    <div class="page-head"><div><p style="margin:0 0 4px;">Étape 1 sur 3</p><h1>Combien avez-vous ?</h1>
+      <p>Remplissez ce que vous utilisez, laissez le reste vide. Une idée approchée suffit.</p></div></div>
+    <form class="card" id="guideForm" novalidate>
+      ${rows.map((r,i)=>`<div class="guide-acc"><span aria-hidden="true" style="font-size:20px;">${ACCOUNT_TYPE_ICONS[r.type] || '📁'}</span>
+        <label for="guideAcc${i}">${escapeHtml(r.name)}</label>
+        <input id="guideAcc${i}" data-i="${i}" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${r.value > 0 ? grouped(r.value) : ''}"></div>`).join('')}
+      <div class="guide-total"><span>Total</span><b id="guideTotal" aria-live="polite"></b></div>
+      <p class="guide-err" id="guideErr" role="alert"></p>
+      <button type="submit" class="btn btn-primary go">Continuer</button>
+      <button type="button" class="wm-link" id="guideLater">Plus tard</button>
+    </form>`;
+  const inputs = [...box.querySelectorAll('[data-i]')];
+  const total = ()=>{ document.getElementById('guideTotal').textContent = fmt(inputs.reduce((a,i)=> a + (parseMontantSaisi(i.value) || 0), 0)); };
+  inputs.forEach(i=>{
+    i.addEventListener('input', ()=>{ document.getElementById('guideErr').textContent = ''; total(); });
+    i.addEventListener('blur', ()=>{ const v = parseMontantSaisi(i.value); i.value = v ? grouped(v) : ''; total(); });
+  });
+  total();
+  const close = ()=>{ guideForm = false; box.innerHTML = ''; renderAll(); window.scrollTo(0, 0); };
+  document.getElementById('guideLater').addEventListener('click', close);
+  document.getElementById('guideForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const err = document.getElementById('guideErr');
+    const filled = rows.map((r,i)=>({ ...r, amount: parseMontantSaisi(inputs[i].value) })).filter(r => r.amount);
+    if(!filled.length){ err.textContent = 'Indiquez au moins un montant, ou touchez « Plus tard ».'; inputs[0].focus(); return; }
+    if(filled.some(r => r.amount > 1000000000)){ err.textContent = 'Un des montants est trop grand. Vérifiez les zéros.'; return; }
+    const btn = e.target.querySelector('.go');
+    btn.disabled = true; btn.textContent = 'Enregistrement…';
+    try {
+      for(const r of filled){
+        if(r.id){
+          // On demande ce qu'il a MAINTENANT : le solde de départ s'en déduit,
+          // en retirant les opérations déjà notées sur ce compte.
+          const a = accountById(r.id);
+          const openingBalance = Math.round((a.openingBalance + r.amount - accountBalance(r.id)) * 100) / 100;
+          if(openingBalance !== a.openingBalance) await apiFetch('/api/accounts/' + r.id, { method:'PATCH', auth:true, body:{ openingBalance } });
+        } else {
+          const { account } = await apiFetch('/api/accounts', { method:'POST', auth:true, body:{ name: r.name, type: r.type, openingBalance: r.amount } });
+          rows.find(x => x.name === r.name).id = account.id;
+        }
+        await refreshAccountsFromServer();
+      }
+      populateAccountSelects();
+      close();
+    } catch(e2){
+      // Ce qui est passé avant la panne est gardé ; un nouvel essai reprend le reste.
+      populateAccountSelects();
+      btn.disabled = false; btn.textContent = 'Continuer';
+      reportError("Impossible d'enregistrer vos comptes : ", e2);
+    }
+  });
 }
 
 /* ===================== OÙ VA MON ARGENT ===================== */
@@ -8739,6 +8928,7 @@ document.getElementById('budgetForm').addEventListener('submit', async (e)=>{
     else state.budgets.push(mapped);
     e.target.reset();
     renderAll();
+    if(guideBackHome){ guideBackHome = false; switchToView('dashboard'); window.scrollTo(0, 0); }
   } catch(err){
     reportError("Impossible d'enregistrer le budget : ", err);
   } finally {
