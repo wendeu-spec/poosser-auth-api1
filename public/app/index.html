@@ -310,6 +310,40 @@
   .tx-acts { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 12px; }
   .tx-acts[hidden] { display: none; }
   .tx-acts button { flex: 1 1 40%; border-radius: 10px; margin: 0 !important; padding: 10px 8px !important; }
+  .tx-list > :last-child { border-bottom: 0; }
+
+  /* « Où va mon argent » : une ligne par poste de dépense. */
+  .wm-month { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .wm-month .btn { min-width: 44px; min-height: 44px; justify-content: center; }
+  .wm-month .btn:disabled { opacity: .35; cursor: default; }
+  .wm-big { font-size: 30px; font-weight: 800; letter-spacing: -.5px; overflow-wrap: anywhere; }
+  .wm-left { font-size: 14px; margin-top: 4px; }
+  .wm-row { border-top: 1px solid var(--border); }
+  .wm-line { display: block; width: 100%; padding: 13px 0; border: 0; background: none; text-align: left; font: inherit; color: var(--text-primary); cursor: pointer; }
+  .wm-line:focus-visible, .wm-op:focus-visible, .wm-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
+  .wm-top, .wm-sub { display: flex; justify-content: space-between; gap: 2px 12px; }
+  #weeklySummaryCard .tiles { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  #weeklySummaryCard .tile .value { font-size: 17px; overflow-wrap: anywhere; }
+  .wm-top { font-size: 15px; font-weight: 600; }
+  .wm-top span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .wm-top span:last-child, .wm-op strong { white-space: nowrap; }
+  .wm-sub { font-size: 13px; color: var(--text-muted); flex-wrap: wrap; }
+  .wm-sub .up { color: var(--out); font-weight: 600; }
+  .wm-sub .down { color: var(--in); font-weight: 600; }
+  .wm-bar { display: block; height: 10px; margin: 8px 0 6px; border-radius: 6px; background: var(--grid); overflow: hidden; }
+  .wm-bar i { display: block; height: 100%; min-width: 4px; border-radius: 6px; }
+  .wm-ops { margin-bottom: 14px; padding: 2px 12px; border-radius: 12px; background: var(--surface-2); }
+  .wm-op { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 11px 0; border: 0; border-top: 1px solid var(--border); background: none; text-align: left; font: inherit; font-size: 14px; color: var(--text-primary); cursor: pointer; }
+  .wm-op:first-child { border-top: 0; }
+  .wm-op small { display: block; font-size: 12.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+  .wm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .wm-head h3 { margin: 0; }
+  .wm-link { padding: 8px 0 8px 8px; border: 0; background: none; font: 600 14px var(--font-ui); color: var(--primary); white-space: nowrap; cursor: pointer; }
+  .wm-more { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-bottom: 18px; text-align: left; font: inherit; color: var(--text-primary); cursor: pointer; }
+  .wm-more b, .wm-more small { display: block; }
+  .wm-more small { margin-top: 2px; font-size: 13px; color: var(--text-muted); }
+  .wm-more i { font-style: normal; font-size: 20px; transition: transform .15s; }
+  .wm-more[aria-expanded="true"] i { transform: rotate(90deg); }
   .tx-item.row-flash { animation: rowFlash 2.4s ease-out 1; }
   @media (max-width: 900px) {
     #txTable { display: none; }
@@ -1128,7 +1162,7 @@
     <button class="nav-btn" data-view="tontine"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="16" r="3"/><circle cx="19" cy="16" r="3"/></svg></span><span class="lbl">Tontine</span></button>
     <button class="nav-btn" data-view="planner"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="lbl">Planner financier</span></button>
     <button class="nav-btn" data-view="assistant"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg></span><span class="lbl">Assistant IA</span></button>
-    <button class="nav-btn" data-view="stats"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span><span class="lbl">Statistiques</span></button>
+    <button class="nav-btn" data-view="stats"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span><span class="lbl">Où va mon argent</span></button>
     <button class="nav-btn" data-view="parametres"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="lbl">Paramètres</span></button>
   </nav>
   <div class="sidebar-foot">
@@ -1189,13 +1223,23 @@
 
     <div class="card" id="remindersCard" style="margin-bottom:18px; display:none;"></div>
 
-    <div class="card" id="dashAccountsCard" style="margin-bottom:18px;"></div>
-
     <div id="dashAlerts"></div>
 
-    <div class="card" id="weeklySummaryCard" style="margin-bottom:18px;"></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="wm-head"><h3>Où va mon argent</h3><button type="button" class="wm-link" id="dashWhereAll">Voir tout ›</button></div>
+        <div id="dashWhere"></div>
+      </div>
+      <div class="card">
+        <div class="wm-head"><h3>Dernières opérations</h3><button type="button" class="wm-link" id="dashRecentAll">Voir tout ›</button></div>
+        <div class="tx-list" id="recentTxList"></div>
+      </div>
+    </div>
+
+    <div class="card" id="dashAccountsCard" style="margin-bottom:18px;"></div>
 
     <div class="grid-2">
+      <div class="card" id="weeklySummaryCard"></div>
       <div class="card">
         <h3>Revenus vs Dépenses</h3>
         <div class="sub" id="revDepSubLabel">6 derniers mois, en FCFA</div>
@@ -1205,17 +1249,6 @@
         </div>
         <div class="chart-wrap" id="barChartWrap"></div>
       </div>
-      <div class="card">
-        <h3>Répartition des dépenses</h3>
-        <div class="sub">Par catégorie — mois en cours (hors mouvements de Projet)</div>
-        <div class="donut-wrap" id="donutWrap"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>Transactions récentes</h3>
-      <div class="sub">Les 5 derniers mouvements</div>
-      <table id="recentTxTable"><thead><tr><th>Date</th><th>Catégorie</th><th>Méthode</th><th>Note</th><th style="text-align:right">Montant</th></tr></thead><tbody></tbody></table>
     </div>
   </section>
 
@@ -2232,10 +2265,17 @@
   <section class="view" id="view-stats">
     <div class="page-head">
       <div>
-        <h1>Statistiques</h1>
-        <p>Analyses approfondies de vos données : tendances, volatilité par catégorie, concentration des dépenses et anomalies.</p>
+        <h1>Où va mon argent</h1>
       </div>
     </div>
+
+    <div class="card" id="whereMonthCard" style="margin-bottom:18px;"></div>
+    <div class="card" id="whereListCard" style="margin-bottom:18px;"></div>
+
+    <button type="button" class="card wm-more" id="statsDetailToggle" aria-expanded="false" aria-controls="statsDetail">
+      <span><b>Analyses détaillées</b><small>Score, tendances, projections, tontine, projets</small></span><i aria-hidden="true">›</i>
+    </button>
+    <div id="statsDetail" hidden>
 
     <div class="card" id="statsHealthScoreCard" style="margin-bottom:18px;"></div>
 
@@ -2295,6 +2335,7 @@
       <h3>Écarts budgétaires des projets</h3>
       <div class="sub">Comparaison entre dépenses réelles et budget prévu par rubrique, tous projets confondus.</div>
       <div id="statsProjectVariance"></div>
+    </div>
     </div>
   </section>
 
@@ -5328,43 +5369,161 @@ function renderDashboard(){
     alertsEl.innerHTML = '';
   }
 
-  renderDonut();
+  renderDashWhere();
   renderBarChart();
   renderRecentTx();
   renderWeeklySummary();
   renderRemindersCard();
 }
 
-function renderDonut(){
-  const cats = depenseCategories();
-  const data = cats.map(c => ({cat:c, val: spentByCategory(c)})).filter(d=>d.val>0);
-  const total = data.reduce((a,d)=>a+d.val,0);
-  const wrap = document.getElementById('donutWrap');
-  if(total===0){ wrap.innerHTML = '<div class="empty-state">Aucune dépense enregistrée.</div>'; return; }
+/* ===================== OÙ VA MON ARGENT ===================== */
+let whereMonth = null;   // « AAAA-MM » affiché ; null = le mois en cours
+let whereOpenKey = null; // poste déplié
+let whereOpsShown = 20;
 
-  let acc = 0;
-  const stops = data.map(d=>{
-    const start = acc/total*360;
-    acc += d.val;
-    const end = acc/total*360;
-    return `${categoryColor(d.cat)} ${start}deg ${end}deg`;
-  }).join(', ');
-
-  const legend = data.sort((a,b)=>b.val-a.val).map(d=>`
-    <div class="legend-row">
-      <span class="swatch" style="background:${categoryColor(d.cat)}"></span>
-      <span class="lname">${escapeHtml(d.cat)}</span>
-      <span class="lpct">${Math.round(d.val/total*100)}%</span>
-      <span class="lval">${fmt(d.val)}</span>
-    </div>`).join('');
-
-  wrap.innerHTML = `
-    <div class="donut" style="background: conic-gradient(${stops});">
-      <div class="donut-center"><div class="t">Total dépenses</div><div class="v">${fmt(total)}</div></div>
-    </div>
-    <div class="legend">${legend}</div>
-  `;
+function shiftMonth(ym, n){
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 }
+
+/**
+ * Dépenses d'un mois, regroupées par poste et triées. Un mouvement de projet
+ * n'a pas de catégorie : il compte sous le nom de son projet. La somme des
+ * postes est donc toujours égale aux « Sorties du mois » de l'accueil.
+ */
+function whereGroups(ym, untilDay = 31){
+  const groups = new Map();
+  ownTx().forEach(t=>{
+    if(t.type !== 'depense' || t.date.slice(0,7) !== ym || Number(t.date.slice(8,10)) > untilDay) return;
+    const p = t.projectId ? projectById(t.projectId) : null;
+    const key = p ? 'p:' + p.id : 'c:' + (t.category || '');
+    if(!groups.has(key)) groups.set(key, {
+      key, total: 0, txs: [],
+      name: p ? 'Projet ' + p.name : (t.category || 'Sans catégorie'),
+      color: p ? 'var(--primary)' : categoryColor(t.category),
+    });
+    const g = groups.get(key);
+    g.total += t.amount; g.txs.push(t);
+  });
+  return [...groups.values()].sort((a,b)=> b.total - a.total);
+}
+
+function whereBar(g, max){
+  return `<span class="wm-bar"><i style="width:${max > 0 ? Math.max(0, g.total/max*100) : 0}%; background:${g.color};"></i></span>`;
+}
+
+function renderDashWhere(){
+  const groups = whereGroups(todayISO(0).slice(0,7));
+  document.getElementById('dashWhere').innerHTML = groups.slice(0,3).map(g=>`
+    <div style="padding:5px 0;"><div class="wm-top"><span>${escapeHtml(g.name)}</span><span>${fmt(g.total)}</span></div>${whereBar(g, groups[0].total)}</div>`).join('')
+    || '<div class="empty-state">Aucune dépense notée ce mois-ci.</div>';
+}
+
+function renderWhere(){
+  const now = todayISO(0).slice(0,7);
+  const first = ownTx().reduce((min,t)=> t.date.slice(0,7) < min ? t.date.slice(0,7) : min, now);
+  let ym = whereMonth || now;
+  if(ym > now) ym = now;
+  if(ym < first) ym = first;
+  const title = new Date(ym + '-01T00:00:00').toLocaleDateString('fr-FR', { month:'long', year:'numeric' });
+  const received = ownTx().filter(t=>t.type==='revenu' && t.date.slice(0,7)===ym).reduce((a,t)=>a+t.amount,0);
+  const groups = whereGroups(ym);
+  const total = groups.reduce((a,g)=>a+g.total,0);
+  const left = received - total;
+  const leftHtml = received === 0 ? `Aucun revenu noté ${ym === now ? 'ce mois-ci' : 'ce mois-là'}.`
+    : `sur ${fmt(received)} reçus. ${left >= 0
+        ? `<b class="amt-pos">Il reste ${fmt(left)}.</b>`
+        : `<b class="amt-neg">C'est ${fmt(-left)} de plus que reçu.</b>`}`;
+
+  const card = document.getElementById('whereMonthCard');
+  card.innerHTML = `
+    <div class="wm-month">
+      <button type="button" class="btn btn-ghost" data-step="-1" aria-label="Mois précédent" ${ym <= first ? 'disabled' : ''}>‹</button>
+      <b>${escapeHtml(title.charAt(0).toUpperCase() + title.slice(1))}</b>
+      <button type="button" class="btn btn-ghost" data-step="1" aria-label="Mois suivant" ${ym >= now ? 'disabled' : ''}>›</button>
+    </div>
+    <div class="sub" style="margin:0;">Vous avez dépensé</div>
+    <div class="wm-big">${fmt(total)}</div>
+    <div class="wm-left">${leftHtml}</div>`;
+  card.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click', ()=>{
+    const step = b.dataset.step;
+    whereMonth = shiftMonth(ym, Number(step));
+    whereOpenKey = null;
+    renderWhere();
+    const again = card.querySelector(`[data-step="${step}"]`);
+    if(!again.disabled) again.focus();
+  }));
+
+  // Un mois entamé se compare aux mêmes jours du mois d'avant : comparer
+  // 5 jours à un mois entier ferait croire à une baisse.
+  const prev = shiftMonth(ym, -1);
+  const today = Number(todayISO(0).slice(8,10));
+  const untilDay = ym === now ? today : 31;
+  const prevLast = new Date(Number(prev.slice(0,4)), Number(prev.slice(5,7)), 0).getDate();
+  const hasPrev = ownTx().some(t=>t.date.slice(0,7) === prev);
+  const prevTotals = new Map(whereGroups(prev, untilDay).map(g=>[g.key, g.total]));
+  const curTotals = new Map(whereGroups(ym, untilDay).map(g=>[g.key, g.total]));
+  const prevName = new Date(prev + '-01T00:00:00').toLocaleDateString('fr-FR', { month:'short' });
+  const whole = untilDay >= prevLast;
+  const compare = g => {
+    if(!hasPrev) return '';
+    const diff = Math.round((curTotals.get(g.key) || 0) - (prevTotals.get(g.key) || 0));
+    const ref = whole ? `en ${prevName}` : `au ${untilDay === 1 ? '1er' : untilDay} ${prevName}`;
+    if(diff === 0) return `<span>comme ${ref}</span>`;
+    return `<span class="${diff > 0 ? 'up' : 'down'}">${fmt(Math.abs(diff))} de ${diff > 0 ? 'plus' : 'moins'} qu'${ref}</span>`;
+  };
+
+  const list = document.getElementById('whereListCard');
+  if(!groups.length){ list.innerHTML = `<div class="empty-state">Aucune dépense notée ${ym === now ? 'ce mois-ci' : 'ce mois-là'}.</div>`; return; }
+  list.innerHTML = `
+    <h3>Vos dépenses, de la plus grosse à la plus petite</h3>
+    <div class="sub">Touchez une ligne pour voir le détail.</div>
+    ${groups.map((g,i)=>{
+      const open = g.key === whereOpenKey;
+      const pct = total > 0 ? g.total/total*100 : 0;
+      const txs = open ? g.txs.slice().sort((a,b)=> b.date.localeCompare(a.date)) : [];
+      const rest = txs.length - whereOpsShown;
+      return `<div class="wm-row">
+        <button type="button" class="wm-line" data-i="${i}" aria-expanded="${open}">
+          <span class="wm-top"><span>${escapeHtml(g.name)}</span><span>${fmt(g.total)}</span></span>
+          ${whereBar(g, groups[0].total)}
+          <span class="wm-sub"><span>${pct > 0 && pct < 1 ? 'moins de 1' : Math.round(pct)} % du total</span>${compare(g)}</span>
+        </button>
+        ${open ? `<div class="wm-ops">${txs.slice(0, whereOpsShown).map(t=>`
+          <button type="button" class="wm-op" data-op="${t.feeParentId || t.id}">
+            <span>${escapeHtml(txDayLabel(t.date))}<small>${escapeHtml([t.projectId && txClassement(t) !== '—' && txClassement(t), t.note, accountName(t.accountId)].filter(Boolean).join(' · '))}</small></span>
+            <strong>${fmt(t.amount)}</strong>
+          </button>`).join('')}${rest > 0 ? `<button type="button" class="wm-op" data-rest><b>Voir ${rest > 1 ? `les ${rest} autres` : "l'autre opération"}</b></button>` : ''}</div>` : ''}
+      </div>`;
+    }).join('')}`;
+  list.querySelectorAll('.wm-line').forEach(b=>b.addEventListener('click', ()=>{
+    const key = groups[Number(b.dataset.i)].key;
+    whereOpenKey = whereOpenKey === key ? null : key;
+    whereOpsShown = 20;
+    renderWhere();
+    list.querySelector(`.wm-line[data-i="${b.dataset.i}"]`)?.focus({ preventScroll: true });
+  }));
+  list.querySelector('[data-rest]')?.addEventListener('click', ()=>{ whereOpsShown = Infinity; renderWhere(); });
+  list.querySelectorAll('[data-op]').forEach(b=>b.addEventListener('click', ()=>{
+    switchToView('transactions');
+    revealTxRow(b.dataset.op);
+  }));
+}
+
+document.getElementById('dashWhereAll').addEventListener('click', ()=>{
+  whereMonth = null; whereOpenKey = null; renderWhere();
+  switchToView('stats'); window.scrollTo(0, 0);
+});
+document.getElementById('dashRecentAll').addEventListener('click', ()=>{
+  switchToView('transactions');
+  document.getElementById('txHistoryCard').scrollIntoView({ block: 'start' });
+});
+document.getElementById('statsDetailToggle').addEventListener('click', (e)=>{
+  const box = document.getElementById('statsDetail');
+  box.hidden = !box.hidden;
+  e.currentTarget.setAttribute('aria-expanded', String(!box.hidden));
+});
 
 function renderBarChart(){
   // Six derniers mois RÉELS, calculés depuis les transactions (même règle
@@ -5443,14 +5602,19 @@ function renderBarChart(){
 
 function renderRecentTx(){
   const rows = [...ownTx()].sort((a,b)=> b.date.localeCompare(a.date)).slice(0,5);
-  document.querySelector('#recentTxTable tbody').innerHTML = rows.map(t=>`
-    <tr>
-      <td>${escapeHtml(t.date)}</td>
-      <td><span class="swatch" style="background:${t.type==='revenu'?'var(--in)':categoryColor(t.category)}; display:inline-block; margin-right:6px;"></span>${escapeHtml(t.category)}</td>
-      <td><span class="method-pill">${escapeHtml(t.method)}</span></td>
-      <td>${escapeHtml(t.note)||'—'}</td>
-      <td style="text-align:right" class="${t.type==='revenu'?'amt-pos':'amt-neg'}">${t.type==='revenu'?'+':'-'} ${fmt(t.amount)}</td>
-    </tr>`).join('') || '<tr><td colspan="5" class="empty-state">Aucune transaction</td></tr>';
+  const box = document.getElementById('recentTxList');
+  box.innerHTML = rows.map(t=>{
+    const infos = [txDayLabel(t.date), t.note, accountName(t.accountId)].filter(Boolean).join(' · ');
+    return `<div class="tx-item"><button type="button" class="tx-line" data-op="${t.feeParentId || t.id}">
+      <span class="swatch" style="background:${t.type==='revenu' ? 'var(--in)' : categoryColor(t.category)};"></span>
+      <span class="what"><b>${escapeHtml(txClassement(t))}</b><small>${escapeHtml(infos)}</small></span>
+      <strong class="${t.type==='revenu' ? 'in' : ''}">${t.type==='revenu' ? '+' : '−'} ${fmt(t.amount)}</strong>
+    </button></div>`;
+  }).join('') || '<div class="empty-state">Aucune opération pour le moment.</div>';
+  box.querySelectorAll('[data-op]').forEach(b=>b.addEventListener('click', ()=>{
+    switchToView('transactions');
+    revealTxRow(b.dataset.op);
+  }));
 }
 
 /* ===================== CATÉGORIES PERSONNALISÉES ===================== */
@@ -6562,7 +6726,7 @@ function revealTxRow(id){
     .find(el => el.dataset.row === String(id) && el.offsetParent !== null);
   if(!row) return;
   row.scrollIntoView({ behavior:'smooth', block:'center' });
-  row.classList.remove('row-flash'); void row.offsetWidth; row.classList.add('row-flash');
+  document.querySelectorAll('#view-transactions .row-flash').forEach(el => el.classList.remove('row-flash')); void row.offsetWidth; row.classList.add('row-flash');
 }
 
 document.getElementById('txForm').addEventListener('submit', async (e)=>{
@@ -12776,6 +12940,7 @@ function renderStatsProjectVariance(){
 }
 
 function renderStats(){
+  renderWhere();
   renderStatsHealthScore();
   renderStatsTiles();
   renderStatsTrendChart();
