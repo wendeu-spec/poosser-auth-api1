@@ -548,7 +548,9 @@
     border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
   }
   .auth-field input:focus, .auth-field select:focus { outline: 2px solid var(--s1); outline-offset: 1px; }
-  .auth-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .auth-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  /* Sans cela, un champ garde sa largeur par défaut et sort de l'écran sur téléphone. */
+  .auth-row .auth-field, .auth-row .auth-field input, .auth-row .auth-field select { min-width: 0; }
   .auth-submit { width: 100%; padding: 11px 16px; margin-top: 4px; }
   .auth-msg { font-size: 12.5px; padding: 9px 11px; border-radius: 9px; line-height: 1.45; }
   .auth-msg.error { color: var(--critical); background: color-mix(in srgb, var(--critical) 12%, transparent); }
@@ -8364,7 +8366,9 @@ document.getElementById('budgetForm').addEventListener('submit', async (e)=>{
 });
 
 function statusForPct(pct){
-  if(pct >= 1) return {cls:'critical', label:'Dépassé', color:'var(--critical)'};
+  // Atteindre sa limite (un loyer de 60 000 pour 60 000 prévus) n'est pas la dépasser.
+  if(pct > 1) return {cls:'critical', label:'Dépassé', color:'var(--critical)'};
+  if(pct === 1) return {cls:'serious', label:'Atteint', color:'var(--serious)'};
   if(pct >= 0.9) return {cls:'serious', label:'Presque atteint', color:'var(--serious)'};
   if(pct >= 0.7) return {cls:'warning', label:'À surveiller', color:'var(--warning)'};
   return {cls:'good', label:'Sous contrôle', color:'var(--good)'};
@@ -8385,7 +8389,7 @@ function checkBudgetAlertAfterAdd(category){
   const spent = spentByCategory(category);
   const pct = spent / budget.limit;
   if(pct < 0.9){ alertEl.style.display = 'none'; return; }
-  const verb = pct >= 1 ? 'a dépassé' : 'approche';
+  const verb = pct > 1 ? 'a dépassé' : (pct === 1 ? 'a atteint' : 'approche');
   alertEl.innerHTML = `<div class="alert-banner">⚠️ <div style="flex:1;"><strong>Budget ${escapeHtml(category)} ${verb} sa limite :</strong> ${fmt(spent)} / ${fmt(budget.limit)} (${Math.round(pct*100)}%) ce mois-ci.</div>
     <button type="button" class="btn btn-ghost" style="padding:2px 10px; font-size:12px;" id="txBudgetAlertClose">Fermer</button></div>`;
   alertEl.style.display = '';
@@ -11521,6 +11525,16 @@ function renderPlanner(){
 }
 
 /* ===================== ASSISTANT IA ===================== */
+// Dépenses du MOIS EN COURS par catégorie (hors projets), de la plus grosse à
+// la plus petite. Même période que totalDepense() : comparer tout l'historique
+// d'une catégorie au total d'un seul mois donnait des parts fausses.
+function monthCategoryTotals(){
+  const totals = {};
+  currentMonthTx().filter(t=>t.type==='depense' && !t.projectId)
+    .forEach(t=>{ totals[t.category] = (totals[t.category]||0)+t.amount; });
+  return Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+}
+
 function generateInsights(){
   const insights = [];
   const rev = totalRevenu(), dep = totalDepense();
@@ -11530,8 +11544,10 @@ function generateInsights(){
   state.budgets.forEach(b=>{
     const spent = spentByCategory(b.category);
     const pct = spent/b.limit;
-    if(pct >= 1){
+    if(pct > 1){
       insights.push({icon:'⚠️', status:'critical', title:`Budget ${b.category} dépassé`, text:`Vous avez dépensé ${fmt(spent)} sur une limite de ${fmt(b.limit)} (${Math.round(pct*100)}%). Ajustez vos dépenses ou révisez la limite pour le mois prochain.`});
+    } else if(pct === 1){
+      insights.push({icon:'⚠️', status:'warning', title:`Budget ${b.category} atteint`, text:`Vous avez utilisé exactement la limite prévue (${fmt(b.limit)}). Toute nouvelle dépense ce mois-ci la dépasserait.`});
     } else if(pct >= 0.9){
       insights.push({icon:'⚠️', status:'warning', title:`Budget ${b.category} presque atteint`, text:`${Math.round(pct*100)}% de la limite (${fmt(b.limit)}) déjà utilisée. Il vous reste ${fmt(b.limit-spent)} pour ce mois.`});
     }
@@ -11545,14 +11561,12 @@ function generateInsights(){
     insights.push({icon:'✅', status:'good', title:'Solde positif ce mois-ci', text:`Vous dégagez ${fmt(margin)} de marge (${Math.round(marginPct*100)}% des revenus). C'est le bon moment pour renforcer votre épargne.`});
   }
 
-  const catTotals = {};
-  categoryTx().filter(t=>t.type==='depense').forEach(t=> catTotals[t.category] = (catTotals[t.category]||0)+t.amount);
-  const sortedCats = Object.entries(catTotals).sort((a,b)=>b[1]-a[1]);
+  const sortedCats = monthCategoryTotals();
   if(sortedCats.length && dep>0){
     const [topCat, topVal] = sortedCats[0];
     const share = topVal/dep;
     if(share >= 0.35){
-      insights.push({icon:'📊', status:'info', title:`${topCat} concentre vos dépenses`, text:`${Math.round(share*100)}% de vos dépenses totales passent dans "${topCat}" (${fmt(topVal)}). Vérifiez si cette part reste soutenable sur la durée.`});
+      insights.push({icon:'📊', status:'info', title:`${topCat} concentre vos dépenses`, text:`${Math.round(share*100)}% de vos dépenses du mois passent dans "${topCat}" (${fmt(topVal)}). Vérifiez si cette part reste soutenable sur la durée.`});
     }
   }
 
@@ -11661,7 +11675,7 @@ function answerQuestion(q){
     return `Vos revenus du mois s'élèvent à ${fmt(rev)}, répartis sur ${currentMonthTx().filter(t=>t.type==='revenu').length} mouvement(s).`;
   }
   if(/(dépense|dépens)/.test(lower)){
-    const topCat = Object.entries(categoryTx().filter(t=>t.type==='depense').reduce((acc,t)=>{acc[t.category]=(acc[t.category]||0)+t.amount; return acc;},{})).sort((a,b)=>b[1]-a[1])[0];
+    const topCat = monthCategoryTotals()[0];
     return `Vos dépenses du mois totalisent ${fmt(dep)}. ${topCat ? "Le principal poste est \""+topCat[0]+"\" avec "+fmt(topCat[1])+"." : ""}`;
   }
 
@@ -11775,8 +11789,32 @@ function statsStdDev(arr){
   return Math.sqrt(variance);
 }
 
-function buildMonthlySeries(n = STATS_WINDOW_MONTHS){
+// Date de la toute première opération, ou null pour un compte vide.
+function firstTxDate(){
+  return ownTx().reduce((min,t)=> (!min || t.date < min) ? t.date : min, null);
+}
+
+// Mois affichables : on part du premier mois utilisé. Les mois d'avant
+// l'inscription ne sont pas des mois à zéro. Toujours au moins le mois en cours.
+function activeMonthKeys(n){
   const keys = statsMonthKeys(n);
+  const first = firstTxDate();
+  const kept = first ? keys.filter(k => k >= first.slice(0,7)) : [];
+  return kept.length ? kept : keys.slice(-1);
+}
+
+// Mois COMPLETS, seuls comparables entre eux pour juger une régularité : ni le
+// mois en cours, ni un premier mois commencé après le 7.
+function completeMonthKeys(n = STATS_WINDOW_MONTHS){
+  const keys = statsMonthKeys(n).slice(0, -1);
+  const first = firstTxDate();
+  if(!first) return [];
+  const firstMonth = first.slice(0,7), startedLate = Number(first.slice(8,10)) > 7;
+  return keys.filter(k => startedLate ? k > firstMonth : k >= firstMonth);
+}
+
+function buildMonthlySeries(n = STATS_WINDOW_MONTHS){
+  const keys = activeMonthKeys(n);
   return keys.map(key=>{
     const txs = ownTx().filter(t=>t.date.slice(0,7)===key);
     const rev = txs.filter(t=>t.type==='revenu').reduce((a,t)=>a+t.amount,0);
@@ -11806,7 +11844,7 @@ function movingAverage(series, field, window=3){
 // partie du signal de régularité. Exclut les catégories avec moins de 2 mois
 // non nuls : un écart-type sur un seul point n'a pas de sens.
 function computeCategoryVolatility(){
-  const keys = statsMonthKeys(STATS_WINDOW_MONTHS);
+  const keys = completeMonthKeys();
   return depenseCategories().map(cat=>{
     const monthlyTotals = keys.map(key =>
       categoryTx()
@@ -11926,16 +11964,17 @@ function renderStatsTiles(){
   const variation = prevDep>0 ? (lastDep-prevDep)/prevDep*100 : null;
 
   const volatility = computeCategoryVolatility();
-  const mostVolatile = volatility[0];
+  // Sous 10 % de variation, aucune catégorie ne mérite d'être dite « volatile ».
+  const mostVolatile = volatility.find(v => (v.cv||0) >= 0.1);
   const anomalies = computeAnomalies();
 
   const tiles = [
     { label: 'Dépenses — moyenne mobile 3 mois', value: fmt(ma3[lastIdx]), delta: `Mois en cours : ${fmt(lastDep)}` },
     { label: 'Variation vs mois précédent', value: variation===null ? '—' : `${variation>=0?'+':''}${variation.toFixed(1)}%`,
-      delta: variation===null ? 'Historique insuffisant' : (variation>0 ? 'Dépenses en hausse' : 'Dépenses en baisse'),
-      cls: variation===null ? '' : (variation>0 ? 'bad' : 'good') },
-    { label: 'Catégorie la plus volatile', value: mostVolatile ? mostVolatile.category : '—',
-      delta: mostVolatile ? `Coefficient de variation : ${Math.round(mostVolatile.cv*100)}%` : 'Historique insuffisant' },
+      delta: variation===null ? 'Historique insuffisant' : (Math.abs(variation) < 0.05 ? 'Dépenses stables' : (variation>0 ? 'Dépenses en hausse' : 'Dépenses en baisse')),
+      cls: variation===null || Math.abs(variation) < 0.05 ? '' : (variation>0 ? 'bad' : 'good') },
+    { label: 'Catégorie la plus volatile', value: mostVolatile ? mostVolatile.category : (volatility.length ? 'Aucune' : '—'),
+      delta: mostVolatile ? `Coefficient de variation : ${Math.round(mostVolatile.cv*100)}%` : (volatility.length ? 'Vos dépenses sont régulières' : 'Historique insuffisant') },
     { label: 'Transactions atypiques détectées', value: String(anomalies.length),
       delta: anomalies.length ? 'Sur les 12 derniers mois' : "Rien d'inhabituel détecté",
       cls: anomalies.length ? 'bad' : 'good' },
@@ -12234,18 +12273,21 @@ function weightedAverageScore(parts){
 
 // Score composite de santé financière (0-100), combinant trois signaux
 // indépendants : le taux d'épargne du mois en cours (revenus-dépenses /
-// revenus), la régularité des dépenses sur 12 mois (coefficient de
+// revenus), la régularité des dépenses des mois complets (coefficient de
 // variation des totaux mensuels, inversé : moins c'est volatile, mieux
 // c'est), et le respect des budgets définis par catégorie sur le mois en
 // cours. Un sous-score manquant (ex: aucun budget défini) ne fait pas
 // chuter la note : son poids est redistribué aux autres via
 // weightedAverageScore.
+// Garder 20 % de ses revenus est un très bon résultat : c'est la note maximale.
+const TARGET_SAVINGS_RATE = 0.2;
+
 function computeHealthScore(){
   const rev = totalRevenu(), dep = totalDepense();
-  const savingsRateScore = rev > 0 ? Math.max(0, Math.min(100, (rev-dep)/rev*100)) : null;
+  const savingsRateScore = rev > 0 ? Math.max(0, Math.min(100, (rev-dep)/rev / TARGET_SAVINGS_RATE * 100)) : null;
 
-  const series = buildMonthlySeries(STATS_WINDOW_MONTHS);
-  const monthlyDeps = series.map(s=>s.dep);
+  const completeKeys = new Set(completeMonthKeys());
+  const monthlyDeps = buildMonthlySeries(STATS_WINDOW_MONTHS).filter(s=>completeKeys.has(s.key)).map(s=>s.dep);
   const nonZeroMonths = monthlyDeps.filter(v=>v>0).length;
   let stabilityScore = null;
   if(nonZeroMonths >= 2){
@@ -12289,13 +12331,13 @@ function renderStatsHealthScore(){
 
   const parts = [
     { label: "Taux d'épargne (mois en cours)", score: h.savingsRateScore, color: 'var(--s1)' },
-    { label: 'Régularité des dépenses (12 mois)', score: h.stabilityScore, color: 'var(--s2)' },
+    { label: 'Régularité des dépenses (mois terminés)', score: h.stabilityScore, color: 'var(--s2)' },
     { label: 'Respect des budgets (mois en cours)', score: h.budgetScore, color: 'var(--s3)' },
   ];
 
   card.innerHTML = `
     <h3>Score de santé financière</h3>
-    <div class="sub">Combine le taux d'épargne du mois en cours, la régularité des dépenses sur 12 mois et le respect des budgets définis.</div>
+    <div class="sub">Combine la part de vos revenus que vous gardez ce mois-ci (20 % ou plus = 100/100), la régularité de vos dépenses sur les mois terminés et le respect de vos budgets.</div>
     <div style="display:flex; gap:32px; flex-wrap:wrap; align-items:center;">
       <div style="text-align:center; min-width:130px;">
         <div style="font-size:52px; font-weight:700; line-height:1; color:var(--${cls});">${score}</div>
