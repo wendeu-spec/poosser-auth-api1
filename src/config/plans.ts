@@ -14,10 +14,15 @@
  *     Gratuit, pour que personne ne soit jamais enfermé hors de ses données ;
  *     il est d'ailleurs produit côté navigateur, le serveur n'a rien à ouvrir ;
  *   * les transactions, les virements et le champ Frais — illimités partout :
- *     brider la saisie de base viderait l'application de son sens.
+ *     brider la saisie de base viderait l'application de son sens ;
+ *   * l'historique et les statistiques — complets partout.
+ *
+ * Trois forfaits seulement (choix du 22/12/2026) : on ne vend que ce qui
+ * fonctionne. Famille et Exécutive ont été retirés parce que leurs fonctions
+ * (plusieurs personnes, séparation perso / activité) ne sont pas construites.
  */
 
-export const PLAN_CODES = ["gratuit", "standard", "premium", "famille", "executive"] as const;
+export const PLAN_CODES = ["gratuit", "standard", "premium"] as const;
 export type PlanCode = (typeof PLAN_CODES)[number];
 
 /** Ressources dont le NOMBRE est limité. Comptées à la création. */
@@ -30,10 +35,6 @@ export const COUNTED_RESOURCES = [
   "recurring_event",
 ] as const;
 export type CountedResource = (typeof COUNTED_RESOURCES)[number];
-
-/** Fonctions tout ou rien. */
-export const FEATURES = ["advanced_stats", "shared_access", "business_separation"] as const;
-export type Feature = (typeof FEATURES)[number];
 
 /** Compteurs remis à zéro chaque mois. */
 export const QUOTAS = ["sms_parse", "assistant"] as const;
@@ -57,84 +58,34 @@ export interface PlanDefinition {
   rank: number;
   limits: Record<CountedResource, number | null>;
   quotas: Record<Quota, number | null>;
-  features: Record<Feature, boolean>;
-  /** Mois d'historique consultable dans l'app ; null = tout. L'export n'est jamais limité. */
-  historyMonths: number | null;
-  /** Nombre de personnes couvertes (option Famille). */
-  seats: number;
   prices: Record<BillingPeriod, number>;
 }
-
-const UNLIMITED = {
-  limits: {
-    account: null, budget: null, project: null,
-    tontine: null, savings_goal: null, recurring_event: null,
-  },
-  quotas: { sms_parse: null, assistant: null },
-} as const;
 
 export const PLANS: Record<PlanCode, PlanDefinition> = {
   gratuit: {
     code: "gratuit",
     name: "Gratuit",
     rank: 0,
-    limits: {
-      account: 2,
-      budget: 3,
-      project: 1,
-      tontine: 1,
-      savings_goal: 1,
-      recurring_event: 3,
-    },
+    // Le compte « Espèces » créé d'office occupe une des deux places.
+    limits: { account: 2, budget: 3, project: 1, tontine: 1, savings_goal: 1, recurring_event: 3 },
     quotas: { sms_parse: 15, assistant: 5 },
-    features: { advanced_stats: false, shared_access: false, business_separation: false },
-    historyMonths: 3,
-    seats: 1,
     prices: { monthly: 0, quarterly: 0, yearly: 0 },
   },
   standard: {
     code: "standard",
     name: "Standard",
     rank: 1,
-    limits: { ...UNLIMITED.limits, project: 3, tontine: 1, savings_goal: 3 },
-    quotas: { sms_parse: null, assistant: 30 },
-    features: { advanced_stats: false, shared_access: false, business_separation: false },
-    historyMonths: null,
-    seats: 1,
+    limits: { account: 6, budget: 10, project: 3, tontine: 1, savings_goal: 3, recurring_event: 10 },
+    quotas: { sms_parse: 100, assistant: 30 },
     prices: { monthly: 1_000, quarterly: 2_700, yearly: 10_000 },
   },
   premium: {
     code: "premium",
     name: "Premium",
     rank: 2,
-    limits: { ...UNLIMITED.limits },
+    limits: { account: null, budget: null, project: null, tontine: null, savings_goal: null, recurring_event: null },
     quotas: { sms_parse: null, assistant: 150 },
-    features: { advanced_stats: true, shared_access: false, business_separation: false },
-    historyMonths: null,
-    seats: 1,
-    prices: { monthly: 2_500, quarterly: 6_750, yearly: 25_000 },
-  },
-  famille: {
-    code: "famille",
-    name: "Famille",
-    rank: 3,
-    limits: { ...UNLIMITED.limits },
-    quotas: { sms_parse: null, assistant: 150 },
-    features: { advanced_stats: true, shared_access: false, business_separation: false },
-    historyMonths: null,
-    seats: 5,
-    prices: { monthly: 4_000, quarterly: 10_800, yearly: 40_000 },
-  },
-  executive: {
-    code: "executive",
-    name: "Exécutive",
-    rank: 4,
-    limits: { ...UNLIMITED.limits },
-    quotas: { sms_parse: null, assistant: 500 },
-    features: { advanced_stats: true, shared_access: true, business_separation: true },
-    historyMonths: null,
-    seats: 1,
-    prices: { monthly: 7_500, quarterly: 20_000, yearly: 75_000 },
+    prices: { monthly: 2_000, quarterly: 5_400, yearly: 20_000 },
   },
 };
 
@@ -161,10 +112,6 @@ export function cheapestPlanWith(check: (p: PlanDefinition) => boolean): PlanDef
 
 export function planForResourceLimit(resource: CountedResource, needed: number): PlanDefinition | null {
   return cheapestPlanWith((p) => p.limits[resource] === null || p.limits[resource]! >= needed);
-}
-
-export function planForFeature(feature: Feature): PlanDefinition | null {
-  return cheapestPlanWith((p) => p.features[feature]);
 }
 
 export function planForQuota(quota: Quota, needed: number): PlanDefinition | null {

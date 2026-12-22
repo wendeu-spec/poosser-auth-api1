@@ -127,7 +127,7 @@ describe("Espace administrateur : chiffres", () => {
     expect(s.activity.last30Days).toBe(4);
 
     const byCode = Object.fromEntries(s.plans.map((p: { code: string; count: number }) => [p.code, p.count]));
-    expect(byCode).toEqual({ gratuit: 2, standard: 1, premium: 1, famille: 0, executive: 0 });
+    expect(byCode).toEqual({ gratuit: 2, standard: 1, premium: 1 });
     expect(s.paidBreakdown).toEqual({ trialing: 1, courtesy: 0, paid: 1 });
 
     // Règle d'or : rien de personnel dans la réponse.
@@ -308,7 +308,7 @@ describe("Espace administrateur : abonnements et revenus", () => {
     expect(res.body.revenue.lastMonth).toEqual([]);
     expect(res.body.revenue.failedThisMonth).toBe(0);
     expect(res.body.byPlan.every((p: { total: number }) => p.total === 0)).toBe(true);
-    expect(res.body.byPlan.map((p: { code: string }) => p.code)).toEqual(["standard", "premium", "famille", "executive"]);
+    expect(res.body.byPlan.map((p: { code: string }) => p.code)).toEqual(["standard", "premium"]);
   });
 
   it("compte abonnés, essais, offerts, échéances et revenus, sans rien de personnel", async () => {
@@ -323,7 +323,7 @@ describe("Espace administrateur : abonnements et revenus", () => {
          ($2, 'premium',  'trialing', now() + interval '20 days'),
          ($3, 'standard', 'courtesy', now() + interval '200 days'),
          ($4, 'standard', 'active',   now() - interval '2 days'),
-         ($5, 'famille',  'active',   now() - interval '60 days')`,
+         ($5, 'premium',  'active',   now() - interval '60 days')`,
       [a.body.user.id, b.body.user.id, c.body.user.id, d.body.user.id, e.body.user.id],
     );
     // Paiements : 2 payés ce mois, 1 payé il y a 2 mois (hors fenêtre), 1 échoué, 1 en attente.
@@ -341,9 +341,8 @@ describe("Espace administrateur : abonnements et revenus", () => {
     const res = await request(app).get("/admin/api/subscriptions").set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(200);
     const by = Object.fromEntries(res.body.byPlan.map((p: { code: string }) => [p.code, p]));
-    expect(by.premium).toMatchObject({ paid: 1, trialing: 1, courtesy: 0, total: 2 });
+    expect(by.premium).toMatchObject({ paid: 1, trialing: 1, courtesy: 0, total: 2 }); // e, échu depuis longtemps, est retombé au Gratuit
     expect(by.standard).toMatchObject({ paid: 1, trialing: 0, courtesy: 1, total: 2 }); // d en délai de grâce
-    expect(by.famille).toMatchObject({ total: 0 }); // e : échu depuis longtemps → Gratuit
     expect(res.body.expiringIn7Days).toBe(1);
     expect(res.body.inGracePeriod).toBe(1);
     expect(res.body.revenue.thisMonth).toEqual([{ currency: "XAF", amount: 3500, count: 2 }]);

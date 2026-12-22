@@ -2370,26 +2370,25 @@
     <div class="page-head">
       <div>
         <h1>Mon abonnement</h1>
-        <p>Votre formule, ce qu'elle inclut et ce que vous avez consommé ce mois-ci.</p>
+        <p>Votre forfait, ce qu'il inclut et ce que vous avez consommé ce mois-ci.</p>
       </div>
       <button type="button" class="btn btn-ghost" id="backFromSubscription">← Retour</button>
     </div>
 
     <div id="subNotEnforced" class="alert-banner" hidden></div>
 
-    <div class="card" id="subCurrentCard" style="margin-bottom:18px;"></div>
-
     <div class="card" style="margin-bottom:18px;">
-      <h3>Consommation du mois</h3>
-      <div class="sub">Les compteurs se remettent à zéro le 1er de chaque mois.</div>
-      <div id="subUsage" style="margin-top:12px;"></div>
-    </div>
-
-    <div class="card">
-      <h3>Les formules</h3>
+      <h3>Les forfaits</h3>
       <div class="sub">Prix en FCFA, toutes taxes comprises.</div>
       <div class="filters" id="subPeriodChips" style="margin-top:12px;"></div>
       <div class="plan-grid" id="subPlanGrid"></div>
+      <p class="sub" style="margin:14px 0 0;">Dans tous les forfaits : opérations illimitées, historique et statistiques complets, export PDF et Excel.</p>
+    </div>
+
+    <div class="card">
+      <h3>Consommation du mois</h3>
+      <div class="sub">Les compteurs se remettent à zéro le 1er de chaque mois.</div>
+      <div id="subUsage" style="margin-top:12px;"></div>
     </div>
   </section>
 
@@ -2568,7 +2567,7 @@
     <div class="card set-acc" data-set-section="abonnement">
       <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-abonnement"><span>Abonnement</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
       <div class="set-acc-body" id="setAcc-abonnement" hidden>
-      <div class="sub">Votre formule, ce qu'elle inclut, et ce que vous avez consommé ce mois-ci.</div>
+      <div class="sub">Votre forfait, ce qu'il inclut, et ce que vous avez consommé ce mois-ci.</div>
       <button type="button" class="btn btn-ghost" id="setOpenSubscription" style="margin-top:12px;">Voir mon abonnement</button>
       </div>
     </div>
@@ -2669,15 +2668,14 @@
 
 </main>
 
-<!-- Refus lié à la formule (PLAN_LIMIT_REACHED, PLAN_QUOTA_EXHAUSTED,
-     PLAN_FEATURE_REQUIRED) : on explique ce qui est atteint et on propose une
-     sortie, au lieu d'une alerte sèche. -->
+<!-- Refus lié à la formule (PLAN_LIMIT_REACHED, PLAN_QUOTA_EXHAUSTED) :
+     on explique ce qui est atteint et on propose une sortie, au lieu d'une alerte sèche. -->
 <dialog id="planDialog" aria-labelledby="planDialogTitle">
-  <h3 id="planDialogTitle" style="margin:0 0 6px;">Limite de votre formule</h3>
+  <h3 id="planDialogTitle" style="margin:0 0 6px;">Limite de votre forfait</h3>
   <p class="sub" id="planDialogText" style="margin:0 0 16px;"></p>
   <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
     <button type="button" class="btn btn-ghost" id="planDialogClose">Fermer</button>
-    <button type="button" class="btn btn-primary" id="planDialogSee">Voir les formules</button>
+    <button type="button" class="btn btn-primary" id="planDialogSee">Voir les forfaits</button>
   </div>
 </dialog>
 
@@ -4507,24 +4505,28 @@ const PLAN_RESOURCE_LABELS = {
 const PLAN_QUOTA_LABELS = {
   sms_parse: 'SMS collés', assistant: "questions à l'assistant",
 };
-const PLAN_FEATURE_LABELS = {
-  advanced_stats: 'statistiques avancées', shared_access: 'accès partagé',
-  business_separation: 'séparation perso / activité',
-};
 const PLAN_PERIOD_LABELS = { monthly: 'par mois', quarterly: 'par trimestre', yearly: 'par an' };
 const PLAN_STATUS_LABELS = {
-  aucun: 'Formule de base', trialing: "Essai gratuit", courtesy: 'Offert',
-  active: 'Actif', grace: 'En attente de renouvellement', expired: 'Expiré',
-  cancelled: 'Résilié, actif jusqu\'à l\'échéance',
+  trialing: "Essai gratuit", courtesy: 'Offert',
+  active: 'Actif', grace: 'En attente de renouvellement',
+  cancelled: 'Résilié, encore actif',
 };
-// Ce que chaque formule apporte, en clair. Le détail complet est côté serveur.
-const PLAN_HIGHLIGHTS = {
-  gratuit: ['2 comptes', '3 budgets', '15 SMS collés par mois', '3 mois d\'historique'],
-  standard: ['Comptes et budgets illimités', 'SMS collés illimités', 'Historique complet', '3 projets'],
-  premium: ['Tout le Standard', 'Projets illimités', 'Statistiques avancées', '150 questions par mois'],
-  famille: ['Le Premium pour 5 personnes', 'Chacun ses comptes', 'Budget de foyer commun'],
-  executive: ['Tout le Premium', 'Séparation perso / activité', 'Accès partagé à 3 personnes', 'Support prioritaire'],
+const PLAN_AUDIENCE = {
+  gratuit: 'Pour découvrir et noter ses dépenses',
+  standard: 'Pour gérer le quotidien de la maison',
+  premium: 'Pour suivre plusieurs projets ou une activité',
 };
+// Chaque ligne se calcule d'après les limites envoyées par le serveur : l'écran
+// ne peut pas annoncer autre chose que ce qui est appliqué.
+const PLAN_LINES = [
+  ['limits', 'project', n => n === null ? 'Projets illimités' : `${n} ${n > 1 ? 'projets' : 'projet'} en cours`],
+  ['limits', 'account', n => n === null ? 'Comptes illimités' : `${n} ${n > 1 ? 'comptes' : 'compte'}, Espèces compris`],
+  ['limits', 'budget', n => n === null ? 'Budgets illimités' : `${n} ${n > 1 ? 'budgets' : 'budget'}`],
+  ['limits', 'savings_goal', n => n === null ? "Objectifs d'épargne illimités" : `${n} ${n > 1 ? 'objectifs' : 'objectif'} d'épargne`],
+  ['limits', 'recurring_event', n => n === null ? 'Échéances illimitées' : `${n} ${n > 1 ? 'échéances qui se répètent' : 'échéance qui se répète'}`],
+  ['quotas', 'sms_parse', n => n === null ? 'SMS collés illimités' : `${n} SMS collés par mois`],
+  ['quotas', 'assistant', n => n === null ? "Questions à l'assistant illimitées" : `${n} questions à l'assistant par mois`],
+];
 let subPeriod = 'monthly';
 
 async function loadSubscription(){
@@ -4543,11 +4545,6 @@ function renderPlanBadge(){
   badge.textContent = subscription ? subscription.planName : '—';
 }
 
-function planLimitLabel(resource){
-  const l = subscription?.limits?.[resource];
-  return l === null || l === undefined ? 'illimité' : String(l);
-}
-
 function renderSubscription(){
   if(!subscription) return;
   const s = subscription;
@@ -4557,24 +4554,17 @@ function renderSubscription(){
   const banner = document.getElementById('subNotEnforced');
   banner.hidden = s.enforced;
   if(!s.enforced){
-    banner.innerHTML = 'ℹ️ <div><strong>Les formules ne sont pas encore activées.</strong> '
+    banner.innerHTML = 'ℹ️ <div><strong>Les forfaits ne sont pas encore activés.</strong> '
       + 'Aucune limite ne s\'applique pour le moment : tout reste accessible. '
       + 'Les compteurs ci-dessous tournent déjà, pour mesurer l\'usage réel.</div>';
   }
 
+  // Essai, courtoisie, abonnement payé : l'échéance se lit sur le forfait en cours.
   const echeance = s.currentPeriodEnd
     ? new Date(s.currentPeriodEnd).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' })
     : null;
-  document.getElementById('subCurrentCard').innerHTML = `
-    <h3>Formule ${escapeHtml(s.planName)} <span class="plan-tag">${escapeHtml(PLAN_STATUS_LABELS[s.status] || s.status)}</span></h3>
-    <div class="sub">${echeance ? 'Valable jusqu\'au ' + echeance + '.' : 'Sans échéance.'}</div>
-    <div class="tiles" style="margin-top:14px; margin-bottom:0;">
-      ${Object.keys(PLAN_RESOURCE_LABELS).filter(r => tontineOn || r !== 'tontine').map(r => `
-        <div class="tile">
-          <div class="label">${escapeHtml(PLAN_RESOURCE_LABELS[r])}</div>
-          <div class="value">${planLimitLabel(r)}</div>
-        </div>`).join('')}
-    </div>`;
+  // Revenu au Gratuit (échu), il n'y a plus d'échéance à montrer.
+  const etat = s.plan === 'gratuit' ? '' : [PLAN_STATUS_LABELS[s.status], echeance && `jusqu'au ${echeance}`].filter(Boolean).join(', ');
 
   document.getElementById('subUsage').innerHTML = Object.keys(PLAN_QUOTA_LABELS).map(q => {
     const u = s.usage[q] || { used: 0, limit: null };
@@ -4582,7 +4572,7 @@ function renderSubscription(){
     const couleur = !u.limit ? 'var(--in)' : pct >= 100 ? 'var(--out)' : pct >= 80 ? 'var(--warning)' : 'var(--primary)';
     return `<div class="quota-row">
       <div class="quota-head">
-        <span>${escapeHtml(PLAN_QUOTA_LABELS[q])}</span>
+        <span>${escapeHtml(PLAN_QUOTA_LABELS[q].charAt(0).toUpperCase() + PLAN_QUOTA_LABELS[q].slice(1))}</span>
         <b>${u.limit === null ? 'illimité' : u.used + ' sur ' + u.limit}</b>
       </div>
       ${u.limit === null ? '' : `<div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${couleur};"></div></div>`}
@@ -4596,17 +4586,18 @@ function renderSubscription(){
   document.querySelectorAll('[data-sub-period]').forEach(b =>
     b.addEventListener('click', () => { subPeriod = b.dataset.subPeriod; renderSubscription(); }));
 
-  document.getElementById('subPlanGrid').innerHTML = Object.keys(s.prices).map(code => {
-    const prix = s.prices[code][subPeriod];
-    const courant = code === s.plan;
-    const nom = { gratuit:'Gratuit', standard:'Standard', premium:'Premium', famille:'Famille', executive:'Exécutive' }[code] || code;
+  document.getElementById('subPlanGrid').innerHTML = (s.plans || []).map(p => {
+    const prix = p.prices[subPeriod];
+    const courant = p.code === s.plan;
     const parMois = subPeriod === 'yearly' && prix ? Math.round(prix / 12) : null;
     return `<div class="plan-card ${courant ? 'current' : ''}">
-      <h4>${escapeHtml(nom)} ${courant ? '<span class="plan-tag">Votre formule</span>' : ''}</h4>
-      <div class="price">${prix ? fmt(prix) : fmt(0)}${prix ? ` <small>${PLAN_PERIOD_LABELS[subPeriod]}</small>` : ''}</div>
+      <h4>${escapeHtml(p.name)} ${courant ? '<span class="plan-tag">Votre forfait</span>' : ''}</h4>
+      ${PLAN_AUDIENCE[p.code] ? `<div class="sub" style="margin:0;">${escapeHtml(PLAN_AUDIENCE[p.code])}</div>` : ''}
+      <div class="price">${fmt(prix)}${prix ? ` <small>${PLAN_PERIOD_LABELS[subPeriod]}</small>` : ''}</div>
       ${parMois ? `<div class="sub" style="margin:0;">soit ${fmt(parMois)} par mois</div>` : ''}
-      <ul>${(PLAN_HIGHLIGHTS[code] || []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
-      ${courant || code === 'gratuit' ? '' :
+      ${courant && etat ? `<div class="sub" style="margin:0;"><b>${escapeHtml(etat)}</b></div>` : ''}
+      <ul>${PLAN_LINES.map(([groupe, cle, texte]) => `<li>${escapeHtml(texte(p[groupe][cle]))}</li>`).join('')}</ul>
+      ${courant || p.code === 'gratuit' ? '' :
         '<button type="button" class="btn btn-primary" disabled title="Le paiement par Mobile Money arrive bientôt">Bientôt disponible</button>'}
     </div>`;
   }).join('');
@@ -4625,15 +4616,15 @@ document.getElementById('backFromSubscription').addEventListener('click', () => 
  * Remplace les alertes sèches : on nomme ce qui est atteint et on propose la
  * formule qui le lèverait. Renvoie true quand l'erreur a été traitée ici.
  */
-const PLAN_ERROR_CODES = ['PLAN_LIMIT_REACHED', 'PLAN_QUOTA_EXHAUSTED', 'PLAN_FEATURE_REQUIRED'];
+const PLAN_ERROR_CODES = ['PLAN_LIMIT_REACHED', 'PLAN_QUOTA_EXHAUSTED'];
 
 function planErrorText(err){
   const d = err.details || {};
-  const nomFormule = { gratuit:'Gratuit', standard:'Standard', premium:'Premium', famille:'Famille', executive:'Exécutive' };
-  const cible = d.upgradeTo ? `Passez à la formule ${nomFormule[d.upgradeTo] || d.upgradeTo} pour continuer.` : '';
+  const nomForfait = { gratuit:'Gratuit', standard:'Standard', premium:'Premium' };
+  const cible = d.upgradeTo ? `Passez au forfait ${nomForfait[d.upgradeTo] || d.upgradeTo} pour continuer.` : '';
   if(err.code === 'PLAN_LIMIT_REACHED'){
     const quoi = PLAN_RESOURCE_LABELS[d.resource] || 'éléments';
-    return `Votre formule ${nomFormule[d.plan] || d.plan} permet ${d.limit} ${quoi}. ${cible}`;
+    return `Votre forfait ${nomForfait[d.plan] || d.plan} permet ${d.limit} ${quoi}. ${cible}`;
   }
   if(err.code === 'PLAN_QUOTA_EXHAUSTED'){
     const quoi = PLAN_QUOTA_LABELS[d.quota] || 'cette fonction';
@@ -4641,8 +4632,7 @@ function planErrorText(err){
     return `Vous avez utilisé vos ${d.limit} ${quoi} du mois.`
       + (remise ? ` Le compteur repart le ${remise}.` : '') + (cible ? ' ' + cible : '');
   }
-  const quoi = PLAN_FEATURE_LABELS[d.feature] || 'Cette fonction';
-  return `${quoi.charAt(0).toUpperCase() + quoi.slice(1)} n'est pas incluse dans votre formule ${nomFormule[d.plan] || d.plan}. ${cible}`;
+  return err.message;
 }
 
 function handlePlanError(err){

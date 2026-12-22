@@ -295,19 +295,19 @@ quelle du prototype front-end). Montants toujours en FCFA, nombres positifs.
 ## Formules d'abonnement (maj22, migration 032)
 
 - `GET /api/subscription` 🔒 → `{ subscription: { plan, planName, status, currentPeriodEnd,
-  enforced, limits, features, historyMonths, usage, prices } }`. Lu par l'app au démarrage
+  enforced, limits, usage, plans, prices } }`. Lu par l'app au démarrage
   pour griser ce qui n'est pas accessible. **Confort d'affichage seulement** : c'est le
   serveur qui refuse, jamais ce que l'app croit.
 - Les définitions des formules vivent dans `src/config/plans.ts`, pas en base : une limite
   ne peut pas être desserrée par une écriture en base.
-- Trois refus possibles, tous en `403`, avec des `details` qui nomment la formule qui
+- Trois forfaits : Gratuit, Standard, Premium. `plans` donne pour chacun ses limites, quotas
+  et prix ; l'écran « Mon abonnement » s'affiche à partir de cette liste.
+- Deux refus possibles, tous en `403`, avec des `details` qui nomment la formule qui
   lèverait la limite (`upgradeTo`) pour que l'app propose une sortie plutôt qu'un mur :
   - `PLAN_LIMIT_REACHED` — `{ resource, limit, current, plan, upgradeTo }` sur la création
     d'un compte, budget, projet, tontine, objectif d'épargne ou échéance récurrente.
   - `PLAN_QUOTA_EXHAUSTED` — `{ quota, limit, used, plan, upgradeTo, resetsOn }` sur
     `POST /api/sms/parse` et `POST /api/assistant/ask`.
-  - `PLAN_FEATURE_REQUIRED` — `{ feature, plan, upgradeTo }`, réservé aux fonctions pas
-    encore construites (accès partagé, séparation perso/activité).
 - **Interrupteur `PLANS_ENFORCED`** (défaut `false`) : limites calculées et quotas comptés,
   mais rien n'est jamais refusé. Les compteurs tournent quand même, pour mesurer l'usage
   réel avant d'allumer les limites.

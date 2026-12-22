@@ -115,6 +115,5 @@ export const Errors = {
   // `details` nomment la formule qui lèverait la limite, pour que l'app
   // propose une sortie plutôt qu'un mur.
   planLimitReached: (details: Record<string, unknown>) => new AppError("PLAN_LIMIT_REACHED", 403, details),
-  planFeatureRequired: (details: Record<string, unknown>) => new AppError("PLAN_FEATURE_REQUIRED", 403, details),
   planQuotaExhausted: (details: Record<string, unknown>) => new AppError("PLAN_QUOTA_EXHAUSTED", 403, details),
 };
