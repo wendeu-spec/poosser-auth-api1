@@ -500,7 +500,8 @@
   .project-detail-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
   .project-actions .btn { font-size: 13px; }
 
-  /* tontine */
+  /* tontine — en pause tant que le serveur ne répond pas « enabled » */
+  html:not(.tontine-on) [data-tontine-only] { display: none !important; }
   .tontine-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 16px; }
   .tontine-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;}
   .tontine-head h3 { margin: 0 0 4px; }
@@ -1186,7 +1187,7 @@
     <button type="button" class="nav-btn nav-more" id="navMoreBtn" aria-expanded="false" aria-controls="navMore"><span class="ic" aria-hidden="true">+</span><span class="lbl">Plus d'outils</span></button>
     <div id="navMore" hidden>
       <button class="nav-btn" data-view="epargne"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0v3a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M9 20h6M12 7v4"/></svg></span><span class="lbl">Épargne</span></button>
-      <button class="nav-btn" data-view="tontine"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="16" r="3"/><circle cx="19" cy="16" r="3"/></svg></span><span class="lbl">Tontine</span></button>
+      <button class="nav-btn" data-view="tontine" data-tontine-only><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="16" r="3"/><circle cx="19" cy="16" r="3"/></svg></span><span class="lbl">Tontine</span></button>
       <button class="nav-btn" data-view="planner"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="lbl">Échéances</span></button>
       <button class="nav-btn" data-view="assistant"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg></span><span class="lbl">Assistant</span></button>
     </div>
@@ -2294,7 +2295,7 @@
     <div class="card" id="whereListCard" style="margin-bottom:18px;"></div>
 
     <button type="button" class="card wm-more" id="statsDetailToggle" aria-expanded="false" aria-controls="statsDetail">
-      <span><b>Analyses détaillées</b><small>Score, tendances, projections, tontine, projets</small></span><i aria-hidden="true">›</i>
+      <span><b>Analyses détaillées</b><small>Score, tendances, projections, projets</small></span><i aria-hidden="true">›</i>
     </button>
     <div id="statsDetail" hidden>
 
@@ -2346,7 +2347,7 @@
 
     <div class="tiles" id="statsProjectionTiles" style="margin-bottom:18px;"></div>
 
-    <div class="card" style="margin-bottom:18px;">
+    <div class="card" style="margin-bottom:18px;" data-tontine-only>
       <h3>Ponctualité des cotisations tontine</h3>
       <div class="sub">Délai de cotisation depuis le début du tour en cours, par membre — limité au tour actuel.</div>
       <div id="statsTontinePunctuality"></div>
@@ -3171,6 +3172,7 @@ const AUTH_ERROR_MESSAGES = {
   SAVINGS_EXCEEDS_ACCOUNT: "Ce compte ne contient pas assez d'argent pour réserver ce montant.",
   SAVINGS_WITHDRAWAL_TOO_LARGE: "Vous ne pouvez pas retirer plus que l'épargne de cet objectif.",
   SAVINGS_GOAL_ACCOUNT_MISSING: "Cet objectif n'est rattaché à aucun compte. Modifiez-le pour choisir où se trouve l'argent.",
+  TONTINE_PAUSED: "La tontine est en pause. Vos groupes sont conservés.",
   TRANSFER_BACKS_SAVINGS: "Ce virement correspond à un mouvement d'épargne : passez par « − Retirer » dans le module Épargne.",
   ACCOUNT_ARCHIVED: "Ce compte est archivé : il ne peut plus recevoir de mouvement.",
   ACCOUNT_NOT_FOUND: "Compte introuvable.",
@@ -3573,6 +3575,25 @@ function mapTontineFromApi(t){
 /** Repli si le serveur ne renvoie rien (client en cache plus récent que l'API). */
 const DEFAULT_SECOURS_MOTIFS = ['Décès', 'Maladie', 'Naissance', 'Mariage', 'Scolarité', 'Incendie', 'Autre'];
 
+/**
+ * La tontine est en pause pour le lancement : c'est le serveur qui le dit
+ * (TONTINE_ENABLED). Les groupes et leurs comptes sont gardés, donc aucun
+ * solde ne change ; on prévient une fois ceux qui en avaient un.
+ */
+let tontineOn = false;
+function setTontineOn(on, paused){
+  tontineOn = on;
+  document.documentElement.classList.toggle('tontine-on', on);
+  const key = 'poosser.tontinePause.' + (session.user ? session.user.id : '');
+  if(on || !paused || storageGet(key)) return;
+  storageSet(key, '1');
+  showToast({
+    title: 'La Tontine est en pause',
+    body: "Elle reviendra plus tard, plus complète. Vos groupes sont gardés et vos soldes ne changent pas. En attendant, notez vos cotisations comme des dépenses, dans la catégorie Tontine.",
+    actions: [{ label: "J'ai compris", primary: true }],
+  });
+}
+
 /** Une tontine ne déplace d'argent que si elle a une cagnotte ET un membre désigné. */
 function tontineTracksMoney(t){ return Boolean(t.accountId && t.myMemberId); }
 
@@ -3627,6 +3648,7 @@ async function bootstrapAfterAuth(){
     state.goals = goalRes.savingsGoals.map(mapGoalFromApi);
     state.savingsContributions = contribRes.savingsGoalContributions.map(mapSavingsContributionFromApi);
     state.tontines = tonRes.tontines.map(mapTontineFromApi);
+    setTontineOn(tonRes.enabled !== false, tonRes.paused || 0);
     state.plannerEvents = evRes.plannerEvents.map(mapEventFromApi);
     state.projects = projRes.projects.map(mapProjectFromApi);
     state.rubriques = rubRes.rubriques.map(mapRubriqueFromApi);
@@ -4422,6 +4444,7 @@ function initVoiceInput(btnId, statusId, onParsed){
 
 /* ===================== NAVIGATION ===================== */
 function switchToView(viewName){
+  if(viewName === 'tontine' && !tontineOn) viewName = 'dashboard';
   // Quitter le formulaire pour une autre rubrique abandonne le retour prévu
   // vers le projet (voir txReturnProjectId).
   if(viewName !== 'transactions') txReturnProjectId = null;
@@ -4498,7 +4521,7 @@ const PLAN_STATUS_LABELS = {
 const PLAN_HIGHLIGHTS = {
   gratuit: ['2 comptes', '3 budgets', '15 SMS collés par mois', '3 mois d\'historique'],
   standard: ['Comptes et budgets illimités', 'SMS collés illimités', 'Historique complet', '3 projets'],
-  premium: ['Tout le Standard', 'Projets et tontines illimités', 'Statistiques avancées', '150 questions par mois'],
+  premium: ['Tout le Standard', 'Projets illimités', 'Statistiques avancées', '150 questions par mois'],
   famille: ['Le Premium pour 5 personnes', 'Chacun ses comptes', 'Budget de foyer commun'],
   executive: ['Tout le Premium', 'Séparation perso / activité', 'Accès partagé à 3 personnes', 'Support prioritaire'],
 };
@@ -4546,7 +4569,7 @@ function renderSubscription(){
     <h3>Formule ${escapeHtml(s.planName)} <span class="plan-tag">${escapeHtml(PLAN_STATUS_LABELS[s.status] || s.status)}</span></h3>
     <div class="sub">${echeance ? 'Valable jusqu\'au ' + echeance + '.' : 'Sans échéance.'}</div>
     <div class="tiles" style="margin-top:14px; margin-bottom:0;">
-      ${Object.keys(PLAN_RESOURCE_LABELS).map(r => `
+      ${Object.keys(PLAN_RESOURCE_LABELS).filter(r => tontineOn || r !== 'tontine').map(r => `
         <div class="tile">
           <div class="label">${escapeHtml(PLAN_RESOURCE_LABELS[r])}</div>
           <div class="value">${planLimitLabel(r)}</div>
@@ -5147,7 +5170,7 @@ function renderNav(){
   if(place.some(([b, used])=> used === more.contains(b))){
     place.forEach(([b, used])=> used ? moreBtn.before(b) : more.append(b));
   }
-  moreBtn.style.display = more.children.length ? '' : 'none';
+  moreBtn.style.display = [...more.children].some(b => tontineOn || !b.hasAttribute('data-tontine-only')) ? '' : 'none';
 }
 document.getElementById('navMoreBtn').addEventListener('click', ()=> setNavMore(document.getElementById('navMore').hidden));
 
@@ -5295,7 +5318,7 @@ function renderWeeklySummary(){
     </div>
     <div style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px;">
       ${s.topCategory ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🏷️ Top dépense : <b>${escapeHtml(s.topCategory.category)}</b> (${fmt(s.topCategory.amount)})</span>` : ''}
-      <span class="pill" style="padding:6px 12px; font-size:12.5px;">🤝 Tontine : <b>${s.tontinePaidCount}</b> cotisation(s) payée(s) cette semaine</span>
+      ${tontineOn ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🤝 Tontine : <b>${s.tontinePaidCount}</b> cotisation(s) payée(s) cette semaine</span>` : ''}
       <span class="pill" style="padding:6px 12px; font-size:12.5px;">💰 Épargne : <b>${fmt(s.epargneTotal)}</b> ${s.epargneTotal >= 0 ? 'mis de côté' : 'de variation'} cette semaine${s.epargneRetraits > 0 ? ` (dont ${fmt(s.epargneRetraits)} retiré(s))` : ''}${epargneLines ? ' · ' + escapeHtml(epargneLines) : ''}</span>
     </div>`;
 }
@@ -5362,7 +5385,7 @@ function renderRemindersCard(){
 
   card.innerHTML = `
     <h3>🔔 À confirmer</h3>
-    <div class="sub">Échéances et cotisations à venir : un geste enregistre le mouvement sur le bon compte.</div>
+    <div class="sub">Échéances${tontineOn ? ' et cotisations' : ''} à venir : un geste enregistre le mouvement sur le bon compte.</div>
     <div class="due-list">${eventRows}${tontineRows}</div>`;
 
   card.querySelectorAll('[data-confirm-event]').forEach(btn => btn.addEventListener('click', async () => {
@@ -5394,7 +5417,7 @@ function renderDashboard(){
   // de l'argent disponible, voir activeAccounts), mais jamais cachée — ce que
   // je dois encore au groupe est un engagement bien réel.
   const tonDu = totalTontineDue(), tonCreance = totalTontineOwed();
-  const tontineLine = (tonDu > 0 || tonCreance > 0)
+  const tontineLine = tontineOn && (tonDu > 0 || tonCreance > 0)
     ? `<div class="trend" style="opacity:.8;">🤝 ${[
         tonCreance > 0 ? `${fmt(tonCreance)} que vos tontines vous doivent` : null,
         tonDu > 0 ? `${fmt(tonDu)} qu'il vous reste à cotiser` : null,
@@ -12204,7 +12227,7 @@ function renderAssistant(){
 
   if(!chatInitialized){
     chatInitialized = true;
-    pushChatMessage('assistant', "Bonjour ! Je suis votre assistant financier POOSSER. Posez-moi une question sur votre budget, votre épargne, vos tontines ou votre solde — je réponds à partir des données de votre compte.");
+    pushChatMessage('assistant', "Bonjour ! Je suis votre assistant financier POOSSER. Posez-moi une question sur votre budget, votre épargne ou votre solde — je réponds à partir des données de votre compte.");
     renderChatSuggestions();
   }
   renderChatMessages();
@@ -12221,7 +12244,7 @@ function renderChatMessages(){
 }
 
 function renderChatSuggestions(){
-  const suggestions = ["Quel est mon solde ?", "Comment se porte mon budget Alimentation ?", "Dois-je m'inquiéter pour mes tontines ?", "Combien dois-je épargner pour mon fonds d'urgence ?"];
+  const suggestions = ["Quel est mon solde ?", "Comment se porte mon budget Alimentation ?", ...(tontineOn ? ["Dois-je m'inquiéter pour mes tontines ?"] : []), "Combien dois-je épargner pour mon fonds d'urgence ?"];
   document.getElementById('chatSuggestions').innerHTML = suggestions.map(s=>`<button type="button" class="chip" data-suggest="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('');
   document.querySelectorAll('[data-suggest]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
@@ -12250,6 +12273,7 @@ function answerQuestion(q){
     }
   }
   if(/tontine/.test(lower)){
+    if(!tontineOn) return "La tontine est en pause et reviendra plus tard, plus complète. En attendant, notez vos cotisations comme des dépenses, dans la catégorie Tontine.";
     if(!state.tontines.length) return "Vous n'avez pas encore de groupe de tontine enregistré. Créez-en un dans le module Tontine.";
     return state.tontines.map(t=>{
       const unpaid = t.members.filter(m=>!t.paidThisRound[m]);
@@ -12280,7 +12304,7 @@ function answerQuestion(q){
     return `Vos dépenses du mois totalisent ${fmt(dep)}. ${topCat ? "Le principal poste est \""+topCat[0]+"\" avec "+fmt(topCat[1])+"." : ""}`;
   }
 
-  return "Je peux vous renseigner sur votre solde, vos budgets par catégorie, votre épargne, vos tontines ou votre planner. Essayez par exemple : \"Comment se porte mon budget Transport ?\"";
+  return "Je peux vous renseigner sur votre solde, vos budgets par catégorie, votre épargne ou vos échéances. Essayez par exemple : \"Comment se porte mon budget Transport ?\"";
 }
 
 // Résumé des finances déjà calculé côté client, envoyé tel quel à

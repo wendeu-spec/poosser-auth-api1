@@ -1,7 +1,7 @@
 {
   "name": "POOSSER — Où va mon argent",
   "short_name": "POOSSER",
-  "description": "Votre gestionnaire financier personnel : budget, projets, tontines, planner.",
+  "description": "Votre gestionnaire financier personnel : budget, projets, épargne, échéances.",
   "start_url": "/app/?source=pwa",
   "scope": "/app/",
   "display": "standalone",

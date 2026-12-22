@@ -25,6 +25,7 @@
   "TRANSACTION_NOT_FOUND": "Transaction not found.",
   "BUDGET_NOT_FOUND": "Budget not found.",
   "SAVINGS_GOAL_NOT_FOUND": "Savings goal not found.",
+  "TONTINE_PAUSED": "Tontines are paused. Your groups are kept.",
   "TONTINE_NOT_FOUND": "Tontine not found.",
   "TONTINE_MEMBER_NOT_FOUND": "Tontine member not found.",
   "PLANNER_EVENT_NOT_FOUND": "Planner event not found.",

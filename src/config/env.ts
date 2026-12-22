@@ -163,6 +163,14 @@ const envSchema = z.object({
     .optional()
     .default("false")
     .transform((v) => ["true", "1", "yes", "on"].includes(v.trim().toLowerCase())),
+  // Tontine en pause pour le lancement (choix du 22/12/2026). false = la rubrique
+  // disparaît de l'application et aucune écriture n'est acceptée ; les groupes et
+  // leurs comptes restent en base. true la remet en service, sans migration.
+  TONTINE_ENABLED: z
+    .string()
+    .optional()
+    .default("false")
+    .transform((v) => ["true", "1", "yes", "on"].includes(v.trim().toLowerCase())),
   // Jours de tolérance après l'échéance avant de retomber au Gratuit.
   PLAN_GRACE_DAYS: z.coerce.number().int().min(0).max(90).default(7),
   // Durée de l'essai Premium offert à l'inscription.

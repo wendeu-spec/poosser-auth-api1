@@ -525,6 +525,11 @@ est toujours recalculé côté client, jamais stocké.
 
 ## Tontines
 
+**En pause par défaut** (`TONTINE_ENABLED=false`) : `GET /api/tontines` répond
+`{ tontines: [], enabled: false, paused: <nombre de groupes conservés> }` et toute autre
+route `/api/tontines/*` répond `403 TONTINE_PAUSED`. Rien n'est effacé en base ; mettre
+`TONTINE_ENABLED=true` remet la rubrique en service (`enabled: true`), dans l'application aussi.
+
 - `GET /api/tontines` → `{ tontines: [...] }`, chaque tontine incluant ses membres, le
   statut de cotisation du tour en cours (`paidThisRound`) avec sa date (`paidAtThisRound`,
   `null` si pas encore payé — utilisé par le résumé hebdomadaire pour compter les

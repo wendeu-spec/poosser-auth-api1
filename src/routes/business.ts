@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAccessToken } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
+import { env } from "../config/env.js";
 import { Errors } from "../lib/errors.js";
 import { suggestArchetype } from "../lib/projectArchetypes.js";
 import {
@@ -354,9 +355,16 @@ businessRouter.delete("/projects/:projectId/rubriques/:id", async (req, res) => 
 // ---------------------------------------------------------------------------
 // Tontines
 // ---------------------------------------------------------------------------
+// En pause (TONTINE_ENABLED=false) : la liste répond « vide » au lieu d'une
+// erreur, car l'application la lit au démarrage avec tout le reste. `paused`
+// dit combien de groupes sont mis de côté. Tout le reste est refusé, ce qui
+// protège aussi des anciennes versions encore ouvertes sur un téléphone.
 businessRouter.get("/tontines", async (req, res) => {
-  res.json({ tontines: await tontines.listTontines(req.auth!.userId) });
+  const list = await tontines.listTontines(req.auth!.userId);
+  if (!env.TONTINE_ENABLED) return void res.json({ tontines: [], enabled: false, paused: list.length });
+  res.json({ tontines: list, enabled: true });
 });
+businessRouter.use("/tontines", (_req, _res, next) => next(env.TONTINE_ENABLED ? undefined : Errors.tontinePaused()));
 businessRouter.get("/tontines/:id", async (req, res) => {
   const id = requireParamId(req.params.id);
   res.json({ tontine: await tontines.getTontine(req.auth!.userId, id) });
