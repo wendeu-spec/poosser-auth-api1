@@ -7,6 +7,11 @@ import { vi } from "vitest";
 // de l'ordre si un .env générique traîne aussi.
 loadEnv({ path: path.resolve(process.cwd(), ".env.test"), override: true });
 
+// La tontine est en pause par défaut (TONTINE_ENABLED) ; ses tests continuent
+// de tourner pour qu'elle reste prête à revenir. tontine-pause.test.ts couvre
+// la pause elle-même.
+process.env["TONTINE_ENABLED"] = "true";
+
 if (process.env["NODE_ENV"] !== "test") {
   // Filet de sécurité : on ne veut JAMAIS faire tourner cette suite (qui vide
   // des tables) contre autre chose que la base de test.

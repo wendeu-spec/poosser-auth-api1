@@ -156,16 +156,12 @@
   .nav-btn .ic { width: 18px; text-align: center; }
 
   .sidebar-foot { padding-top: 12px; border-top: 1px solid var(--border); margin-top: 10px; }
-  .theme-toggle {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 10px; border-radius: 10px; background: var(--surface-2);
-    border: 1px solid var(--border); font-size: 12px; color: var(--text-secondary);
-  }
-  .theme-toggle button {
-    border: none; background: var(--surface-1); color: var(--text-primary);
-    border-radius: 7px; padding: 4px 9px; font-size: 12px; cursor: pointer;
-    border: 1px solid var(--border);
-  }
+  .sidebar-foot .nav-btn { width: 100%; margin-bottom: 8px; }
+  .nav-more { margin-top: 10px; }
+  .nav-more .ic { font-size: 20px; line-height: 1; }
+  #navMore { display: flex; flex-direction: column; gap: 2px; }
+  #navMore[hidden] { display: none; }
+  #navMore .nav-btn { padding-left: 24px; }
 
   /* ---------- Main ---------- */
   /* min-width:0 : sans lui, un élément flex ne rétrécit jamais sous la largeur
@@ -504,7 +500,8 @@
   .project-detail-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
   .project-actions .btn { font-size: 13px; }
 
-  /* tontine */
+  /* tontine — en pause tant que le serveur ne répond pas « enabled » */
+  html:not(.tontine-on) [data-tontine-only] { display: none !important; }
   .tontine-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 16px; }
   .tontine-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;}
   .tontine-head h3 { margin: 0 0 4px; }
@@ -861,7 +858,6 @@
   .sidebar .brand-mark { box-shadow: 0 0 0 1px rgba(255,255,255,.16); }
   .user-badge { flex-wrap: wrap; row-gap: 4px; }
   .user-badge .name { flex: 1 1 100%; }
-  .theme-toggle select { max-width: 150px; min-width: 0; }
 
   /* ---------- Coller un SMS ---------- */
   .sms-panel { display: grid; gap: 8px; margin: -4px 0 16px; padding: 14px; border-radius: 14px; background: var(--primary-soft); border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent); }
@@ -1170,7 +1166,7 @@
      menu repliable » dans le CSS) : bouton ☰ qui ouvre le menu latéral. -->
 <div class="mobile-topbar">
   <button type="button" class="menu-btn" id="menuToggle" aria-label="Ouvrir le menu" aria-controls="appSidebar" aria-expanded="false">☰</button>
-  <div class="topbar-brand"><strong>POOSSER</strong><span id="topbarViewTitle">Tableau de bord</span></div>
+  <div class="topbar-brand"><strong>POOSSER</strong><span id="topbarViewTitle">Accueil</span></div>
 </div>
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -1180,35 +1176,32 @@
     <div class="brand-text"><strong>POOSSER</strong><span>Où va votre argent</span></div>
   </div>
   <nav>
-    <button class="nav-btn active" data-view="dashboard"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg></span><span class="lbl">Tableau de bord</span></button>
-    <button class="nav-btn" data-view="transactions"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/></svg></span><span class="lbl">Revenus &amp; Dépenses</span></button>
-    <button class="nav-btn" data-view="comptes"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg></span><span class="lbl">Comptes</span></button>
-    <button class="nav-btn" data-view="projets"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="lbl">Projets</span></button>
-    <button class="nav-btn" data-view="budget"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/></svg></span><span class="lbl">Budget</span></button>
-    <button class="nav-btn" data-view="epargne"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0v3a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M9 20h6M12 7v4"/></svg></span><span class="lbl">Épargne</span></button>
-    <button class="nav-btn" data-view="tontine"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="16" r="3"/><circle cx="19" cy="16" r="3"/></svg></span><span class="lbl">Tontine</span></button>
-    <button class="nav-btn" data-view="planner"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="lbl">Planner financier</span></button>
-    <button class="nav-btn" data-view="assistant"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg></span><span class="lbl">Assistant IA</span></button>
+    <button class="nav-btn active" data-view="dashboard"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg></span><span class="lbl">Accueil</span></button>
+    <button class="nav-btn" data-view="transactions"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/></svg></span><span class="lbl">Mes opérations</span></button>
     <button class="nav-btn" data-view="stats"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span><span class="lbl">Où va mon argent</span></button>
-    <button class="nav-btn" data-view="parametres"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="lbl">Paramètres</span></button>
+    <button class="nav-btn" data-view="comptes"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg></span><span class="lbl">Comptes</span></button>
+    <button class="nav-btn" data-view="budget"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/></svg></span><span class="lbl">Budget</span></button>
+    <button class="nav-btn" data-view="projets"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="lbl">Projets</span></button>
+    <!-- Outils moins courants : repliés, sauf ceux que la personne utilise déjà
+         (voir renderNav), qui remontent juste au-dessus. -->
+    <button type="button" class="nav-btn nav-more" id="navMoreBtn" aria-expanded="false" aria-controls="navMore"><span class="ic" aria-hidden="true">+</span><span class="lbl">Plus d'outils</span></button>
+    <div id="navMore" hidden>
+      <button class="nav-btn" data-view="epargne"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0v3a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M9 20h6M12 7v4"/></svg></span><span class="lbl">Épargne</span></button>
+      <button class="nav-btn" data-view="tontine" data-tontine-only><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="16" r="3"/><circle cx="19" cy="16" r="3"/></svg></span><span class="lbl">Tontine</span></button>
+      <button class="nav-btn" data-view="planner"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="lbl">Échéances</span></button>
+      <button class="nav-btn" data-view="assistant"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg></span><span class="lbl">Assistant</span></button>
+    </div>
   </nav>
   <div class="sidebar-foot">
+    <button class="nav-btn" data-view="parametres"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="lbl">Paramètres</span></button>
     <div class="user-badge">
       <span class="name" id="sidebarUserName">—</span>
-      <span style="display:flex; gap:10px;"><button type="button" id="changePinBtn">Changer le PIN</button><button type="button" id="logoutBtn">Déconnexion</button></span>
+      <button type="button" id="logoutBtn">Déconnexion</button>
     </div>
     <button type="button" class="plan-link" id="openSubscription">
       <span class="plan-link-label">Mon abonnement</span>
       <span class="plan-badge" id="sidebarPlanBadge">—</span>
     </button>
-    <div class="theme-toggle">
-      <span>Thème</span>
-      <button id="themeBtn" type="button">🌙 Sombre</button>
-    </div>
-    <!-- La devise a déménagé dans Paramètres › Préférences (maj39) : elle se
-         règle une fois pour toutes, elle n'avait pas sa place à côté d'un
-         interrupteur qu'on actionne tous les jours. Le thème reste ici, lui,
-         parce qu'on le bascule souvent. -->
   </div>
 </aside>
 
@@ -1240,7 +1233,7 @@
   <section class="view active" id="view-dashboard">
     <div class="page-head">
       <div>
-        <h1>Tableau de bord</h1>
+        <h1>Accueil</h1>
         <p>Bonjour 👋 — voici la situation financière du mois en cours.</p>
       </div>
       <button type="button" class="btn btn-primary" id="dashQuickAdd">+ Nouvelle opération</button>
@@ -2124,7 +2117,7 @@
   <section class="view" id="view-planner">
     <div class="page-head">
       <div>
-        <h1>Planner financier</h1>
+        <h1>Échéances</h1>
         <p>Associez vos tâches, rendez-vous et événements à des flux financiers à venir.</p>
         <div class="sub" style="margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <button class="btn btn-ghost" id="notifPermBtn" type="button" style="padding:6px 12px; font-size:12.5px;">🔔 Activer les notifications</button>
@@ -2271,7 +2264,7 @@
   <section class="view" id="view-assistant">
     <div class="page-head">
       <div>
-        <h1>Assistant IA</h1>
+        <h1>Assistant</h1>
         <p>Analyse de vos habitudes financières et recommandations personnalisées.</p>
       </div>
     </div>
@@ -2302,7 +2295,7 @@
     <div class="card" id="whereListCard" style="margin-bottom:18px;"></div>
 
     <button type="button" class="card wm-more" id="statsDetailToggle" aria-expanded="false" aria-controls="statsDetail">
-      <span><b>Analyses détaillées</b><small>Score, tendances, projections, tontine, projets</small></span><i aria-hidden="true">›</i>
+      <span><b>Analyses détaillées</b><small>Score, tendances, projections, projets</small></span><i aria-hidden="true">›</i>
     </button>
     <div id="statsDetail" hidden>
 
@@ -2354,7 +2347,7 @@
 
     <div class="tiles" id="statsProjectionTiles" style="margin-bottom:18px;"></div>
 
-    <div class="card" style="margin-bottom:18px;">
+    <div class="card" style="margin-bottom:18px;" data-tontine-only>
       <h3>Ponctualité des cotisations tontine</h3>
       <div class="sub">Délai de cotisation depuis le début du tour en cours, par membre — limité au tour actuel.</div>
       <div id="statsTontinePunctuality"></div>
@@ -2565,7 +2558,10 @@
           </select>
         </div>
       </div>
-      <div class="sub" style="margin-top:12px;">Le thème clair ou sombre se bascule depuis le menu, tout en bas — c'est un geste quotidien, il reste à portée de main.</div>
+      <div class="set-row" style="margin-top:12px;">
+        <div><strong>Thème</strong><div class="sub">Clair ou sombre, gardé sur cet appareil.</div></div>
+        <button type="button" class="btn btn-ghost" id="themeBtn">🌙 Sombre</button>
+      </div>
       </div>
     </div>
 
@@ -3176,6 +3172,7 @@ const AUTH_ERROR_MESSAGES = {
   SAVINGS_EXCEEDS_ACCOUNT: "Ce compte ne contient pas assez d'argent pour réserver ce montant.",
   SAVINGS_WITHDRAWAL_TOO_LARGE: "Vous ne pouvez pas retirer plus que l'épargne de cet objectif.",
   SAVINGS_GOAL_ACCOUNT_MISSING: "Cet objectif n'est rattaché à aucun compte. Modifiez-le pour choisir où se trouve l'argent.",
+  TONTINE_PAUSED: "La tontine est en pause. Vos groupes sont conservés.",
   TRANSFER_BACKS_SAVINGS: "Ce virement correspond à un mouvement d'épargne : passez par « − Retirer » dans le module Épargne.",
   ACCOUNT_ARCHIVED: "Ce compte est archivé : il ne peut plus recevoir de mouvement.",
   ACCOUNT_NOT_FOUND: "Compte introuvable.",
@@ -3578,6 +3575,25 @@ function mapTontineFromApi(t){
 /** Repli si le serveur ne renvoie rien (client en cache plus récent que l'API). */
 const DEFAULT_SECOURS_MOTIFS = ['Décès', 'Maladie', 'Naissance', 'Mariage', 'Scolarité', 'Incendie', 'Autre'];
 
+/**
+ * La tontine est en pause pour le lancement : c'est le serveur qui le dit
+ * (TONTINE_ENABLED). Les groupes et leurs comptes sont gardés, donc aucun
+ * solde ne change ; on prévient une fois ceux qui en avaient un.
+ */
+let tontineOn = false;
+function setTontineOn(on, paused){
+  tontineOn = on;
+  document.documentElement.classList.toggle('tontine-on', on);
+  const key = 'poosser.tontinePause.' + (session.user ? session.user.id : '');
+  if(on || !paused || storageGet(key)) return;
+  storageSet(key, '1');
+  showToast({
+    title: 'La Tontine est en pause',
+    body: "Elle reviendra plus tard, plus complète. Vos groupes sont gardés et vos soldes ne changent pas. En attendant, notez vos cotisations comme des dépenses, dans la catégorie Tontine.",
+    actions: [{ label: "J'ai compris", primary: true }],
+  });
+}
+
 /** Une tontine ne déplace d'argent que si elle a une cagnotte ET un membre désigné. */
 function tontineTracksMoney(t){ return Boolean(t.accountId && t.myMemberId); }
 
@@ -3632,6 +3648,7 @@ async function bootstrapAfterAuth(){
     state.goals = goalRes.savingsGoals.map(mapGoalFromApi);
     state.savingsContributions = contribRes.savingsGoalContributions.map(mapSavingsContributionFromApi);
     state.tontines = tonRes.tontines.map(mapTontineFromApi);
+    setTontineOn(tonRes.enabled !== false, tonRes.paused || 0);
     state.plannerEvents = evRes.plannerEvents.map(mapEventFromApi);
     state.projects = projRes.projects.map(mapProjectFromApi);
     state.rubriques = rubRes.rubriques.map(mapRubriqueFromApi);
@@ -4427,11 +4444,14 @@ function initVoiceInput(btnId, statusId, onParsed){
 
 /* ===================== NAVIGATION ===================== */
 function switchToView(viewName){
+  if(viewName === 'tontine' && !tontineOn) viewName = 'dashboard';
   // Quitter le formulaire pour une autre rubrique abandonne le retour prévu
   // vers le projet (voir txReturnProjectId).
   if(viewName !== 'transactions') txReturnProjectId = null;
   if(viewName !== 'budget') guideBackHome = false; // idem pour le retour vers l'accueil guidé
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.view===viewName));
+  // La rubrique ouverte doit se voir dans le menu.
+  if(document.querySelector('#navMore .nav-btn.active')) setNavMore(true);
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active', v.id==='view-'+viewName));
   // Petit écran : la barre du haut affiche la rubrique ouverte, et le menu se referme.
   const activeBtn = document.querySelector(`.nav-btn[data-view="${viewName}"]`);
@@ -4501,7 +4521,7 @@ const PLAN_STATUS_LABELS = {
 const PLAN_HIGHLIGHTS = {
   gratuit: ['2 comptes', '3 budgets', '15 SMS collés par mois', '3 mois d\'historique'],
   standard: ['Comptes et budgets illimités', 'SMS collés illimités', 'Historique complet', '3 projets'],
-  premium: ['Tout le Standard', 'Projets et tontines illimités', 'Statistiques avancées', '150 questions par mois'],
+  premium: ['Tout le Standard', 'Projets illimités', 'Statistiques avancées', '150 questions par mois'],
   famille: ['Le Premium pour 5 personnes', 'Chacun ses comptes', 'Budget de foyer commun'],
   executive: ['Tout le Premium', 'Séparation perso / activité', 'Accès partagé à 3 personnes', 'Support prioritaire'],
 };
@@ -4549,7 +4569,7 @@ function renderSubscription(){
     <h3>Formule ${escapeHtml(s.planName)} <span class="plan-tag">${escapeHtml(PLAN_STATUS_LABELS[s.status] || s.status)}</span></h3>
     <div class="sub">${echeance ? 'Valable jusqu\'au ' + echeance + '.' : 'Sans échéance.'}</div>
     <div class="tiles" style="margin-top:14px; margin-bottom:0;">
-      ${Object.keys(PLAN_RESOURCE_LABELS).map(r => `
+      ${Object.keys(PLAN_RESOURCE_LABELS).filter(r => tontineOn || r !== 'tontine').map(r => `
         <div class="tile">
           <div class="label">${escapeHtml(PLAN_RESOURCE_LABELS[r])}</div>
           <div class="value">${planLimitLabel(r)}</div>
@@ -5016,7 +5036,7 @@ document.getElementById('planDialogSee').addEventListener('click', () => {
   const dlg = document.getElementById('pinDialog');
   const msg = document.getElementById('pinMsg');
   const ids = ['pinCurrent','pinNew','pinNew2'];
-  document.getElementById('changePinBtn').addEventListener('click', ()=>{
+  document.getElementById('setChangeLoginPin').addEventListener('click', ()=>{
     ids.forEach(id=> document.getElementById(id).value = '');
     msg.textContent = ''; msg.style.color = '';
     setMobileNavOpen(false);
@@ -5125,20 +5145,54 @@ function retourAccueilDeSection(view){
   if(view === 'comptes' && selectedAccountId) backToAccountList();
   if(view === 'projets' && selectedProjectId) backToProjectList();
 }
-document.querySelectorAll('.nav-btn').forEach(btn=>{
+/**
+ * Menu réduit : un outil déjà utilisé remonte dans le menu principal, les
+ * autres restent sous « Plus d'outils ». On déplace les boutons existants,
+ * et seulement si leur place change, pour ne pas perdre le focus.
+ */
+const NAV_TOOLS = {
+  epargne: () => state.goals.length > 0,
+  tontine: () => state.tontines.length > 0,
+  planner: () => state.plannerEvents.length > 0,
+  assistant: () => storageGet(assistantUsedKey()) === '1',
+};
+function assistantUsedKey(){ return 'poosser.assistant.' + (session.user ? session.user.id : ''); }
+function setNavMore(open){
+  document.getElementById('navMore').hidden = !open;
+  const btn = document.getElementById('navMoreBtn');
+  btn.setAttribute('aria-expanded', String(open));
+  btn.querySelector('.ic').textContent = open ? '−' : '+';
+}
+function renderNav(){
+  const more = document.getElementById('navMore');
+  const moreBtn = document.getElementById('navMoreBtn');
+  const place = Object.entries(NAV_TOOLS).map(([view, used])=>[document.querySelector(`.nav-btn[data-view="${view}"]`), used()]);
+  if(place.some(([b, used])=> used === more.contains(b))){
+    place.forEach(([b, used])=> used ? moreBtn.before(b) : more.append(b));
+  }
+  moreBtn.style.display = [...more.children].some(b => tontineOn || !b.hasAttribute('data-tontine-only')) ? '' : 'none';
+}
+document.getElementById('navMoreBtn').addEventListener('click', ()=> setNavMore(document.getElementById('navMore').hidden));
+
+document.querySelectorAll('.nav-btn[data-view]').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     retourAccueilDeSection(btn.dataset.view);
     switchToView(btn.dataset.view);
   });
 });
 
+const THEME_KEY = 'poosser.theme';
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeBtn').textContent = theme === 'dark' ? '☀️ Clair' : '🌙 Sombre';
+}
 document.getElementById('themeBtn').addEventListener('click', ()=>{
-  const html = document.documentElement;
-  const isDark = html.getAttribute('data-theme') === 'dark';
-  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-  document.getElementById('themeBtn').textContent = isDark ? '🌙 Sombre' : '☀️ Clair';
+  const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  storageSet(THEME_KEY, theme);
+  applyTheme(theme);
   renderAll(); // re-render charts that use resolved hex
 });
+if(storageGet(THEME_KEY) === 'dark') applyTheme('dark');
 
 // Devise du compte — une seule à la fois, partagée par tous les montants
 // (pas de multi-devises par transaction, voir currencyCode() plus haut).
@@ -5264,7 +5318,7 @@ function renderWeeklySummary(){
     </div>
     <div style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px;">
       ${s.topCategory ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🏷️ Top dépense : <b>${escapeHtml(s.topCategory.category)}</b> (${fmt(s.topCategory.amount)})</span>` : ''}
-      <span class="pill" style="padding:6px 12px; font-size:12.5px;">🤝 Tontine : <b>${s.tontinePaidCount}</b> cotisation(s) payée(s) cette semaine</span>
+      ${tontineOn ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🤝 Tontine : <b>${s.tontinePaidCount}</b> cotisation(s) payée(s) cette semaine</span>` : ''}
       <span class="pill" style="padding:6px 12px; font-size:12.5px;">💰 Épargne : <b>${fmt(s.epargneTotal)}</b> ${s.epargneTotal >= 0 ? 'mis de côté' : 'de variation'} cette semaine${s.epargneRetraits > 0 ? ` (dont ${fmt(s.epargneRetraits)} retiré(s))` : ''}${epargneLines ? ' · ' + escapeHtml(epargneLines) : ''}</span>
     </div>`;
 }
@@ -5331,7 +5385,7 @@ function renderRemindersCard(){
 
   card.innerHTML = `
     <h3>🔔 À confirmer</h3>
-    <div class="sub">Échéances du Planner et cotisations à venir : un geste enregistre le mouvement sur le bon compte.</div>
+    <div class="sub">Échéances${tontineOn ? ' et cotisations' : ''} à venir : un geste enregistre le mouvement sur le bon compte.</div>
     <div class="due-list">${eventRows}${tontineRows}</div>`;
 
   card.querySelectorAll('[data-confirm-event]').forEach(btn => btn.addEventListener('click', async () => {
@@ -5363,7 +5417,7 @@ function renderDashboard(){
   // de l'argent disponible, voir activeAccounts), mais jamais cachée — ce que
   // je dois encore au groupe est un engagement bien réel.
   const tonDu = totalTontineDue(), tonCreance = totalTontineOwed();
-  const tontineLine = (tonDu > 0 || tonCreance > 0)
+  const tontineLine = tontineOn && (tonDu > 0 || tonCreance > 0)
     ? `<div class="trend" style="opacity:.8;">🤝 ${[
         tonCreance > 0 ? `${fmt(tonCreance)} que vos tontines vous doivent` : null,
         tonDu > 0 ? `${fmt(tonDu)} qu'il vous reste à cotiser` : null,
@@ -5425,6 +5479,7 @@ const GUIDE_ACCOUNTS = [
 ];
 
 function guideReset(){
+  setNavMore(false);
   guideDataLoaded = guideWelcomed = guideForm = guideBackHome = false;
   guideFlagMem = null;
   document.getElementById('guideBox').innerHTML = '';
@@ -8655,8 +8710,6 @@ document.getElementById('setProfileForm').addEventListener('submit', async (e)=>
 /* ---- Câblage des boutons de l'onglet ---- */
 // Le code de connexion a déjà son dialogue dans le menu : on le réutilise au
 // lieu d'en écrire un second qui divergerait.
-document.getElementById('setChangeLoginPin').addEventListener('click', ()=>
-  document.getElementById('changePinBtn').click());
 
 document.getElementById('setOpenSubscription').addEventListener('click', showSubscription);
 
@@ -11784,7 +11837,7 @@ function renderBudgetProposalBanner(){
           renderBudgetProposalBanner();
           showToast({
             title: `Le budget de ${monthLabelFr(result.proposal.target_month)} a été appliqué`,
-            body: "Il n'avait pas été validé à temps. Vous pouvez le modifier à tout moment dans Planner financier et Budget.",
+            body: "Il n'avait pas été validé à temps. Vous pouvez le modifier à tout moment dans Échéances et Budget.",
             actions: [{ label: 'Voir le budget', primary: true, onClick: () => switchToView('budget') }, { label: 'Plus tard' }],
           });
           bootstrapAfterAuth();
@@ -12174,7 +12227,7 @@ function renderAssistant(){
 
   if(!chatInitialized){
     chatInitialized = true;
-    pushChatMessage('assistant', "Bonjour ! Je suis votre assistant financier POOSSER. Posez-moi une question sur votre budget, votre épargne, vos tontines ou votre solde — je réponds à partir des données de votre compte.");
+    pushChatMessage('assistant', "Bonjour ! Je suis votre assistant financier POOSSER. Posez-moi une question sur votre budget, votre épargne ou votre solde — je réponds à partir des données de votre compte.");
     renderChatSuggestions();
   }
   renderChatMessages();
@@ -12191,7 +12244,7 @@ function renderChatMessages(){
 }
 
 function renderChatSuggestions(){
-  const suggestions = ["Quel est mon solde ?", "Comment se porte mon budget Alimentation ?", "Dois-je m'inquiéter pour mes tontines ?", "Combien dois-je épargner pour mon fonds d'urgence ?"];
+  const suggestions = ["Quel est mon solde ?", "Comment se porte mon budget Alimentation ?", ...(tontineOn ? ["Dois-je m'inquiéter pour mes tontines ?"] : []), "Combien dois-je épargner pour mon fonds d'urgence ?"];
   document.getElementById('chatSuggestions').innerHTML = suggestions.map(s=>`<button type="button" class="chip" data-suggest="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('');
   document.querySelectorAll('[data-suggest]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
@@ -12220,6 +12273,7 @@ function answerQuestion(q){
     }
   }
   if(/tontine/.test(lower)){
+    if(!tontineOn) return "La tontine est en pause et reviendra plus tard, plus complète. En attendant, notez vos cotisations comme des dépenses, dans la catégorie Tontine.";
     if(!state.tontines.length) return "Vous n'avez pas encore de groupe de tontine enregistré. Créez-en un dans le module Tontine.";
     return state.tontines.map(t=>{
       const unpaid = t.members.filter(m=>!t.paidThisRound[m]);
@@ -12250,7 +12304,7 @@ function answerQuestion(q){
     return `Vos dépenses du mois totalisent ${fmt(dep)}. ${topCat ? "Le principal poste est \""+topCat[0]+"\" avec "+fmt(topCat[1])+"." : ""}`;
   }
 
-  return "Je peux vous renseigner sur votre solde, vos budgets par catégorie, votre épargne, vos tontines ou votre planner. Essayez par exemple : \"Comment se porte mon budget Transport ?\"";
+  return "Je peux vous renseigner sur votre solde, vos budgets par catégorie, votre épargne ou vos échéances. Essayez par exemple : \"Comment se porte mon budget Transport ?\"";
 }
 
 // Résumé des finances déjà calculé côté client, envoyé tel quel à
@@ -12300,6 +12354,8 @@ document.getElementById('chatForm').addEventListener('submit', async (e)=>{
   const input = document.getElementById('chatInput');
   const q = input.value.trim();
   if(!q) return;
+  storageSet(assistantUsedKey(), '1');
+  renderNav();
   pushChatMessage('user', q);
   input.value = '';
   renderChatMessages();
@@ -13147,6 +13203,7 @@ function renderStats(){
 
 /* ===================== RENDER ALL ===================== */
 function renderAll(){
+  renderNav();
   renderDashboard();
   renderAccounts();
   renderTxFilters();

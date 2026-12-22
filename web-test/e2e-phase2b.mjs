@@ -77,6 +77,7 @@ const alerts = [];
   }
 
   console.log('--- Épargne (savings goal + contribution) ---');
+  await page.click('#navMoreBtn'); // outils repliés dans le menu
   await page.click('[data-view="epargne"]');
   await page.click('#openGoalForm');
   await page.fill('#goalName', 'Fonds e2e');

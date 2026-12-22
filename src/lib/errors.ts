@@ -67,6 +67,7 @@ export const Errors = {
   projectNotFound: () => new AppError("PROJECT_NOT_FOUND", 404),
   rubriqueNotFound: () => new AppError("RUBRIQUE_NOT_FOUND", 404),
   savingsGoalNotFound: () => new AppError("SAVINGS_GOAL_NOT_FOUND", 404),
+  tontinePaused: () => new AppError("TONTINE_PAUSED", 403),
   tontineNotFound: () => new AppError("TONTINE_NOT_FOUND", 404),
   tontineMemberNotFound: () => new AppError("TONTINE_MEMBER_NOT_FOUND", 404),
   plannerEventNotFound: () => new AppError("PLANNER_EVENT_NOT_FOUND", 404),
