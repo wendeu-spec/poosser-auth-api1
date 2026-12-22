@@ -156,16 +156,12 @@
   .nav-btn .ic { width: 18px; text-align: center; }
 
   .sidebar-foot { padding-top: 12px; border-top: 1px solid var(--border); margin-top: 10px; }
-  .theme-toggle {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 10px; border-radius: 10px; background: var(--surface-2);
-    border: 1px solid var(--border); font-size: 12px; color: var(--text-secondary);
-  }
-  .theme-toggle button {
-    border: none; background: var(--surface-1); color: var(--text-primary);
-    border-radius: 7px; padding: 4px 9px; font-size: 12px; cursor: pointer;
-    border: 1px solid var(--border);
-  }
+  .sidebar-foot .nav-btn { width: 100%; margin-bottom: 8px; }
+  .nav-more { margin-top: 10px; }
+  .nav-more .ic { font-size: 20px; line-height: 1; }
+  #navMore { display: flex; flex-direction: column; gap: 2px; }
+  #navMore[hidden] { display: none; }
+  #navMore .nav-btn { padding-left: 24px; }
 
   /* ---------- Main ---------- */
   /* min-width:0 : sans lui, un élément flex ne rétrécit jamais sous la largeur
@@ -861,7 +857,6 @@
   .sidebar .brand-mark { box-shadow: 0 0 0 1px rgba(255,255,255,.16); }
   .user-badge { flex-wrap: wrap; row-gap: 4px; }
   .user-badge .name { flex: 1 1 100%; }
-  .theme-toggle select { max-width: 150px; min-width: 0; }
 
   /* ---------- Coller un SMS ---------- */
   .sms-panel { display: grid; gap: 8px; margin: -4px 0 16px; padding: 14px; border-radius: 14px; background: var(--primary-soft); border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent); }
@@ -1170,7 +1165,7 @@
      menu repliable » dans le CSS) : bouton ☰ qui ouvre le menu latéral. -->
 <div class="mobile-topbar">
   <button type="button" class="menu-btn" id="menuToggle" aria-label="Ouvrir le menu" aria-controls="appSidebar" aria-expanded="false">☰</button>
-  <div class="topbar-brand"><strong>POOSSER</strong><span id="topbarViewTitle">Tableau de bord</span></div>
+  <div class="topbar-brand"><strong>POOSSER</strong><span id="topbarViewTitle">Accueil</span></div>
 </div>
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -1180,35 +1175,32 @@
     <div class="brand-text"><strong>POOSSER</strong><span>Où va votre argent</span></div>
   </div>
   <nav>
-    <button class="nav-btn active" data-view="dashboard"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg></span><span class="lbl">Tableau de bord</span></button>
-    <button class="nav-btn" data-view="transactions"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/></svg></span><span class="lbl">Revenus &amp; Dépenses</span></button>
-    <button class="nav-btn" data-view="comptes"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg></span><span class="lbl">Comptes</span></button>
-    <button class="nav-btn" data-view="projets"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="lbl">Projets</span></button>
-    <button class="nav-btn" data-view="budget"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/></svg></span><span class="lbl">Budget</span></button>
-    <button class="nav-btn" data-view="epargne"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0v3a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M9 20h6M12 7v4"/></svg></span><span class="lbl">Épargne</span></button>
-    <button class="nav-btn" data-view="tontine"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="16" r="3"/><circle cx="19" cy="16" r="3"/></svg></span><span class="lbl">Tontine</span></button>
-    <button class="nav-btn" data-view="planner"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="lbl">Planner financier</span></button>
-    <button class="nav-btn" data-view="assistant"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg></span><span class="lbl">Assistant IA</span></button>
+    <button class="nav-btn active" data-view="dashboard"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg></span><span class="lbl">Accueil</span></button>
+    <button class="nav-btn" data-view="transactions"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/></svg></span><span class="lbl">Mes opérations</span></button>
     <button class="nav-btn" data-view="stats"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span><span class="lbl">Où va mon argent</span></button>
-    <button class="nav-btn" data-view="parametres"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="lbl">Paramètres</span></button>
+    <button class="nav-btn" data-view="comptes"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg></span><span class="lbl">Comptes</span></button>
+    <button class="nav-btn" data-view="budget"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/></svg></span><span class="lbl">Budget</span></button>
+    <button class="nav-btn" data-view="projets"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="lbl">Projets</span></button>
+    <!-- Outils moins courants : repliés, sauf ceux que la personne utilise déjà
+         (voir renderNav), qui remontent juste au-dessus. -->
+    <button type="button" class="nav-btn nav-more" id="navMoreBtn" aria-expanded="false" aria-controls="navMore"><span class="ic" aria-hidden="true">+</span><span class="lbl">Plus d'outils</span></button>
+    <div id="navMore" hidden>
+      <button class="nav-btn" data-view="epargne"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0v3a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M9 20h6M12 7v4"/></svg></span><span class="lbl">Épargne</span></button>
+      <button class="nav-btn" data-view="tontine"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="16" r="3"/><circle cx="19" cy="16" r="3"/></svg></span><span class="lbl">Tontine</span></button>
+      <button class="nav-btn" data-view="planner"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="lbl">Échéances</span></button>
+      <button class="nav-btn" data-view="assistant"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg></span><span class="lbl">Assistant</span></button>
+    </div>
   </nav>
   <div class="sidebar-foot">
+    <button class="nav-btn" data-view="parametres"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="lbl">Paramètres</span></button>
     <div class="user-badge">
       <span class="name" id="sidebarUserName">—</span>
-      <span style="display:flex; gap:10px;"><button type="button" id="changePinBtn">Changer le PIN</button><button type="button" id="logoutBtn">Déconnexion</button></span>
+      <button type="button" id="logoutBtn">Déconnexion</button>
     </div>
     <button type="button" class="plan-link" id="openSubscription">
       <span class="plan-link-label">Mon abonnement</span>
       <span class="plan-badge" id="sidebarPlanBadge">—</span>
     </button>
-    <div class="theme-toggle">
-      <span>Thème</span>
-      <button id="themeBtn" type="button">🌙 Sombre</button>
-    </div>
-    <!-- La devise a déménagé dans Paramètres › Préférences (maj39) : elle se
-         règle une fois pour toutes, elle n'avait pas sa place à côté d'un
-         interrupteur qu'on actionne tous les jours. Le thème reste ici, lui,
-         parce qu'on le bascule souvent. -->
   </div>
 </aside>
 
@@ -1240,7 +1232,7 @@
   <section class="view active" id="view-dashboard">
     <div class="page-head">
       <div>
-        <h1>Tableau de bord</h1>
+        <h1>Accueil</h1>
         <p>Bonjour 👋 — voici la situation financière du mois en cours.</p>
       </div>
       <button type="button" class="btn btn-primary" id="dashQuickAdd">+ Nouvelle opération</button>
@@ -2124,7 +2116,7 @@
   <section class="view" id="view-planner">
     <div class="page-head">
       <div>
-        <h1>Planner financier</h1>
+        <h1>Échéances</h1>
         <p>Associez vos tâches, rendez-vous et événements à des flux financiers à venir.</p>
         <div class="sub" style="margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <button class="btn btn-ghost" id="notifPermBtn" type="button" style="padding:6px 12px; font-size:12.5px;">🔔 Activer les notifications</button>
@@ -2271,7 +2263,7 @@
   <section class="view" id="view-assistant">
     <div class="page-head">
       <div>
-        <h1>Assistant IA</h1>
+        <h1>Assistant</h1>
         <p>Analyse de vos habitudes financières et recommandations personnalisées.</p>
       </div>
     </div>
@@ -2565,7 +2557,10 @@
           </select>
         </div>
       </div>
-      <div class="sub" style="margin-top:12px;">Le thème clair ou sombre se bascule depuis le menu, tout en bas — c'est un geste quotidien, il reste à portée de main.</div>
+      <div class="set-row" style="margin-top:12px;">
+        <div><strong>Thème</strong><div class="sub">Clair ou sombre, gardé sur cet appareil.</div></div>
+        <button type="button" class="btn btn-ghost" id="themeBtn">🌙 Sombre</button>
+      </div>
       </div>
     </div>
 
@@ -4432,6 +4427,8 @@ function switchToView(viewName){
   if(viewName !== 'transactions') txReturnProjectId = null;
   if(viewName !== 'budget') guideBackHome = false; // idem pour le retour vers l'accueil guidé
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.view===viewName));
+  // La rubrique ouverte doit se voir dans le menu.
+  if(document.querySelector('#navMore .nav-btn.active')) setNavMore(true);
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active', v.id==='view-'+viewName));
   // Petit écran : la barre du haut affiche la rubrique ouverte, et le menu se referme.
   const activeBtn = document.querySelector(`.nav-btn[data-view="${viewName}"]`);
@@ -5016,7 +5013,7 @@ document.getElementById('planDialogSee').addEventListener('click', () => {
   const dlg = document.getElementById('pinDialog');
   const msg = document.getElementById('pinMsg');
   const ids = ['pinCurrent','pinNew','pinNew2'];
-  document.getElementById('changePinBtn').addEventListener('click', ()=>{
+  document.getElementById('setChangeLoginPin').addEventListener('click', ()=>{
     ids.forEach(id=> document.getElementById(id).value = '');
     msg.textContent = ''; msg.style.color = '';
     setMobileNavOpen(false);
@@ -5125,20 +5122,54 @@ function retourAccueilDeSection(view){
   if(view === 'comptes' && selectedAccountId) backToAccountList();
   if(view === 'projets' && selectedProjectId) backToProjectList();
 }
-document.querySelectorAll('.nav-btn').forEach(btn=>{
+/**
+ * Menu réduit : un outil déjà utilisé remonte dans le menu principal, les
+ * autres restent sous « Plus d'outils ». On déplace les boutons existants,
+ * et seulement si leur place change, pour ne pas perdre le focus.
+ */
+const NAV_TOOLS = {
+  epargne: () => state.goals.length > 0,
+  tontine: () => state.tontines.length > 0,
+  planner: () => state.plannerEvents.length > 0,
+  assistant: () => storageGet(assistantUsedKey()) === '1',
+};
+function assistantUsedKey(){ return 'poosser.assistant.' + (session.user ? session.user.id : ''); }
+function setNavMore(open){
+  document.getElementById('navMore').hidden = !open;
+  const btn = document.getElementById('navMoreBtn');
+  btn.setAttribute('aria-expanded', String(open));
+  btn.querySelector('.ic').textContent = open ? '−' : '+';
+}
+function renderNav(){
+  const more = document.getElementById('navMore');
+  const moreBtn = document.getElementById('navMoreBtn');
+  const place = Object.entries(NAV_TOOLS).map(([view, used])=>[document.querySelector(`.nav-btn[data-view="${view}"]`), used()]);
+  if(place.some(([b, used])=> used === more.contains(b))){
+    place.forEach(([b, used])=> used ? moreBtn.before(b) : more.append(b));
+  }
+  moreBtn.style.display = more.children.length ? '' : 'none';
+}
+document.getElementById('navMoreBtn').addEventListener('click', ()=> setNavMore(document.getElementById('navMore').hidden));
+
+document.querySelectorAll('.nav-btn[data-view]').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     retourAccueilDeSection(btn.dataset.view);
     switchToView(btn.dataset.view);
   });
 });
 
+const THEME_KEY = 'poosser.theme';
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeBtn').textContent = theme === 'dark' ? '☀️ Clair' : '🌙 Sombre';
+}
 document.getElementById('themeBtn').addEventListener('click', ()=>{
-  const html = document.documentElement;
-  const isDark = html.getAttribute('data-theme') === 'dark';
-  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-  document.getElementById('themeBtn').textContent = isDark ? '🌙 Sombre' : '☀️ Clair';
+  const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  storageSet(THEME_KEY, theme);
+  applyTheme(theme);
   renderAll(); // re-render charts that use resolved hex
 });
+if(storageGet(THEME_KEY) === 'dark') applyTheme('dark');
 
 // Devise du compte — une seule à la fois, partagée par tous les montants
 // (pas de multi-devises par transaction, voir currencyCode() plus haut).
@@ -5331,7 +5362,7 @@ function renderRemindersCard(){
 
   card.innerHTML = `
     <h3>🔔 À confirmer</h3>
-    <div class="sub">Échéances du Planner et cotisations à venir : un geste enregistre le mouvement sur le bon compte.</div>
+    <div class="sub">Échéances et cotisations à venir : un geste enregistre le mouvement sur le bon compte.</div>
     <div class="due-list">${eventRows}${tontineRows}</div>`;
 
   card.querySelectorAll('[data-confirm-event]').forEach(btn => btn.addEventListener('click', async () => {
@@ -5425,6 +5456,7 @@ const GUIDE_ACCOUNTS = [
 ];
 
 function guideReset(){
+  setNavMore(false);
   guideDataLoaded = guideWelcomed = guideForm = guideBackHome = false;
   guideFlagMem = null;
   document.getElementById('guideBox').innerHTML = '';
@@ -8655,8 +8687,6 @@ document.getElementById('setProfileForm').addEventListener('submit', async (e)=>
 /* ---- Câblage des boutons de l'onglet ---- */
 // Le code de connexion a déjà son dialogue dans le menu : on le réutilise au
 // lieu d'en écrire un second qui divergerait.
-document.getElementById('setChangeLoginPin').addEventListener('click', ()=>
-  document.getElementById('changePinBtn').click());
 
 document.getElementById('setOpenSubscription').addEventListener('click', showSubscription);
 
@@ -11784,7 +11814,7 @@ function renderBudgetProposalBanner(){
           renderBudgetProposalBanner();
           showToast({
             title: `Le budget de ${monthLabelFr(result.proposal.target_month)} a été appliqué`,
-            body: "Il n'avait pas été validé à temps. Vous pouvez le modifier à tout moment dans Planner financier et Budget.",
+            body: "Il n'avait pas été validé à temps. Vous pouvez le modifier à tout moment dans Échéances et Budget.",
             actions: [{ label: 'Voir le budget', primary: true, onClick: () => switchToView('budget') }, { label: 'Plus tard' }],
           });
           bootstrapAfterAuth();
@@ -12300,6 +12330,8 @@ document.getElementById('chatForm').addEventListener('submit', async (e)=>{
   const input = document.getElementById('chatInput');
   const q = input.value.trim();
   if(!q) return;
+  storageSet(assistantUsedKey(), '1');
+  renderNav();
   pushChatMessage('user', q);
   input.value = '';
   renderChatMessages();
@@ -13147,6 +13179,7 @@ function renderStats(){
 
 /* ===================== RENDER ALL ===================== */
 function renderAll(){
+  renderNav();
   renderDashboard();
   renderAccounts();
   renderTxFilters();
