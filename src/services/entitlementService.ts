@@ -3,8 +3,8 @@ import { pool } from "../db/pool.js";
 import { env } from "../config/env.js";
 import { Errors } from "../lib/errors.js";
 import {
-  FREE_PLAN, PLANS, planByCode, planForFeature, planForQuota, planForResourceLimit,
-  type CountedResource, type Feature, type PlanCode, type PlanDefinition, type Quota,
+  FREE_PLAN, PLANS, planByCode, planForQuota, planForResourceLimit,
+  type CountedResource, type PlanCode, type PlanDefinition, type Quota,
 } from "../config/plans.js";
 
 /**
@@ -13,7 +13,7 @@ import {
  * Pourquoi un seul module : l'API compte une vingtaine de routes de création.
  * Disséminer les contrôles garantit d'en oublier un, et une limite oubliée
  * rend la formule payante contournable. Ici, toute limite passe par
- * assertCanCreate / assertFeature / consumeQuota, et un test
+ * assertCanCreate / consumeQuota, et un test
  * (tests/plan-limits.test.ts) vérifie qu'aucune ressource limitée n'y échappe.
  *
  * Les contrôles vivent dans les SERVICES, pas dans les routes : certaines
@@ -144,26 +144,6 @@ export async function assertCanCreate(
 }
 
 // ---------------------------------------------------------------------------
-// Fonctions tout ou rien
-// ---------------------------------------------------------------------------
-
-export async function assertFeature(
-  userId: string,
-  feature: Feature,
-  db: Queryable = pool,
-): Promise<void> {
-  if (!env.PLANS_ENFORCED) return;
-  const { plan } = await getEntitlements(userId, db);
-  if (plan.features[feature]) return;
-  const upgrade = planForFeature(feature);
-  throw Errors.planFeatureRequired({
-    feature,
-    plan: plan.code,
-    upgradeTo: upgrade?.code ?? null,
-  });
-}
-
-// ---------------------------------------------------------------------------
 // Quotas mensuels
 // ---------------------------------------------------------------------------
 
@@ -236,26 +216,6 @@ function nextMonthIso(now = new Date()): string {
 }
 
 // ---------------------------------------------------------------------------
-// Fenêtre d'historique
-// ---------------------------------------------------------------------------
-
-/**
- * Date la plus ancienne consultable DANS L'APPLICATION (null = sans limite).
- *
- * Ne s'applique jamais à l'export, accessible à toutes les formules : limiter
- * l'affichage est un argument commercial, enfermer quelqu'un hors de ses
- * propres données n'en est pas un.
- */
-export async function historyFloor(userId: string, db: Queryable = pool): Promise<string | null> {
-  if (!env.PLANS_ENFORCED) return null;
-  const { plan } = await getEntitlements(userId, db);
-  if (plan.historyMonths === null) return null;
-  const now = new Date();
-  const floor = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - plan.historyMonths + 1, 1));
-  return floor.toISOString().slice(0, 10);
-}
-
-// ---------------------------------------------------------------------------
 // Attribution d'une formule
 // ---------------------------------------------------------------------------
 
@@ -310,12 +270,14 @@ export async function getSubscriptionView(userId: string) {
     currentPeriodEnd: ent.currentPeriodEnd,
     enforced: ent.enforced,
     limits: ent.plan.limits,
-    features: ent.plan.features,
-    historyMonths: ent.plan.historyMonths,
     usage: {
       sms_parse: { used: smsUsed, limit: ent.plan.quotas.sms_parse },
       assistant: { used: assistantUsed, limit: ent.plan.quotas.assistant },
     },
+    // Grille complète : l'app affiche les vraies limites, sans les recopier.
+    plans: Object.values(PLANS)
+      .sort((a, b) => a.rank - b.rank)
+      .map((p) => ({ code: p.code, name: p.name, limits: p.limits, quotas: p.quotas, prices: p.prices })),
     prices: Object.fromEntries(
       Object.values(PLANS).map((p) => [p.code, p.prices]),
     ),

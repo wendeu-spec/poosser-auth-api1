@@ -222,6 +222,18 @@ describe("Planner : seules les échéances récurrentes sont limitées", () => {
   });
 });
 
+describe("Forfait Standard", () => {
+  it("s'arrête à 6 comptes et propose le Premium", async () => {
+    const { auth: a, userId } = await freeUser();
+    await grantPlan(userId, { planCode: "standard", status: "active", periodEnd: monthsFromNow(1) });
+    setEnforced(true);
+    for (let i = 0; i < 5; i++) expect((await CREATE.account(a, i)).status).toBe(201); // + Espèces
+    const refus = await CREATE.account(a, 99);
+    expect(refus.status).toBe(403);
+    expect(refus.body.error.details).toMatchObject({ limit: 6, plan: "standard", upgradeTo: "premium" });
+  });
+});
+
 describe("Isolation entre utilisateurs", () => {
   it("un utilisateur au plafond n'empêche pas un autre de créer", async () => {
     const alice = await freeUser();
@@ -359,6 +371,28 @@ describe("GET /api/subscription", () => {
     expect(s.enforced).toBe(false);
     expect(s.usage.sms_parse).toEqual({ used: 1, limit: 15 });
     expect(s.prices.standard.monthly).toBe(1000);
+
+    // Les trois forfaits choisis, dans l'ordre, avec leurs vraies limites.
+    expect(s.plans).toEqual([
+      {
+        code: "gratuit", name: "Gratuit",
+        limits: { account: 2, budget: 3, project: 1, tontine: 1, savings_goal: 1, recurring_event: 3 },
+        quotas: { sms_parse: 15, assistant: 5 },
+        prices: { monthly: 0, quarterly: 0, yearly: 0 },
+      },
+      {
+        code: "standard", name: "Standard",
+        limits: { account: 6, budget: 10, project: 3, tontine: 1, savings_goal: 3, recurring_event: 10 },
+        quotas: { sms_parse: 100, assistant: 30 },
+        prices: { monthly: 1000, quarterly: 2700, yearly: 10000 },
+      },
+      {
+        code: "premium", name: "Premium",
+        limits: { account: null, budget: null, project: null, tontine: null, savings_goal: null, recurring_event: null },
+        quotas: { sms_parse: null, assistant: 150 },
+        prices: { monthly: 2000, quarterly: 5400, yearly: 20000 },
+      },
+    ]);
   });
 
   it("exige une connexion", async () => {
