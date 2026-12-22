@@ -40,7 +40,7 @@ import {
 import { requestPinResetLink, isPinResetLinkValid, consumePinResetLink } from "../services/pinResetLinkService.js";
 import { assertPinStrength, verifyLoginPin, setLoginPin, setTransactionPin, verifyTransactionPin } from "../services/pinService.js";
 import { upsertDevice, listDevices, getDeviceForUser, revokeDevice, revokeOtherDevices, revokeAllDevices } from "../services/deviceService.js";
-import { createSession, rotateSession, revokeSessionByRefreshToken, revokeAllSessions } from "../services/sessionService.js";
+import { createSession, rotateSession, revokeSessionByRefreshToken, revokeAllSessions, revokeOtherSessions } from "../services/sessionService.js";
 import { deleteUserAccount } from "../services/accountDeletionService.js";
 import { assessLoginRisk } from "../services/riskService.js";
 import { logSecurityEvent, listSecurityEvents } from "../services/securityEventService.js";
@@ -131,8 +131,6 @@ authRouter.post("/login", validateBody(loginSchema), async (req, res) => {
   const pinOk = await verifyLoginPin(
     user?.id ?? null,
     user?.pin_hash ?? null,
-    user?.pin_failed_attempts ?? 0,
-    user?.pin_locked_until ?? null,
     body.pin,
     ip,
   );
@@ -350,7 +348,7 @@ authRouter.post("/email/confirm", requireAccessToken, validateBody(emailConfirmS
 async function assertLoginPin(userId: string, pin: string, ip: string | null): Promise<void> {
   const user = await findUserById(userId);
   if (!user) throw Errors.unauthorized();
-  const ok = await verifyLoginPin(user.id, user.pin_hash, user.pin_failed_attempts, user.pin_locked_until, pin, ip);
+  const ok = await verifyLoginPin(user.id, user.pin_hash, pin, ip);
   if (!ok) throw Errors.invalidCredentials();
 }
 
@@ -400,8 +398,6 @@ authRouter.post("/change-pin", requireAccessToken, validateBody(changePinSchema)
   const currentOk = await verifyLoginPin(
     user.id,
     user.pin_hash,
-    user.pin_failed_attempts,
-    user.pin_locked_until,
     body.currentPin,
     ip,
   );
@@ -409,6 +405,9 @@ authRouter.post("/change-pin", requireAccessToken, validateBody(changePinSchema)
 
   assertPinStrength(body.newPin, body.newPinConfirmation);
   await setLoginPin(user.id, body.newPin);
+  // Changer son PIN ferme toutes les autres connexions : c'est le geste
+  // conseillé quand on soupçonne un accès étranger.
+  await revokeOtherSessions(user.id, req.auth!.sessionId);
   await logSecurityEvent({ userId: user.id, type: "pin_changed", ip });
 
   res.json({ success: true });
@@ -427,8 +426,6 @@ authRouter.post("/delete-account", requireAccessToken, validateBody(deleteAccoun
   const pinOk = await verifyLoginPin(
     user.id,
     user.pin_hash,
-    user.pin_failed_attempts,
-    user.pin_locked_until,
     req.body.pin,
     clientIp(req),
   );

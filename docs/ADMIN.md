@@ -21,7 +21,7 @@ Le mot de passe n'est **jamais** écrit dans ce dépôt (il est public).
 ### Sécurité
 
 - Variable vide ou trop courte : `/admin` répond 404, comme s'il n'existait pas.
-- 5 essais ratés par quart d'heure et par adresse, 20 par heure au total.
+- 5 essais ratés par quart d'heure et par adresse, 200 par heure au total.
 - Une connexion admin dure 30 minutes (`ADMIN_SESSION_TTL_SECONDS`).
 - Changer `ADMIN_PASSWORD` déconnecte immédiatement toute session admin ouverte.
 - Un jeton d'utilisateur ordinaire n'ouvre pas l'admin, et un jeton admin

@@ -541,7 +541,8 @@
         : "Un problème demande votre attention.";
 
       setLevel("h-server", h.checks.server, "En ligne");
-      $("h-server-hint").textContent = "Redémarré il y a " + duration(h.server.uptimeSeconds) + (h.server.version ? " · version " + h.server.version : "");
+      $("h-server-hint").textContent = "Redémarré il y a " + duration(h.server.uptimeSeconds) + (h.server.version ? " · version " + h.server.version : "")
+        + (h.visitorIpRecognized ? " · Adresses des visiteurs reconnues" : " · Adresses des visiteurs NON reconnues : signalez-le");
 
       setLevel("h-db", h.checks.database, h.database.ok ? "Répond" : "Ne répond pas");
       $("h-db-hint").textContent = h.database.ok ? "En " + h.database.latencyMs + " ms · " + fmt(h.database.sizeMb) + " Mo" : "Vérifiez la base sur Render.";

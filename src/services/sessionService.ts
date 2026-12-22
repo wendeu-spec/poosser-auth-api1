@@ -163,3 +163,14 @@ export async function revokeAllSessions(client: PoolClient | typeof pool, userId
     [userId],
   );
 }
+
+/** /auth/change-pin : ferme toutes les sessions sauf celle qui vient de changer le PIN. */
+export async function revokeOtherSessions(userId: string, currentSessionId: string): Promise<void> {
+  await pool.query(
+    `
+    UPDATE sessions SET status = 'revoked', revoked_at = now(), revoked_reason = 'pin_changed'
+    WHERE user_id = $1 AND id <> $2 AND status = 'active'
+    `,
+    [userId, currentSessionId],
+  );
+}

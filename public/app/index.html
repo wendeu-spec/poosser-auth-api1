@@ -4915,8 +4915,8 @@ document.getElementById('planDialogSee').addEventListener('click', () => {
       // erroné ne doit compter qu'une fois dans le verrouillage.
       await apiFetch('/auth/me', { auth: true });
       await rawApiFetch('/auth/change-pin', { method: 'POST', auth: true, body: { currentPin, newPin, newPinConfirmation } });
-      msg.style.color = 'var(--success-text)'; msg.textContent = 'PIN modifié. Utilisez le nouveau à la prochaine connexion.';
-      setTimeout(()=> dlg.close(), 1400);
+      msg.style.color = 'var(--success-text)'; msg.textContent = 'PIN modifié. Vos autres appareils ont été déconnectés.';
+      setTimeout(()=> dlg.close(), 2200);
     } catch(err){
       if(err && err.code === 'INVALID_CREDENTIALS') bad('PIN actuel incorrect.');
       else bad(authErrorMessage(err));

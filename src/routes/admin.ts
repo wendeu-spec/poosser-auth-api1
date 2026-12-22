@@ -5,6 +5,7 @@ import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { env } from "../config/env.js";
 import { logger } from "../lib/logger.js";
+import { isVisitorIp } from "../lib/clientIp.js";
 import { Errors } from "../lib/errors.js";
 import { checkRateLimit } from "../services/rateLimiter.js";
 import { getAdminStats } from "../services/adminStatsService.js";
@@ -37,8 +38,10 @@ import { logSecurityEvent } from "../services/securityEventService.js";
  *   - ADMIN_PASSWORD vide ou trop court : l'espace admin est fermé, toutes
  *     ses adresses répondent 404 comme si elles n'existaient pas ;
  *   - comparaison du mot de passe en temps constant (pas d'indice par la durée) ;
- *   - essais limités : 5 par quart d'heure et par adresse IP, et 20 par heure
- *     au total, toutes IP confondues (contre un essai massif réparti) ;
+ *   - essais limités : 5 par quart d'heure et par adresse IP, et 200 par
+ *     heure au total, toutes IP confondues (contre un essai massif réparti ;
+ *     assez haut pour qu'une seule personne ne puisse pas enfermer l'admin
+ *     dehors en se trompant exprès) ;
  *   - le jeton de session admin dure 30 min, porte un « public » dédié et est
  *     signé avec une clé dérivée du mot de passe : changer ADMIN_PASSWORD sur
  *     Render déconnecte immédiatement toute session admin ouverte. Un jeton
@@ -52,7 +55,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const ADMIN_AUDIENCE = "poosser-admin";
 const LOGIN_PER_IP = 5;
 const LOGIN_PER_IP_WINDOW_SECONDS = 900;
-const LOGIN_GLOBAL = 20;
+const LOGIN_GLOBAL = 200;
 const LOGIN_GLOBAL_WINDOW_SECONDS = 3600;
 
 let warnedShortPassword = false;
@@ -156,10 +159,10 @@ adminApiRouter.get("/stats", requireAdminToken, async (_req, res, next) => {
 });
 
 // Fenêtre « Santé du système » : serveur, base, SMS, erreurs. Aucun secret.
-adminApiRouter.get("/health", requireAdminToken, async (_req, res, next) => {
+adminApiRouter.get("/health", requireAdminToken, async (req, res, next) => {
   try {
     res.set("Cache-Control", "no-store");
-    res.json(await getAdminHealth());
+    res.json({ ...(await getAdminHealth()), visitorIpRecognized: isVisitorIp(req.ip) });
   } catch (err) {
     next(err);
   }
