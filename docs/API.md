@@ -81,7 +81,8 @@ Connexion normale : téléphone + PIN.
 - **Règles de sécurité** : si le numéro n'existe pas, une vérification Argon2 factice
   contre un hash fixe est tout de même exécutée pour que le temps de réponse ne trahisse
   pas l'existence du compte ; 5 échecs en 15 min déclenchent un verrou temporaire
-  (`users.pin_locked_until`) ; chaque tentative (succès ou échec) est journalisée dans
+  (`devices.pin_locked_until` depuis un appareil déjà connu du compte, sinon
+  `users.pin_locked_until`) ; chaque tentative (succès ou échec) est journalisée dans
   `login_attempts` ; un appareil dont l'empreinte n'a jamais été vue pour cet utilisateur
   déclenche un `security_events` de type `new_device` et positionne `newDevice: true`
   dans la réponse pour que le client puisse afficher la notification prévue au §8 du
@@ -167,9 +168,9 @@ PIN oublié par lien e-mail (maj43) : c'est ce qu'utilise l'application.
 🔒 Ajout d'une adresse e-mail à un compte qui n'en a pas (maj44). L'application
 l'exige à la connexion quand `OTP_CHANNEL=email`.
 
-- **Paramètres** : `{ email }`
+- **Paramètres** : `{ email, pin }` (PIN de connexion)
 - **Réponse 200** : `{ expiresInSeconds, retryAfterSeconds }` ; un code est envoyé à cette adresse.
-- **Erreurs** : `409 EMAIL_ALREADY_SET` (le compte a déjà une adresse), `409 EMAIL_ALREADY_REGISTERED`
+- **Erreurs** : `401 INVALID_CREDENTIALS` (PIN incorrect), `409 EMAIL_ALREADY_SET` (le compte a déjà une adresse), `409 EMAIL_ALREADY_REGISTERED`
   (adresse d'un autre compte), `429 RATE_LIMITED`, `502 EMAIL_SEND_FAILED`.
 
 ## POST /auth/email/confirm

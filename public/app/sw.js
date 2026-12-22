@@ -70,7 +70,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Le reste (icônes, polices, manifest) change rarement : cache d'abord,
+  // Le reste (icônes, polices, manifest, outils d'export) change rarement : cache d'abord,
   // rafraîchi en arrière-plan.
   event.respondWith(
     caches.match(event.request).then((cached) => {

@@ -126,6 +126,9 @@ export async function rotateSession(
       return { kind: "invalid" };
     }
 
+    const owner = await client.query(`SELECT 1 FROM users WHERE id = $1 AND status = 'active'`, [session.user_id]);
+    if (!owner.rows[0]) return { kind: "invalid" };
+
     await client.query(
       `UPDATE sessions SET status = 'revoked', rotated_at = now(), revoked_reason = 'rotated'
        WHERE id = $1`,

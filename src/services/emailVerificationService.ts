@@ -2,7 +2,7 @@ import { pool, withTransaction } from "../db/pool.js";
 import { env } from "../config/env.js";
 import { generateOtpCode, hashShortSecret, verifyShortSecret } from "../lib/crypto.js";
 import { Errors } from "../lib/errors.js";
-import { checkRateLimit } from "./rateLimiter.js";
+import { checkRateLimit, reserveCodeAttempt } from "./rateLimiter.js";
 import { emailProvider } from "./email/index.js";
 import { recordSmsFailed, recordSmsSent } from "../lib/healthMonitor.js";
 
@@ -79,19 +79,15 @@ export async function requestEmailCode(userId: string, rawEmail: string): Promis
 
 /** Vérifie le code ; s'il est bon, enregistre l'adresse sur le compte et la renvoie. */
 export async function confirmEmailCode(userId: string, code: string): Promise<string> {
-  const { rows } = await pool.query<{ id: string; email: string; code_hash: string; attempts: number; max_attempts: number }>(
-    `SELECT id, email, code_hash, attempts, max_attempts FROM email_verifications
+  const { rows } = await pool.query<{ id: string; email: string; code_hash: string }>(
+    `SELECT id, email, code_hash FROM email_verifications
       WHERE user_id = $1 AND purpose = 'email_add' AND consumed_at IS NULL AND expires_at > now()
       ORDER BY created_at DESC LIMIT 1`,
     [userId],
   );
   const challenge = rows[0];
-  if (!challenge || challenge.attempts >= challenge.max_attempts) throw Errors.otpInvalid();
-
-  if (!(await verifyShortSecret(challenge.code_hash, code))) {
-    await pool.query(`UPDATE email_verifications SET attempts = attempts + 1 WHERE id = $1`, [challenge.id]);
-    throw Errors.otpInvalid();
-  }
+  if (!challenge || !(await reserveCodeAttempt("email_verifications", challenge.id))) throw Errors.otpInvalid();
+  if (!(await verifyShortSecret(challenge.code_hash, code))) throw Errors.otpInvalid();
 
   // Consommation atomique : un même code ne sert qu'une fois.
   const consumed = await pool.query(

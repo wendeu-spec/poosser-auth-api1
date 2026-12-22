@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { pool, withTransaction } from "../db/pool.js";
 import { env } from "../config/env.js";
 import { generateOpaqueToken, hashOpaqueToken } from "../lib/crypto.js";
@@ -128,4 +129,9 @@ export async function consumePinResetLink(token: string): Promise<string> {
   if (!userId) throw Errors.pinResetLinkInvalid();
   await pool.query(`UPDATE pin_reset_links SET consumed_at = now() WHERE user_id = $1 AND consumed_at IS NULL`, [userId]);
   return userId;
+}
+
+/** Annule les liens encore ouverts d'un compte (PIN ou adresse e-mail changés entre-temps). */
+export async function cancelPinResetLinks(client: PoolClient, userId: string): Promise<void> {
+  await client.query(`UPDATE pin_reset_links SET consumed_at = now() WHERE user_id = $1 AND consumed_at IS NULL`, [userId]);
 }

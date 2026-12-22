@@ -942,6 +942,10 @@
         <label>Adresse e-mail</label>
         <input type="email" id="addEmailInput" placeholder="vous@exemple.com" autocomplete="email" required>
       </div>
+      <div class="auth-field">
+        <label>Votre code PIN (6 chiffres)</label>
+        <input type="password" id="addEmailPin" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="current-password" required>
+      </div>
       <button type="submit" class="btn btn-primary auth-submit" id="addEmailSubmitBtn">Recevoir le code par e-mail</button>
       <button type="button" class="auth-link" id="addEmailLogout" style="margin-top:12px;">Se déconnecter</button>
     </form>
@@ -2798,9 +2802,9 @@
 <div class="notif-center" id="notifCenter"></div>
 
 <!-- Génération des feuilles de dépenses/encaissements par projet (PDF + Excel) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="vendor/jspdf-2.5.1.umd.min.js"></script>
+<script src="vendor/jspdf-autotable-3.8.2.min.js"></script>
+<script src="vendor/xlsx-0.18.5.full.min.js"></script>
 
 <script>
 /* ===================== DATA MODEL (in-memory) ===================== */
@@ -3639,7 +3643,7 @@ function forceLogout(message){
 }
 
 function showAuthMsg(text, type='error'){
-  document.getElementById('authMsg').innerHTML = text ? `<div class="auth-msg ${type}">${text}</div>` : '';
+  document.getElementById('authMsg').innerHTML = text ? `<div class="auth-msg ${type}">${escapeHtml(text)}</div>` : '';
 }
 function setAuthStep(id){
   ['loginForm','forgotPinForm','resetPinForm','addEmailForm','addEmailCodeForm','registerIdentityForm','registerOtpForm','registerPinForm'].forEach(fid=>{
@@ -3906,12 +3910,14 @@ document.getElementById('addEmailForm').addEventListener('submit', async (e)=>{
   const btn = document.getElementById('addEmailSubmitBtn');
   btn.disabled = true; btn.textContent = 'Envoi...';
   try {
-    await apiFetch('/auth/email/request-code', { method:'POST', auth:true, body:{ email } });
+    const pin = document.getElementById('addEmailPin').value.trim();
+    await apiFetchAvecPin('/auth/email/request-code', { method:'POST', auth:true, body:{ email, pin } });
+    document.getElementById('addEmailPin').value = '';
     showAuthMsg(`Un code a été envoyé à ${email}. Pensez à regarder dans les courriers indésirables (spams).`, 'info');
     document.getElementById('addEmailCode').value = '';
     setAuthStep('addEmailCodeForm');
   } catch(err){
-    showAuthMsg(authErrorMessage(err));
+    showAuthMsg(err.code === 'INVALID_CREDENTIALS' ? 'Le code PIN est incorrect.' : authErrorMessage(err));
   } finally {
     btn.disabled = false; btn.textContent = 'Recevoir le code par e-mail';
   }
@@ -5139,9 +5145,9 @@ function renderWeeklySummary(){
       </div>
     </div>
     <div style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px;">
-      ${s.topCategory ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🏷️ Top dépense : <b>${s.topCategory.category}</b> (${fmt(s.topCategory.amount)})</span>` : ''}
+      ${s.topCategory ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🏷️ Top dépense : <b>${escapeHtml(s.topCategory.category)}</b> (${fmt(s.topCategory.amount)})</span>` : ''}
       <span class="pill" style="padding:6px 12px; font-size:12.5px;">🤝 Tontine : <b>${s.tontinePaidCount}</b> cotisation(s) payée(s) cette semaine</span>
-      <span class="pill" style="padding:6px 12px; font-size:12.5px;">💰 Épargne : <b>${fmt(s.epargneTotal)}</b> ${s.epargneTotal >= 0 ? 'mis de côté' : 'de variation'} cette semaine${s.epargneRetraits > 0 ? ` (dont ${fmt(s.epargneRetraits)} retiré(s))` : ''}${epargneLines ? ' · ' + epargneLines : ''}</span>
+      <span class="pill" style="padding:6px 12px; font-size:12.5px;">💰 Épargne : <b>${fmt(s.epargneTotal)}</b> ${s.epargneTotal >= 0 ? 'mis de côté' : 'de variation'} cette semaine${s.epargneRetraits > 0 ? ` (dont ${fmt(s.epargneRetraits)} retiré(s))` : ''}${epargneLines ? ' · ' + escapeHtml(epargneLines) : ''}</span>
     </div>`;
 }
 
@@ -5272,7 +5278,7 @@ function renderDashboard(){
   const overBudget = state.budgets.filter(b => spentByCategory(b.category) / b.limit >= 0.9);
   const alertsEl = document.getElementById('dashAlerts');
   if(overBudget.length){
-    alertsEl.innerHTML = `<div class="alert-banner">⚠️ <div><strong>${overBudget.length} budget(s) proche(s) ou dépassé(s)</strong> — ${overBudget.map(b=>b.category).join(', ')}. Consultez le module Budget pour ajuster.</div></div>`;
+    alertsEl.innerHTML = `<div class="alert-banner">⚠️ <div><strong>${overBudget.length} budget(s) proche(s) ou dépassé(s)</strong> — ${overBudget.map(b=>escapeHtml(b.category)).join(', ')}. Consultez le module Budget pour ajuster.</div></div>`;
   } else {
     alertsEl.innerHTML = '';
   }
@@ -5302,7 +5308,7 @@ function renderDonut(){
   const legend = data.sort((a,b)=>b.val-a.val).map(d=>`
     <div class="legend-row">
       <span class="swatch" style="background:${categoryColor(d.cat)}"></span>
-      <span class="lname">${d.cat}</span>
+      <span class="lname">${escapeHtml(d.cat)}</span>
       <span class="lpct">${Math.round(d.val/total*100)}%</span>
       <span class="lval">${fmt(d.val)}</span>
     </div>`).join('');
@@ -5362,9 +5368,9 @@ function renderBarChart(){
     const depH = (m.dep/maxVal)*chartH;
     const x1 = gx + groupW/2 - barW - 3;
     const x2 = gx + groupW/2 + 3;
-    bars += `<rect class="bar" data-tip="${m.label}: Revenus ${fmt(m.rev)}" x="${x1}" y="${padT+chartH-revH}" width="${barW}" height="${revH}" rx="4" fill="${s1}"/>`;
-    bars += `<rect class="bar" data-tip="${m.label}: Dépenses ${fmt(m.dep)}" x="${x2}" y="${padT+chartH-depH}" width="${barW}" height="${depH}" rx="4" fill="${s2}"/>`;
-    bars += `<text x="${gx+groupW/2}" y="${H-8}" font-size="10.5" fill="${muted}" text-anchor="middle">${m.label}</text>`;
+    bars += `<rect class="bar" data-tip="${escapeHtml(m.label)}: Revenus ${fmt(m.rev)}" x="${x1}" y="${padT+chartH-revH}" width="${barW}" height="${revH}" rx="4" fill="${s1}"/>`;
+    bars += `<rect class="bar" data-tip="${escapeHtml(m.label)}: Dépenses ${fmt(m.dep)}" x="${x2}" y="${padT+chartH-depH}" width="${barW}" height="${depH}" rx="4" fill="${s2}"/>`;
+    bars += `<text x="${gx+groupW/2}" y="${H-8}" font-size="10.5" fill="${muted}" text-anchor="middle">${escapeHtml(m.label)}</text>`;
   });
 
   const svg = `
@@ -5394,10 +5400,10 @@ function renderRecentTx(){
   const rows = [...ownTx()].sort((a,b)=> b.date.localeCompare(a.date)).slice(0,5);
   document.querySelector('#recentTxTable tbody').innerHTML = rows.map(t=>`
     <tr>
-      <td>${t.date}</td>
-      <td><span class="swatch" style="background:${t.type==='revenu'?'var(--in)':categoryColor(t.category)}; display:inline-block; margin-right:6px;"></span>${t.category}</td>
-      <td><span class="method-pill">${t.method}</span></td>
-      <td>${t.note||'—'}</td>
+      <td>${escapeHtml(t.date)}</td>
+      <td><span class="swatch" style="background:${t.type==='revenu'?'var(--in)':categoryColor(t.category)}; display:inline-block; margin-right:6px;"></span>${escapeHtml(t.category)}</td>
+      <td><span class="method-pill">${escapeHtml(t.method)}</span></td>
+      <td>${escapeHtml(t.note)||'—'}</td>
       <td style="text-align:right" class="${t.type==='revenu'?'amt-pos':'amt-neg'}">${t.type==='revenu'?'+':'-'} ${fmt(t.amount)}</td>
     </tr>`).join('') || '<tr><td colspan="5" class="empty-state">Aucune transaction</td></tr>';
 }
@@ -5412,7 +5418,7 @@ function categorySelectOptionsHtml(list){
   // fausse piste.
   const gerer = state.customCategories.length
     ? `<option value="${MANAGE_CATEGORY_OPTION_VALUE}">⚙ Gérer mes catégories…</option>` : '';
-  return list.map(c=>`<option value="${c}">${c}</option>`).join('')
+  return list.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')
     + `<option value="${ADD_CATEGORY_OPTION_VALUE}">+ Ajouter une catégorie…</option>` + gerer;
 }
 
@@ -5484,7 +5490,7 @@ function populateProjectSelect(){
   const sel = document.getElementById('txProject');
   const current = sel.value;
   sel.innerHTML = '<option value="">Aucun projet</option>' +
-    state.projects.map(p=>`<option value="${p.id}">${p.icon} ${p.name}</option>`).join('');
+    state.projects.map(p=>`<option value="${p.id}">${escapeHtml(p.icon)} ${escapeHtml(p.name)}</option>`).join('');
   if([...sel.options].some(o=>o.value===current)) sel.value = current;
   populateRubriqueSelectForProject(sel.value);
 }
@@ -5526,7 +5532,7 @@ function populateRubriqueSelectForProject(projectId, keepCurrent){
   const options = [];
   (function walk(parentId, depth){
     rubriquesSous(projectId, parentId).forEach(r=>{
-      options.push(`<option value="${r.id}">${'　'.repeat(depth)}${depth>0?'↳ ':''}${r.name}</option>`);
+      options.push(`<option value="${r.id}">${'　'.repeat(depth)}${depth>0?'↳ ':''}${escapeHtml(r.name)}</option>`);
       walk(r.id, depth+1);
     });
   })(null, 0);
@@ -5631,13 +5637,13 @@ function projectTag(projectId){
   if(!projectId) return '';
   const p = projectById(projectId);
   if(!p) return '';
-  return ` <span class="pill" title="Rattaché au projet">${p.icon} ${p.name}</span>`;
+  return ` <span class="pill" title="Rattaché au projet">${escapeHtml(p.icon)} ${escapeHtml(p.name)}</span>`;
 }
 function rubriqueTag(rubriqueId){
   if(!rubriqueId) return '';
   const r = rubriqueById(rubriqueId);
   if(!r) return '';
-  return ` <span class="pill" title="Rubrique du projet">🏷️ ${r.name}</span>`;
+  return ` <span class="pill" title="Rubrique du projet">🏷️ ${escapeHtml(r.name)}</span>`;
 }
 
 /**
@@ -5769,7 +5775,7 @@ function renderFavorites(){
   }
   document.getElementById('favChips').innerHTML = state.favorites.map(f => `
     <button type="button" class="chip fav-chip" data-fav-apply="${f.id}" title="Pré-remplir le formulaire avec ce favori">
-      ${f.label} · ${fmt(f.amount)}
+      ${escapeHtml(f.label)} · ${fmt(f.amount)}
       <span class="fav-del" data-fav-del="${f.id}" title="Supprimer ce favori">×</span>
     </button>`).join('');
 
@@ -6153,7 +6159,7 @@ function setOfflineCapture(open){
     // Liste GÉNÉRALE seulement : les catégories personnelles diraient déjà
     // quelque chose du propriétaire du téléphone.
     const liste = trierCategories(document.getElementById('ocType').value === 'revenu' ? CATEGORIES_REVENU : CATEGORIES_DEPENSE);
-    sel.innerHTML = liste.map(c=>`<option value="${c}">${c}</option>`).join('');
+    sel.innerHTML = liste.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
     renderPreloginCount();
     document.getElementById('ocAmount').focus();
   }
@@ -6670,7 +6676,7 @@ function renderTxFilters(){
   // d'une transaction) pendant que le panneau est ouvert.
   const advCategory = document.getElementById('txAdvCategory');
   const allCats = trierCategories([...revenuCategories(), ...depenseCategories()]);
-  advCategory.innerHTML = '<option value="">Toutes</option>' + allCats.map(c=>`<option value="${c}">${c}</option>`).join('');
+  advCategory.innerHTML = '<option value="">Toutes</option>' + allCats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   document.getElementById('txAdvDateFrom').value = txAdvFilters.dateFrom;
   document.getElementById('txAdvDateTo').value = txAdvFilters.dateTo;
   advCategory.value = txAdvFilters.category;
@@ -6724,7 +6730,7 @@ function renderTxSearchValueInput(){
     </select>`;
   } else if(txSearchField === 'category'){
     const cats = [...new Set([...revenuCategories(), ...depenseCategories()])];
-    html = `<select id="txSearchValueCtrl"><option value="">— Choisir —</option>${cats.map(c=>`<option value="${c}">${c}</option>`).join('')}</select>`;
+    html = `<select id="txSearchValueCtrl"><option value="">— Choisir —</option>${cats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}</select>`;
   } else if(txSearchField === 'method'){
     const methods = ['Mobile Money','Espèces','Virement bancaire'];
     html = `<select id="txSearchValueCtrl"><option value="">— Choisir —</option>${methods.map(m=>`<option value="${m}">${m}</option>`).join('')}</select>`;
@@ -6795,12 +6801,12 @@ function renderTxTable(){
   const remaining = allRows.length - rows.length;
   document.querySelector('#txTable tbody').innerHTML = rows.map(t=>`
     <tr data-row="${t.id}">
-      <td>${t.date}</td>
+      <td>${escapeHtml(t.date)}</td>
       <td><span class="pill">${t.type==='revenu'?'Revenu':'Dépense'}</span></td>
-      <td>${txClassement(t)}${projectTag(t.projectId)}${t.category ? rubriqueTag(t.rubriqueId) : ''}</td>
+      <td>${escapeHtml(txClassement(t))}${projectTag(t.projectId)}${t.category ? rubriqueTag(t.rubriqueId) : ''}</td>
       <td>${escapeHtml(accountName(t.accountId))}</td>
-      <td>${t.method}</td>
-      <td>${t.note||'—'}</td>
+      <td>${escapeHtml(t.method)}</td>
+      <td>${escapeHtml(t.note)||'—'}</td>
       <td style="text-align:right" class="${t.type==='revenu'?'amt-pos':'amt-neg'}">${t.type==='revenu'?'+':'-'} ${fmt(t.amount)}${feeOf(t.id) ? `<div class="fee-hint">frais ${fmt(feeOf(t.id))}</div>` : ''}</td>
       <td style="white-space:normal; min-width:260px;">${t.pending ? `
         <span class="pill" title="Enregistrée sur ce téléphone, pas encore envoyée au serveur">⏳ En attente d'envoi</span>
@@ -6892,7 +6898,7 @@ function transactionsTotals(rows){
 function exportTransactionsPDF(){
   const rows = filteredTransactionRows();
   if(!rows.length){ showToast({ title: 'Rien à exporter', body: "Aucun mouvement ne correspond aux filtres affichés. Retirez un filtre, puis relancez l'export.", timeout: 6000 }); return; }
-  if(!window.jspdf){ showToast({ title: "L'export PDF n'est pas disponible", body: "Le générateur n'a pas pu se charger : il vient d'Internet et votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.", tone: 'alerte' }); return; }
+  if(!window.jspdf){ showToast({ title: "L'export PDF n'est pas disponible", body: "Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.", tone: 'alerte' }); return; }
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
   const today = new Date().toLocaleDateString('fr-FR');
@@ -6934,7 +6940,7 @@ function exportTransactionsPDF(){
 function exportTransactionsExcel(){
   const rows = filteredTransactionRows();
   if(!rows.length){ showToast({ title: 'Rien à exporter', body: "Aucun mouvement ne correspond aux filtres affichés. Retirez un filtre, puis relancez l'export.", timeout: 6000 }); return; }
-  if(!window.XLSX){ showToast({ title: "L'export Excel n'est pas disponible", body: "Le générateur n'a pas pu se charger : il vient d'Internet et votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.", tone: 'alerte' }); return; }
+  if(!window.XLSX){ showToast({ title: "L'export Excel n'est pas disponible", body: "Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.", tone: 'alerte' }); return; }
   const totals = transactionsTotals(rows);
 
   const aoa = [
@@ -7236,7 +7242,7 @@ function renderAccounts(){
   document.getElementById('accountTiles').innerHTML = tiles.map(t=>`
     <div class="tile">
       <div class="label">${t.label}</div>
-      <div class="value">${t.value}</div>
+      <div class="value">${escapeHtml(t.value)}</div>
       <div class="delta ${t.cls}">${t.delta}</div>
     </div>`).join('');
 
@@ -7295,7 +7301,7 @@ function renderAccounts(){
   const rows = [...state.transfers].sort((a,b)=> b.date.localeCompare(a.date));
   document.querySelector('#transfersTable tbody').innerHTML = rows.map(tr=>`
     <tr>
-      <td>${tr.date}</td>
+      <td>${escapeHtml(tr.date)}</td>
       <td>${escapeHtml(accountName(tr.fromAccountId))} → ${escapeHtml(accountName(tr.toAccountId))}</td>
       <td>${tr.note ? escapeHtml(tr.note) : '—'}</td>
       <td style="text-align:right" class="${tr.fee>0?'amt-neg':''}">${tr.fee>0 ? '- ' + fmt(tr.fee) : '—'}</td>
@@ -8264,7 +8270,7 @@ function renderAccountDetail(){
   document.getElementById('accountDetailTiles').innerHTML = tiles.map(t=>`
     <div class="tile">
       <div class="label">${t.label}</div>
-      <div class="value">${t.value}</div>
+      <div class="value">${escapeHtml(t.value)}</div>
       <div class="delta ${t.cls}">${t.delta}</div>
     </div>`).join('');
 
@@ -8286,7 +8292,7 @@ function renderAccountDetail(){
   document.getElementById('accountMovesCount').textContent = accountMovesFilter === 'all' ? `${all.length} mouvement(s)` : `${rows.length} / ${all.length} mouvement(s)`;
   document.querySelector('#accountMovesTable tbody').innerHTML = rows.map(r=>`
     <tr>
-      <td>${r.date}</td>
+      <td>${escapeHtml(r.date)}</td>
       <td><span class="pill">${ACCOUNT_MOVE_KIND_LABELS[r.kind] || ''}</span> ${escapeHtml(r.label)}${r.projectId ? projectTag(r.projectId) : ''}</td>
       <td>${r.detail ? escapeHtml(r.detail) : '—'}</td>
       <td style="text-align:right" class="${r.inflow ? 'amt-pos' : ''}">${r.inflow ? '+ ' + fmt(r.inflow) : ''}</td>
@@ -8380,7 +8386,7 @@ function checkBudgetAlertAfterAdd(category){
   const pct = spent / budget.limit;
   if(pct < 0.9){ alertEl.style.display = 'none'; return; }
   const verb = pct >= 1 ? 'a dépassé' : 'approche';
-  alertEl.innerHTML = `<div class="alert-banner">⚠️ <div style="flex:1;"><strong>Budget ${category} ${verb} sa limite :</strong> ${fmt(spent)} / ${fmt(budget.limit)} (${Math.round(pct*100)}%) ce mois-ci.</div>
+  alertEl.innerHTML = `<div class="alert-banner">⚠️ <div style="flex:1;"><strong>Budget ${escapeHtml(category)} ${verb} sa limite :</strong> ${fmt(spent)} / ${fmt(budget.limit)} (${Math.round(pct*100)}%) ce mois-ci.</div>
     <button type="button" class="btn btn-ghost" style="padding:2px 10px; font-size:12px;" id="txBudgetAlertClose">Fermer</button></div>`;
   alertEl.style.display = '';
   document.getElementById('txBudgetAlertClose').addEventListener('click', ()=>{ alertEl.style.display = 'none'; });
@@ -8397,7 +8403,7 @@ function renderBudget(){
       return `
       <div class="budget-item">
         <div class="budget-top">
-          <div class="cat"><span class="swatch" style="background:${categoryColor(b.category)}"></span>${b.category} <span class="status-tag status-${st.cls}">${st.label}</span></div>
+          <div class="cat"><span class="swatch" style="background:${categoryColor(b.category)}"></span>${escapeHtml(b.category)} <span class="status-tag status-${st.cls}">${st.label}</span></div>
           <div class="nums">${fmt(spent)} / ${fmt(b.limit)}</div>
         </div>
         <div class="bar-track"><div class="bar-fill" style="width:${Math.min(pct*100,100)}%; background:${st.color};"></div></div>
@@ -8407,7 +8413,7 @@ function renderBudget(){
 
   const over = state.budgets.filter(b=> spentByCategory(b.category)/b.limit >= 0.9);
   const alertEl = document.getElementById('budgetAlert');
-  alertEl.innerHTML = over.length ? `<div class="alert-banner">⚠️ <div><strong>Attention :</strong> ${over.map(b=>b.category+' ('+Math.round(spentByCategory(b.category)/b.limit*100)+'%)').join(', ')} — pensez à ajuster vos dépenses ou votre limite.</div></div>` : '';
+  alertEl.innerHTML = over.length ? `<div class="alert-banner">⚠️ <div><strong>Attention :</strong> ${over.map(b=>escapeHtml(b.category)+' ('+Math.round(spentByCategory(b.category)/b.limit*100)+'%)').join(', ')} — pensez à ajuster vos dépenses ou votre limite.</div></div>` : '';
 }
 
 /* ===================== EPARGNE VIEW ===================== */
@@ -8471,7 +8477,7 @@ function renderGoals(){
       <div class="goal-head">
         <div>
           <h4>${escapeHtml(g.name)}</h4>
-          <div class="tag">Échéance : ${g.deadline}</div>
+          <div class="tag">Échéance : ${escapeHtml(g.deadline)}</div>
         </div>
         <div style="font-weight:700; font-size:15px;">${Math.round(pctReel)}%</div>
       </div>
@@ -8864,9 +8870,9 @@ function renderProjRubriqueChips(){
   }
   wrap.innerHTML = allNames.map(name=>{
     const active = selectedRubriqueNames.includes(name);
-    const safe = name.replace(/"/g, '&quot;');
+    const safe = escapeHtml(name);
     const landed = selectedLandedCostNames.includes(name) ? ' ·  frais d’approche' : '';
-    return `<button type="button" class="chip ${active?'active':''}" data-rub-chip="${safe}">${active?'✓ ':''}${name}${landed}</button>`;
+    return `<button type="button" class="chip ${active?'active':''}" data-rub-chip="${safe}">${active?'✓ ':''}${escapeHtml(name)}${landed}</button>`;
   }).join('');
   wrap.querySelectorAll('[data-rub-chip]').forEach(chipBtn=>{
     chipBtn.addEventListener('click', ()=>{
@@ -9026,9 +9032,9 @@ function renderProjects(){
     <div class="goal-card project-card" data-open="${p.id}">
       <div class="project-card-top">
         <div style="display:flex; gap:12px; align-items:center;">
-          <div class="project-icon-badge">${p.icon}</div>
+          <div class="project-icon-badge">${escapeHtml(p.icon)}</div>
           <div>
-            <h4 style="margin:0 0 4px;">${p.name}</h4>
+            <h4 style="margin:0 0 4px;">${escapeHtml(p.name)}</h4>
             <span class="status-pill ${p.status}">${PROJECT_STATUS_LABELS[p.status] || p.status}</span>
           </div>
         </div>
@@ -9143,7 +9149,7 @@ function renderProjTxSearchValueInput(){
     </select>`;
   } else if(projTxSearchField === 'rubrique'){
     const rubs = rubriquesForProject(selectedProjectId);
-    html = `<select id="projTxSearchValueCtrl"><option value="">— Choisir —</option><option value="non classé">Non classé</option>${rubs.map(r=>`<option value="${r.name}">${r.parentId?'— ':''}${r.name}</option>`).join('')}</select>`;
+    html = `<select id="projTxSearchValueCtrl"><option value="">— Choisir —</option><option value="non classé">Non classé</option>${rubs.map(r=>`<option value="${escapeHtml(r.name)}">${r.parentId?'— ':''}${escapeHtml(r.name)}</option>`).join('')}</select>`;
   } else if(projTxSearchField === 'method'){
     const methods = ['Mobile Money','Espèces','Virement bancaire'];
     html = `<select id="projTxSearchValueCtrl"><option value="">— Choisir —</option>${methods.map(m=>`<option value="${m}">${m}</option>`).join('')}</select>`;
@@ -9179,7 +9185,7 @@ function renderProjTxFilters(projectId){
 
   const advRubrique = document.getElementById('projTxAdvRubrique');
   const rubs = rubriquesForProject(projectId);
-  advRubrique.innerHTML = '<option value="">Toutes</option>' + rubs.map(r=>`<option value="${r.id}">${r.parentId?'— ':''}${r.name}</option>`).join('');
+  advRubrique.innerHTML = '<option value="">Toutes</option>' + rubs.map(r=>`<option value="${r.id}">${r.parentId?'— ':''}${escapeHtml(r.name)}</option>`).join('');
   document.getElementById('projTxAdvDateFrom').value = projTxAdvFilters.dateFrom;
   document.getElementById('projTxAdvDateTo').value = projTxAdvFilters.dateTo;
   advRubrique.value = projTxAdvFilters.rubriqueId;
@@ -9230,11 +9236,11 @@ function renderProjectDetailTxTable(){
     const r = t.rubriqueId ? rubriqueById(t.rubriqueId) : null;
     return `
     <tr>
-      <td>${t.date}</td>
+      <td>${escapeHtml(t.date)}</td>
       <td><span class="pill">${t.type==='revenu'?'Revenu':'Dépense'}</span></td>
-      <td>${r ? r.name : '<span class="empty-state" style="padding:0; display:inline;">Non classé</span>'}</td>
-      <td>${t.method}</td>
-      <td>${t.note||'—'}</td>
+      <td>${r ? escapeHtml(r.name) : '<span class="empty-state" style="padding:0; display:inline;">Non classé</span>'}</td>
+      <td>${escapeHtml(t.method)}</td>
+      <td>${escapeHtml(t.note)||'—'}</td>
       <td style="text-align:right" class="${t.type==='revenu'?'amt-pos':'amt-neg'}">${t.type==='revenu'?'+':'-'} ${fmt(t.amount)}${feeOf(t.id) ? `<div class="fee-hint">frais ${fmt(feeOf(t.id))}</div>` : ''}</td>
       <td style="white-space:normal; min-width:200px;">${t.pending
         ? `<span class="pill" title="Enregistrée sur ce téléphone, pas encore envoyée au serveur">⏳ En attente d'envoi</span>`
@@ -9325,8 +9331,8 @@ function renderProjectDetail(){
 
   document.getElementById('projectDetailHead').innerHTML = `
     <div>
-      <h1><span class="project-icon-badge" style="width:34px; height:34px; font-size:17px;">${p.icon}</span> ${p.name} <span class="status-pill ${p.status}">${PROJECT_STATUS_LABELS[p.status] || p.status}</span></h1>
-      <p style="margin:0; color:var(--text-secondary); font-size:13px;">${p.targetDate ? 'Date cible : ' + p.targetDate : "Pas de date cible définie"}</p>
+      <h1><span class="project-icon-badge" style="width:34px; height:34px; font-size:17px;">${escapeHtml(p.icon)}</span> ${escapeHtml(p.name)} <span class="status-pill ${p.status}">${PROJECT_STATUS_LABELS[p.status] || p.status}</span></h1>
+      <p style="margin:0; color:var(--text-secondary); font-size:13px;">${p.targetDate ? 'Date cible : ' + escapeHtml(p.targetDate) : "Pas de date cible définie"}</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" class="btn btn-ghost" id="projEditBtn">✏️ Modifier</button>
@@ -9624,7 +9630,7 @@ function populateRubParentSelect(projectId, excludeId){
   (function walk(parentId, depth){
     rubriquesSous(projectId, parentId).forEach(r=>{
       if(excluded.has(r.id)) return; // ne descend pas non plus dans sa propre sous-arborescence exclue
-      options.push(`<option value="${r.id}">${'　'.repeat(depth)}${depth>0?'↳ ':''}${r.name}</option>`);
+      options.push(`<option value="${r.id}">${'　'.repeat(depth)}${depth>0?'↳ ':''}${escapeHtml(r.name)}</option>`);
       walk(r.id, depth+1);
     });
   })(null, 0);
@@ -9780,15 +9786,15 @@ function renderRubriqueRow(r, depth, topColor){
   const prefix = depth>0 ? '<span style="opacity:.45; margin-right:4px;">↳</span>' : '';
   const swatch = depth===0 ? `<span class="swatch" style="background:${topColor}"></span>` : '';
   const toggle = hasChildren
-    ? `<button type="button" class="btn btn-ghost" data-toggle-rubrique="${r.id}" style="padding:1px 7px; font-size:12px; line-height:1.3; min-width:0; margin-right:6px;" title="${expanded ? 'Masquer' : 'Afficher'} les ${children.length} sous-rubrique${children.length>1?'s':''} de « ${r.name} »">${expanded ? '−' : '+'}</button>`
+    ? `<button type="button" class="btn btn-ghost" data-toggle-rubrique="${r.id}" style="padding:1px 7px; font-size:12px; line-height:1.3; min-width:0; margin-right:6px;" title="${expanded ? 'Masquer' : 'Afficher'} les ${children.length} sous-rubrique${children.length>1?'s':''} de « ${escapeHtml(r.name)} »">${expanded ? '−' : '+'}</button>`
     : '';
   const directNote = (hasChildren && ownSpent>0)
-    ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">dont ${fmt(ownSpent)} directement sur "${r.name}"</div>`
+    ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">dont ${fmt(ownSpent)} directement sur "${escapeHtml(r.name)}"</div>`
     : '';
   const row = `
     <div class="budget-item" style="padding-left:${depth*22}px;">
       <div class="budget-top">
-        <div class="cat">${prefix}${toggle}${swatch}${r.name}${r.isLandedCost ? ' <span class="pill" style="font-size:10.5px;">frais d’approche</span>' : ''}${st ? ` <span class="status-tag status-${st.cls}">${st.label}</span>` : ''}</div>
+        <div class="cat">${prefix}${toggle}${swatch}${escapeHtml(r.name)}${r.isLandedCost ? ' <span class="pill" style="font-size:10.5px;">frais d’approche</span>' : ''}${st ? ` <span class="status-tag status-${st.cls}">${st.label}</span>` : ''}</div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <div class="nums">${fmt(rollupSpent)}${r.plannedAmount ? ' / ' + fmt(r.plannedAmount) : ''}</div>
           <button type="button" class="btn btn-ghost" data-add-sub-rubrique="${r.id}" style="padding:3px 8px; font-size:11px;" title="Ajouter une sous-rubrique">+ Sous-rub.</button>
@@ -9833,7 +9839,7 @@ function renderProjectRubriques(p){
     const legend = segments.slice().sort((a,b)=>b.val-a.val).map(s=>`
       <div class="legend-row">
         <span class="swatch" style="background:${s.color}"></span>
-        <span class="lname">${s.label}</span>
+        <span class="lname">${escapeHtml(s.label)}</span>
         <span class="lpct">${Math.round(s.val/stats.totalOut*100)}%</span>
         <span class="lval">${fmt(s.val)}</span>
       </div>`).join('');
@@ -9947,7 +9953,7 @@ function buildRubriqueBreakdownRows(p, totalOut){
 }
 
 function exportProjectPDF(p, rows){
-  if(!window.jspdf){ showToast({ title: "L'export PDF n'est pas disponible", body: "Le générateur n'a pas pu se charger : il vient d'Internet et votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.", tone: 'alerte' }); return; }
+  if(!window.jspdf){ showToast({ title: "L'export PDF n'est pas disponible", body: "Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.", tone: 'alerte' }); return; }
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
   const today = new Date().toLocaleDateString('fr-FR');
@@ -10017,7 +10023,7 @@ function exportProjectPDF(p, rows){
 }
 
 function exportProjectExcel(p, rows){
-  if(!window.XLSX){ showToast({ title: "L'export Excel n'est pas disponible", body: "Le générateur n'a pas pu se charger : il vient d'Internet et votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.", tone: 'alerte' }); return; }
+  if(!window.XLSX){ showToast({ title: "L'export Excel n'est pas disponible", body: "Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.", tone: 'alerte' }); return; }
   const stats = projectStats(p.id);
 
   // Même logique (arborescence indentée, montants roulés) que
@@ -10500,12 +10506,12 @@ function renderTontines(){
     const membersHtml = t.members.map((m,i)=>`
       <div class="member-row">
         <div class="member-order">${i+1}</div>
-        <div class="member-name">${m}${m===beneficiary?' <span class="pill" style="margin-left:6px;">Bénéficiaire du tour</span>':''}${m===t.myMemberName?' <span class="pill" style="margin-left:6px;">Moi</span>':''}</div>
+        <div class="member-name">${escapeHtml(m)}${m===beneficiary?' <span class="pill" style="margin-left:6px;">Bénéficiaire du tour</span>':''}${m===t.myMemberName?' <span class="pill" style="margin-left:6px;">Moi</span>':''}</div>
         <div class="member-status">${t.paidThisRound[m] ? '<span style="color:var(--good); font-weight:600;">Payé</span>' : '<span style="color:var(--text-muted);">En attente</span>'}</div>
-        <button class="paid-check ${t.paidThisRound[m]?'paid':''}" data-ton="${t.id}" data-member="${m}">${t.paidThisRound[m]?'✓':''}</button>
+        <button class="paid-check ${t.paidThisRound[m]?'paid':''}" data-ton="${t.id}" data-member="${escapeHtml(m)}">${t.paidThisRound[m]?'✓':''}</button>
       </div>`).join('');
 
-    const historyHtml = t.history.length ? t.history.map(h=>`<div class="legend-row"><span class="lname">Tour ${h.round} — ${h.beneficiary}</span><span class="lval">${fmt(h.total)}</span></div>`).join('') : "<div class=\"empty-state\" style=\"padding:14px 0;\">Aucun tour clôturé pour l'instant.</div>";
+    const historyHtml = t.history.length ? t.history.map(h=>`<div class="legend-row"><span class="lname">Tour ${h.round} — ${escapeHtml(h.beneficiary)}</span><span class="lval">${fmt(h.total)}</span></div>`).join('') : "<div class=\"empty-state\" style=\"padding:14px 0;\">Aucun tour clôturé pour l'instant.</div>";
     // Une fois tout le monde payé, on attend la clôture du tour — un badge
     // "cotisation due/en retard" serait trompeur puisque ce n'est plus de
     // l'argent qui manque.
@@ -10590,10 +10596,10 @@ function renderTontines(){
     <div class="tontine-card">
       <div class="tontine-head">
         <div>
-          <h3>${t.name} ${due ? `<span class="status-tag status-${due.cls}">${due.label}</span>` : `<span class="status-tag status-good">✓ Tour complet — prêt à clôturer</span>`}</h3>
+          <h3>${escapeHtml(t.name)} ${due ? `<span class="status-tag status-${due.cls}">${due.label}</span>` : `<span class="status-tag status-good">✓ Tour complet — prêt à clôturer</span>`}</h3>
           <div class="tontine-meta">
             <span>Cotisation : <b>${fmt(t.amount)}</b></span>
-            <span>Fréquence : <b>${t.freq}</b></span>
+            <span>Fréquence : <b>${escapeHtml(t.freq)}</b></span>
             <span>Membres : <b>${t.members.length}</b></span>
             <span>Tour actuel : <b>${t.currentRound}</b></span>
             <span>Collecté : <b>${fmt(collected)}</b> / ${fmt(total)}</span>
@@ -10604,7 +10610,7 @@ function renderTontines(){
         <div style="display:flex; align-items:flex-start; gap:10px;">
           <div class="beneficiary-box">
             <div class="t">Bénéficiaire de ce tour</div>
-            <div class="n">${beneficiary}</div>
+            <div class="n">${escapeHtml(beneficiary)}</div>
           </div>
           <button class="btn btn-ghost" data-edit-tontine="${t.id}" title="Modifier ce groupe" style="padding:5px 10px; font-size:12px;">✏️ Modifier</button>
           <button class="btn-danger" data-del-tontine="${t.id}" title="Supprimer définitivement ce groupe" style="padding:5px 10px; font-size:12px;">🗑️ Supprimer</button>
@@ -10614,7 +10620,7 @@ function renderTontines(){
       <div class="members-list">${membersHtml}</div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
         <div style="font-size:12.5px; color:var(--text-muted);">${paidCount}/${t.members.length} membres ont cotisé ce tour</div>
-        <button class="btn btn-primary" data-close-round="${t.id}" ${paidCount<t.members.length?'disabled style="opacity:.45; cursor:not-allowed;"':''}>Clôturer le tour &amp; verser à ${beneficiary}</button>
+        <button class="btn btn-primary" data-close-round="${t.id}" ${paidCount<t.members.length?'disabled style="opacity:.45; cursor:not-allowed;"':''}>Clôturer le tour &amp; verser à ${escapeHtml(beneficiary)}</button>
       </div>
       ${bilanBlock}
       ${controleBlock}
@@ -10955,14 +10961,14 @@ function wizardGenerateRows(amount){
 }
 
 function wizardCategoryOptionsHtml(type){
-  return (type==='revenu' ? revenuCategories() : depenseCategories()).map(c=>`<option value="${c}">${c}</option>`).join('');
+  return (type==='revenu' ? revenuCategories() : depenseCategories()).map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 }
 
 function renderWizardRows(){
   const container = document.getElementById('wizardRowsContainer');
   container.innerHTML = wizardRows.map(r => `
     <div class="wizard-row" data-id="${r._id}" style="display:grid; grid-template-columns: 2fr 1fr 1.3fr 90px 1fr 36px; gap:8px; align-items:center; margin-bottom:6px;">
-      <input type="text" class="wizard-titre" value="${r.titre.replace(/"/g,'&quot;')}">
+      <input type="text" class="wizard-titre" value="${escapeHtml(r.titre)}">
       <select class="wizard-type">
         <option value="depense" ${r.type==='depense'?'selected':''}>Dépense</option>
         <option value="revenu" ${r.type==='revenu'?'selected':''}>Revenu</option>
@@ -11009,7 +11015,7 @@ function renderWizardTotals(){
     const existing = state.budgets.find(b=>b.category===c);
     const warn = existing && existing.limit !== totals[c]
       ? ` <span style="color:var(--warning,#b8860b);">(remplace la limite actuelle de ${fmt(existing.limit)})</span>` : '';
-    return `<div style="display:flex; justify-content:space-between; padding:3px 0; font-size:13.5px;"><span>${c}</span><span>${fmt(totals[c])}${warn}</span></div>`;
+    return `<div style="display:flex; justify-content:space-between; padding:3px 0; font-size:13.5px;"><span>${escapeHtml(c)}</span><span>${fmt(totals[c])}${warn}</span></div>`;
   }).join('') : '<div class="sub">Aucune ligne de dépense pour le moment.</div>';
 
   const reste = totalRevenuVal - totalDepense;
@@ -11129,7 +11135,7 @@ document.getElementById('wizardValidate').addEventListener('click', async ()=>{
   const parts = [`${createdEvents.length}/${wizardRows.length} événement(s) ajouté(s) au planner`, `${budgetsDone}/${Object.keys(categoryTotals).length} limite(s) de budget mise(s) à jour`];
   let html = `<div style="color:var(--good);">✓ ${parts.join(' — ')}.</div>`;
   if(eventErrors.length || budgetErrors.length){
-    html += `<div style="color:var(--critical); margin-top:6px;">Échecs : ${[...eventErrors, ...budgetErrors].join(' ; ')}</div>`;
+    html += `<div style="color:var(--critical); margin-top:6px;">Échecs : ${escapeHtml([...eventErrors, ...budgetErrors].join(' ; '))}</div>`;
   } else {
     document.getElementById('budgetWizardCard').style.display = 'none';
     // Si ce wizard a été ouvert depuis la bannière de proposition
@@ -11335,8 +11341,8 @@ function showReminderToast(ev, phase){
   el.className = 'notif-toast';
   el.id = toastId;
   el.innerHTML = `
-    <div class="nt-head"><span class="notif-dot ${isEnd?'end':''}"></span>${title}</div>
-    <div class="nt-body">${body}</div>
+    <div class="nt-head"><span class="notif-dot ${isEnd?'end':''}"></span>${escapeHtml(title)}</div>
+    <div class="nt-body">${escapeHtml(body)}</div>
     <div class="nt-actions">
       <button type="button" class="btn btn-primary" data-toast-action="realise">✅ Réalisée</button>
       <button type="button" class="btn btn-ghost" data-toast-action="non_realise">✖ Non réalisée</button>
@@ -11438,8 +11444,8 @@ function renderPlanner(){
     <div class="event-row">
       <div class="event-date-badge"><div class="d">${badge.day}</div><div class="m">${badge.month}</div></div>
       <div class="event-info">
-        <div class="event-title">${ev.title} <span class="status-tag status-${st.cls}">${st.label}</span>${ev.recurrence ? ` <span class="pill" title="Se recrée automatiquement à la prochaine échéance une fois validé">🔁 ${RECURRENCE_LABELS[ev.recurrence]}</span>` : ''}</div>
-        <div class="event-meta"><span class="swatch" style="background:${categoryColor(ev.category)}; display:inline-block; margin-right:4px;"></span>${ev.category} · ${ev.type==='revenu'?'Revenu attendu':'Dépense prévue'} · ${escapeHtml(eventAccountLabel(ev))} · 🕐 ${eventTimeRangeLabel(ev)} (${durationLabel(ev.durationMinutes)})</div>
+        <div class="event-title">${escapeHtml(ev.title)} <span class="status-tag status-${st.cls}">${st.label}</span>${ev.recurrence ? ` <span class="pill" title="Se recrée automatiquement à la prochaine échéance une fois validé">🔁 ${RECURRENCE_LABELS[ev.recurrence]}</span>` : ''}</div>
+        <div class="event-meta"><span class="swatch" style="background:${categoryColor(ev.category)}; display:inline-block; margin-right:4px;"></span>${escapeHtml(ev.category)} · ${ev.type==='revenu'?'Revenu attendu':'Dépense prévue'} · ${escapeHtml(eventAccountLabel(ev))} · 🕐 ${eventTimeRangeLabel(ev)} (${durationLabel(ev.durationMinutes)})</div>
       </div>
       <div class="event-amount ${ev.type==='revenu'?'amt-pos':'amt-neg'}">${ev.type==='revenu'?'+':'-'} ${fmt(ev.amount)}</div>
       <div class="event-actions">
@@ -11459,8 +11465,8 @@ function renderPlanner(){
     <div class="event-row">
       <div class="event-date-badge"><div class="d">${badge.day}</div><div class="m">${badge.month}</div></div>
       <div class="event-info">
-        <div class="event-title">${ev.title} <span class="status-tag ${isRealise?'status-good':'status-critical'}">${isRealise?'Réalisé':'Non réalisé'}</span></div>
-        <div class="event-meta">${ev.category} · ${ev.type==='revenu'?'Revenu':'Dépense'} · 🕐 ${eventTimeRangeLabel(ev)} (${durationLabel(ev.durationMinutes)})</div>
+        <div class="event-title">${escapeHtml(ev.title)} <span class="status-tag ${isRealise?'status-good':'status-critical'}">${isRealise?'Réalisé':'Non réalisé'}</span></div>
+        <div class="event-meta">${escapeHtml(ev.category)} · ${ev.type==='revenu'?'Revenu':'Dépense'} · 🕐 ${eventTimeRangeLabel(ev)} (${durationLabel(ev.durationMinutes)})</div>
       </div>
       <div class="event-amount ${isRealise ? (ev.type==='revenu'?'amt-pos':'amt-neg') : ''}" style="${isRealise?'':'color:var(--text-muted); text-decoration:line-through;'}">${ev.type==='revenu'?'+':'-'} ${fmt(ev.amount)}</div>
     </div>`;
@@ -11578,7 +11584,7 @@ function renderAssistant(){
   document.getElementById('insightGrid').innerHTML = insights.length ? insights.map(i=>`
     <div class="insight-card">
       <div class="insight-icon ${i.status}">${i.icon}</div>
-      <div class="insight-body"><h4>${i.title}</h4><p>${i.text}</p></div>
+      <div class="insight-body"><h4>${escapeHtml(i.title)}</h4><p>${escapeHtml(i.text)}</p></div>
     </div>`).join('') : '<div class="empty-state">Pas encore assez de données pour générer des recommandations.</div>';
 
   if(!chatInitialized){
@@ -11595,13 +11601,13 @@ function pushChatMessage(role, text){
 
 function renderChatMessages(){
   const el = document.getElementById('chatMessages');
-  el.innerHTML = state.chatMessages.map(m=>`<div class="chat-bubble ${m.role}">${m.text}</div>`).join('');
+  el.innerHTML = state.chatMessages.map(m=>`<div class="chat-bubble ${m.role}">${escapeHtml(m.text)}</div>`).join('');
   el.scrollTop = el.scrollHeight;
 }
 
 function renderChatSuggestions(){
   const suggestions = ["Quel est mon solde ?", "Comment se porte mon budget Alimentation ?", "Dois-je m'inquiéter pour mes tontines ?", "Combien dois-je épargner pour mon fonds d'urgence ?"];
-  document.getElementById('chatSuggestions').innerHTML = suggestions.map(s=>`<button type="button" class="chip" data-suggest="${s}">${s}</button>`).join('');
+  document.getElementById('chatSuggestions').innerHTML = suggestions.map(s=>`<button type="button" class="chip" data-suggest="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('');
   document.querySelectorAll('[data-suggest]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       document.getElementById('chatInput').value = btn.dataset.suggest;
@@ -11937,7 +11943,7 @@ function renderStatsTiles(){
   document.getElementById('statsTiles').innerHTML = tiles.map(t=>`
     <div class="tile">
       <div class="label">${t.label}</div>
-      <div class="value">${t.value}</div>
+      <div class="value">${escapeHtml(t.value)}</div>
       <div class="delta ${t.cls||''}">${t.delta}</div>
     </div>`).join('');
 }
@@ -11983,11 +11989,11 @@ function renderStatsTrendChart(){
 
   const everyNth = Math.max(1, Math.ceil(series.length/6));
   const labels = series.map((s,i)=> (i%everyNth===0 || i===series.length-1)
-    ? `<text x="${xFor(i)}" y="${H-8}" font-size="10" fill="${muted}" text-anchor="middle">${s.label}</text>` : '').join('');
+    ? `<text x="${xFor(i)}" y="${H-8}" font-size="10" fill="${muted}" text-anchor="middle">${escapeHtml(s.label)}</text>` : '').join('');
 
   let dots = '';
   series.forEach((s,i)=>{
-    dots += `<circle class="stat-pt" data-tip="${s.label} : solde ${fmt(s.solde)}" cx="${xFor(i)}" cy="${yFor(s.solde)}" r="9" fill="transparent"/>`;
+    dots += `<circle class="stat-pt" data-tip="${escapeHtml(s.label)} : solde ${fmt(s.solde)}" cx="${xFor(i)}" cy="${yFor(s.solde)}" r="9" fill="transparent"/>`;
     dots += `<circle cx="${xFor(i)}" cy="${yFor(s.solde)}" r="3.5" fill="${s1}" stroke="${surface}" stroke-width="2" pointer-events="none"/>`;
   });
 
@@ -12037,12 +12043,12 @@ function renderStatsVariationChart(){
   let bars = '';
   variations.forEach((v,i)=>{
     const cx = padL + i*groupW + groupW/2;
-    bars += `<text x="${cx}" y="${H-8}" font-size="10" fill="${muted}" text-anchor="middle">${v.label}</text>`;
+    bars += `<text x="${cx}" y="${H-8}" font-size="10" fill="${muted}" text-anchor="middle">${escapeHtml(v.label)}</text>`;
     if(v.pct===null) return;
     const h = Math.max(Math.abs(v.pct)/maxAbs * (chartH/2), 1);
     const y = v.pct>=0 ? zeroY-h : zeroY;
     const color = v.pct>=0 ? critical : good; // hausse des dépenses = défavorable, baisse = favorable
-    bars += `<rect class="bar" data-tip="${v.label} : ${v.pct>=0?'+':''}${v.pct.toFixed(1)}% vs mois précédent" x="${cx-barW/2}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${color}"/>`;
+    bars += `<rect class="bar" data-tip="${escapeHtml(v.label)} : ${v.pct>=0?'+':''}${v.pct.toFixed(1)}% vs mois précédent" x="${cx-barW/2}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${color}"/>`;
   });
 
   wrap.innerHTML = `
@@ -12065,7 +12071,7 @@ function renderStatsVolatility(){
   const maxCv = Math.max(...data.map(d=>d.cv||0), 0.01);
   wrap.innerHTML = data.map(d=>`
     <div class="hbar-row">
-      <div class="hbar-label">${d.category}</div>
+      <div class="hbar-label">${escapeHtml(d.category)}</div>
       <div class="hbar-track"><div class="hbar-fill" style="width:${Math.min(100,(d.cv||0)/maxCv*100)}%; background:${categoryColor(d.category)};"></div></div>
       <div class="hbar-value">CV ${Math.round((d.cv||0)*100)}% · moy. ${fmt(d.mean)}</div>
     </div>`).join('');
@@ -12102,14 +12108,14 @@ function renderStatsPareto(){
   data.forEach((d,i)=>{
     const cx = padL + i*groupW + groupW/2;
     const h = (d.share/100)*chartH;
-    bars += `<rect class="bar" data-tip="${d.category} : ${fmt(d.value)} (${d.share.toFixed(1)}% du total)" x="${cx-barW/2}" y="${padT+chartH-h}" width="${barW}" height="${h}" rx="4" fill="${categoryColor(d.category)}"/>`;
-    bars += `<text x="${cx}" y="${H-28}" font-size="10" fill="${muted}" text-anchor="middle">${d.category}</text>`;
+    bars += `<rect class="bar" data-tip="${escapeHtml(d.category)} : ${fmt(d.value)} (${d.share.toFixed(1)}% du total)" x="${cx-barW/2}" y="${padT+chartH-h}" width="${barW}" height="${h}" rx="4" fill="${categoryColor(d.category)}"/>`;
+    bars += `<text x="${cx}" y="${H-28}" font-size="10" fill="${muted}" text-anchor="middle">${escapeHtml(d.category)}</text>`;
     linePoints.push([cx, padT+chartH-(chartH*d.cumulative/100), d]);
   });
 
   let cumDots = '';
   linePoints.forEach(([cx,cy,d])=>{
-    cumDots += `<circle class="stat-pt" data-tip="Cumul jusqu'à ${d.category} : ${d.cumulative.toFixed(1)}%" cx="${cx}" cy="${cy}" r="9" fill="transparent"/>`;
+    cumDots += `<circle class="stat-pt" data-tip="Cumul jusqu'à ${escapeHtml(d.category)} : ${d.cumulative.toFixed(1)}%" cx="${cx}" cy="${cy}" r="9" fill="transparent"/>`;
     cumDots += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="${s1}" stroke="${surface}" stroke-width="2" pointer-events="none"/>`;
   });
 
@@ -12189,8 +12195,8 @@ function renderStatsAnomalies(){
     return `
     <div class="event-row">
       <div class="event-info">
-        <div class="event-title">${a.note || a.category} <span class="status-tag status-${cls}">${a.z>=0?'+':''}${a.z.toFixed(1)} écart-type</span></div>
-        <div class="event-meta">${a.date} · ${a.category} · Habituellement autour de ${fmt(a.categoryMean)} (± ${fmt(a.categoryStdDev)})</div>
+        <div class="event-title">${escapeHtml(a.note) || escapeHtml(a.category)} <span class="status-tag status-${cls}">${a.z>=0?'+':''}${a.z.toFixed(1)} écart-type</span></div>
+        <div class="event-meta">${escapeHtml(a.date)} · ${escapeHtml(a.category)} · Habituellement autour de ${fmt(a.categoryMean)} (± ${fmt(a.categoryStdDev)})</div>
       </div>
       <div class="event-amount amt-neg">- ${fmt(a.amount)}</div>
     </div>`;
@@ -12298,7 +12304,7 @@ function renderStatsHealthScore(){
       <div style="flex:1; min-width:240px;">
         ${parts.map(p=>`
           <div class="hbar-row">
-            <div class="hbar-label">${p.label}</div>
+            <div class="hbar-label">${escapeHtml(p.label)}</div>
             <div class="hbar-track"><div class="hbar-fill" style="width:${p.score===null?0:Math.round(p.score)}%; background:${p.color};"></div></div>
             <div class="hbar-value">${p.score===null ? 'Donnée insuffisante' : Math.round(p.score)+'/100'}</div>
           </div>`).join('')}
@@ -12360,7 +12366,7 @@ function renderStatsSavingsPace(){
     return `
     <div class="event-row">
       <div class="event-info">
-        <div class="event-title">${d.goal.name} <span class="status-tag status-${d.cls}">${d.statusLabel}</span></div>
+        <div class="event-title">${escapeHtml(d.goal.name)} <span class="status-tag status-${d.cls}">${d.statusLabel}</span></div>
         <div class="event-meta">Rythme actuel (3 derniers mois) : ${fmt(d.actualPace)}/mois · Nécessaire : ${fmt(d.requiredPace)}/mois${completionText ? ' · '+completionText : ''}</div>
       </div>
       <div class="event-amount">${fmt(d.goal.current)} / ${fmt(d.goal.target)}</div>
@@ -12422,7 +12428,7 @@ function renderStatsProjectionTiles(){
   wrap.innerHTML = tiles.map(t=>`
     <div class="tile">
       <div class="label">${t.label}</div>
-      <div class="value">${t.value}</div>
+      <div class="value">${escapeHtml(t.value)}</div>
       <div class="delta ${t.cls||''}">${t.delta}</div>
     </div>`).join('');
 }
@@ -12465,9 +12471,9 @@ function renderStatsTontinePunctuality(){
       : (r.overdue ? `En retard — ${Math.round(r.delayDays)} j écoulés` : `En attente — ${Math.round(r.delayDays)} j écoulés`);
     return `
     <div class="hbar-row">
-      <div class="hbar-label">${r.member}</div>
+      <div class="hbar-label">${escapeHtml(r.member)}</div>
       <div class="hbar-track"><div class="hbar-fill" style="width:${Math.min(100, r.delayDays/maxDelay*100)}%; background:${color};"></div></div>
-      <div class="hbar-value">${r.tontine} · ${valueText}</div>
+      <div class="hbar-value">${escapeHtml(r.tontine)} · ${valueText}</div>
     </div>`;
   }).join('');
 }
@@ -12503,9 +12509,9 @@ function renderStatsProjectVariance(){
     const color = over ? 'var(--critical)' : 'var(--good)';
     return `
     <div class="hbar-row">
-      <div class="hbar-label">${d.rubrique}</div>
+      <div class="hbar-label">${escapeHtml(d.rubrique)}</div>
       <div class="hbar-track"><div class="hbar-fill" style="width:${Math.min(100, Math.abs(d.variancePct)/maxAbs*100)}%; background:${color};"></div></div>
-      <div class="hbar-value">${d.project} · ${over?'+':''}${Math.round(d.variancePct)}% (${fmt(d.actual)} / ${fmt(d.planned)})</div>
+      <div class="hbar-value">${escapeHtml(d.project)} · ${over?'+':''}${Math.round(d.variancePct)}% (${fmt(d.actual)} / ${fmt(d.planned)})</div>
     </div>`;
   }).join('');
 }

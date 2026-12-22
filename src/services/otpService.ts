@@ -4,7 +4,7 @@ import { pool } from "../db/pool.js";
 import { env } from "../config/env.js";
 import { constantTimeEqual, generateOtpCode, hashShortSecret, isWeakPin, verifyShortSecret } from "../lib/crypto.js";
 import { signOtpTicket, verifyOtpTicket, type OtpTicketClaims } from "../lib/jwt.js";
-import { checkRateLimit } from "./rateLimiter.js";
+import { checkRateLimit, reserveCodeAttempt } from "./rateLimiter.js";
 import { smsProvider } from "./sms/index.js";
 import { emailProvider } from "./email/index.js";
 import { logSecurityEvent } from "./securityEventService.js";
@@ -199,13 +199,11 @@ export async function verifyOtp(
   const { rows } = await pool.query<{
     id: string;
     code_hash: string;
-    attempts: number;
-    max_attempts: number;
     expires_at: Date;
     email: string | null;
   }>(
     `
-    SELECT id, code_hash, attempts, max_attempts, expires_at, email
+    SELECT id, code_hash, expires_at, email
     FROM otp_challenges
     WHERE phone_e164 = $1 AND purpose = $2 AND consumed_at IS NULL
     ORDER BY created_at DESC
@@ -225,7 +223,7 @@ export async function verifyOtp(
     throw Errors.otpInvalid();
   }
 
-  if (challenge.attempts >= challenge.max_attempts) {
+  if (!(await reserveCodeAttempt("otp_challenges", challenge.id))) {
     await logSecurityEvent({ type: "otp_invalid", ip, metadata: { purpose, reason: "max_attempts_reached" } });
     throw Errors.otpInvalid();
   }
@@ -233,12 +231,15 @@ export async function verifyOtp(
   const viaInvite = isPilotInviteCode(purpose, code);
   const isValid = viaInvite || (await verifyShortSecret(challenge.code_hash, code));
   if (!isValid) {
-    await pool.query(`UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = $1`, [challenge.id]);
     await logSecurityEvent({ type: "otp_invalid", ip, metadata: { purpose, reason: "wrong_code" } });
     throw Errors.otpInvalid();
   }
 
-  await pool.query(`UPDATE otp_challenges SET consumed_at = now() WHERE id = $1`, [challenge.id]);
+  const consumed = await pool.query(
+    `UPDATE otp_challenges SET consumed_at = now() WHERE id = $1 AND consumed_at IS NULL`,
+    [challenge.id],
+  );
+  if (!consumed.rowCount) throw Errors.otpInvalid();
   if (viaInvite) {
     logger.info({ phoneE164, purpose }, "[otp] inscription par code d'invitation (période de test)");
   }

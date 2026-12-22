@@ -9,6 +9,7 @@ import { authRouter } from "./routes/auth.js";
 import { businessRouter } from "./routes/business.js";
 import { adminApiRouter, adminPageRouter } from "./routes/admin.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import { ADMIN_PAGE, APP_PAGE, inlineScriptHashes } from "./lib/pageCsp.js";
 import { TRUSTED_PROXIES } from "./lib/clientIp.js";
 import { globalIpRateLimit } from "./middleware/rateLimit.js";
 
@@ -29,13 +30,14 @@ export function createApp() {
     helmet({
       // La CSP stricte par défaut de helmet (aucun script/style inline,
       // aucune source externe) casserait /app/* : le prototype front-end est
-      // un unique fichier HTML avec son JS/CSS inline et 3 bibliothèques
-      // chargées depuis cdnjs.cloudflare.com (export PDF/Excel). Les routes
-      // JSON (/auth, /api) ne sont pas affectées par ces directives.
+      // un unique fichier HTML avec son JS/CSS inline. Son script est autorisé
+      // par son empreinte, et lui seul : du code glissé dans une page par un
+      // texte saisi ne s'exécute pas. Les bibliothèques d'export PDF/Excel
+      // sont servies par nous (public/app/vendor).
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
+          scriptSrc: ["'self'", ...inlineScriptHashes(APP_PAGE), ...inlineScriptHashes(ADMIN_PAGE)],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", "data:"],
           fontSrc: ["'self'", "data:"],

@@ -125,6 +125,10 @@ E.164 (`+237670000000`), jamais dans le format saisi par l'utilisateur.
 | `transaction_credentials` | PIN transactionnel (distinct du PIN de connexion), prêt pour les futures opérations financières |
 | `rate_limit_buckets` | Compteurs de limitation de débit (fenêtre fixe), remplace un Redis absent de cet environnement |
 
+Les journaux techniques sont effacés chaque jour passé leur durée utile : 90 jours pour
+`login_attempts`, 12 mois pour `security_events`, 30 jours après expiration pour les codes
+et liens (`services/maintenanceService.ts`).
+
 Le détail complet des colonnes, contraintes et index est dans les fichiers de migration
 (`migrations/`), qui sont la source de vérité — ce document n'en est qu'un résumé.
 
@@ -239,7 +243,7 @@ générique `checkRateLimit(key, limit, windowSeconds)` adossée à `rate_limit_
 | Demande d'OTP par IP | 10 / heure |
 | Délai minimum avant renvoi d'OTP | 60 secondes |
 | Vérification d'OTP par téléphone | 10 / 15 min (+ 5 tentatives max par challenge) |
-| Connexion (PIN) par téléphone | 5 échecs / 15 min → verrouillage temporaire |
+| Connexion (PIN) par téléphone | 5 échecs → verrouillage de 15 min, compté à part pour chaque appareil déjà connu |
 | Connexion (PIN) par IP | 20 / 15 min |
 | Récupération de compte par téléphone | 3 / 24 h |
 | Changement de PIN | 5 / heure |

@@ -3,7 +3,8 @@ import { env } from "../config/env.js";
 import { generateOtpCode, hashShortSecret, verifyShortSecret } from "../lib/crypto.js";
 import { Errors } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
-import { checkRateLimit } from "./rateLimiter.js";
+import { checkRateLimit, reserveCodeAttempt } from "./rateLimiter.js";
+import { cancelPinResetLinks } from "./pinResetLinkService.js";
 import { emailProvider } from "./email/index.js";
 import { recordSmsFailed, recordSmsSent } from "../lib/healthMonitor.js";
 
@@ -106,21 +107,15 @@ async function consumeCode(
     email: string;
     new_phone: string | null;
     code_hash: string;
-    attempts: number;
-    max_attempts: number;
   }>(
-    `SELECT id, email, new_phone, code_hash, attempts, max_attempts FROM email_verifications
+    `SELECT id, email, new_phone, code_hash FROM email_verifications
       WHERE user_id = $1 AND purpose = $2 AND consumed_at IS NULL AND expires_at > now()
       ORDER BY created_at DESC LIMIT 1`,
     [userId, purpose],
   );
   const challenge = rows[0];
-  if (!challenge || challenge.attempts >= challenge.max_attempts) throw Errors.otpInvalid();
-
-  if (!(await verifyShortSecret(challenge.code_hash, code))) {
-    await pool.query(`UPDATE email_verifications SET attempts = attempts + 1 WHERE id = $1`, [challenge.id]);
-    throw Errors.otpInvalid();
-  }
+  if (!challenge || !(await reserveCodeAttempt("email_verifications", challenge.id))) throw Errors.otpInvalid();
+  if (!(await verifyShortSecret(challenge.code_hash, code))) throw Errors.otpInvalid();
 
   const consumed = await pool.query(
     `UPDATE email_verifications SET consumed_at = now() WHERE id = $1 AND consumed_at IS NULL RETURNING id`,
@@ -167,7 +162,11 @@ export async function confirmEmailChange(userId: string, code: string): Promise<
   if (!before) throw Errors.unauthorized();
 
   try {
-    await pool.query(`UPDATE user_profiles SET email = $2, updated_at = now() WHERE user_id = $1`, [userId, newEmail]);
+    await withTransaction(async (client) => {
+      await client.query(`UPDATE user_profiles SET email = $2, updated_at = now() WHERE user_id = $1`, [userId, newEmail]);
+      // Un lien « PIN oublié » déjà parti vers l'ancienne adresse ne vaut plus rien.
+      await cancelPinResetLinks(client, userId);
+    });
   } catch (err) {
     // Index unique user_profiles_email_key : l'adresse a été prise entre-temps.
     if ((err as { code?: string }).code === "23505") throw Errors.emailAlreadyRegistered();

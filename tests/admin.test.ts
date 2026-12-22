@@ -224,6 +224,20 @@ describe("Espace administrateur : aide aux utilisateurs et journal", () => {
     expect((await request(app).post("/auth/login").send({ phone: user.phone, pin: user.pin, device })).status).toBe(200);
   });
 
+  it("voit et débloque aussi un compte bloqué sur son propre appareil", async () => {
+    const user = await registerFreshUser();
+    const device = { fingerprint: "fp-lock-test-0001", name: "T", platform: "web" };
+    await request(app).post("/auth/login").send({ phone: user.phone, pin: user.pin, device }).expect(200);
+    await lockByWrongPins(user.phone);
+
+    const auth = { Authorization: `Bearer ${await adminToken()}` };
+    const found = await request(app).post("/admin/api/users/search").set(auth).send({ phone: user.phone });
+    expect(found.body.account.locked).toBe(true);
+    const res = await request(app).post("/admin/api/users/unlock").set(auth).send({ phone: user.phone });
+    expect(res.body).toEqual({ unlocked: true });
+    await request(app).post("/auth/login").send({ phone: user.phone, pin: user.pin, device }).expect(200);
+  });
+
   it("ne touche ni au PIN ni aux autres comptes", async () => {
     const a = await registerFreshUser();
     const b = await registerFreshUser();

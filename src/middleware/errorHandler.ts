@@ -29,6 +29,15 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     });
   }
 
+  // Requête mal formée (JSON illisible ou trop gros, identifiant qui n'en est
+  // pas un) : l'erreur vient de l'appelant, pas du serveur.
+  const { status, expose, code } = err as { status?: number; expose?: boolean; code?: string };
+  const badRequest = expose && status && status >= 400 && status < 500 ? status : code === "22P02" ? 400 : null;
+  if (badRequest) {
+    logger.warn({ err, path: req.path }, "Requête mal formée");
+    return res.status(badRequest).json({ error: { code: "VALIDATION_ERROR", message: t(locale, "VALIDATION_ERROR") } });
+  }
+
   logger.error({ err, path: req.path }, "Erreur non gérée");
   recordServerError("INTERNAL_ERROR", req.method, req.path);
   return res.status(500).json({

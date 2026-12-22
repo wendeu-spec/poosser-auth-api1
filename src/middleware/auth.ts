@@ -25,7 +25,7 @@ declare global {
  * active en base — sans cette seconde vérification, révoquer un appareil ne
  * prendrait effet qu'à l'expiration naturelle du token (jusqu'à 15 min plus
  * tard), ce qui contredit l'exigence d'invalidation immédiate des sessions
- * révoquées (§7 du cahier des charges).
+ * révoquées (§7 du cahier des charges). Un compte suspendu est refusé aussi.
  */
 export async function requireAccessToken(req: Request, _res: Response, next: NextFunction) {
   const header = req.headers.authorization;
@@ -42,7 +42,8 @@ export async function requireAccessToken(req: Request, _res: Response, next: Nex
   }
 
   const { rows } = await pool.query<{ status: string }>(
-    `SELECT status FROM sessions WHERE id = $1 AND user_id = $2 AND device_id = $3`,
+    `SELECT s.status FROM sessions s JOIN users u ON u.id = s.user_id AND u.status = 'active'
+      WHERE s.id = $1 AND s.user_id = $2 AND s.device_id = $3`,
     [claims.sessionId, claims.sub, claims.deviceId],
   );
   if (!rows[0] || rows[0].status !== "active") {

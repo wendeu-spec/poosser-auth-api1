@@ -1,5 +1,5 @@
 import { env } from "../config/env.js";
-import { Router } from "express";
+import { Router, type Request } from "express";
 import { normalizePhone } from "../lib/phone.js";
 import { Errors } from "../lib/errors.js";
 import { requireAccessToken, requireStepUp } from "../middleware/auth.js";
@@ -50,10 +50,10 @@ import { readRefreshCookie, setRefreshCookie, clearRefreshCookie } from "../lib/
 
 export const authRouter = Router();
 
-function clientIp(req: import("express").Request): string | null {
+function clientIp(req: Request): string | null {
   return req.ip ?? null;
 }
-function clientUserAgent(req: import("express").Request): string | null {
+function clientUserAgent(req: Request): string | null {
   const ua = req.headers["user-agent"];
   return typeof ua === "string" ? ua : null;
 }
@@ -133,6 +133,7 @@ authRouter.post("/login", validateBody(loginSchema), async (req, res) => {
     user?.pin_hash ?? null,
     body.pin,
     ip,
+    { fingerprint: body.device.fingerprint },
   );
 
   await pool.query(
@@ -325,10 +326,11 @@ authRouter.post("/pin-reset-link", validateBody(pinResetLinkSchema), async (req,
 
 // ---------------------------------------------------------------------------
 // Ajout d'une adresse e-mail aux comptes qui n'en ont pas (maj44) 🔒
-// POST /auth/email/request-code { email } → code envoyé à cette adresse
+// POST /auth/email/request-code { email, pin } → code envoyé à cette adresse
 // POST /auth/email/confirm      { code }  → adresse enregistrée, { user }
 // ---------------------------------------------------------------------------
 authRouter.post("/email/request-code", requireAccessToken, validateBody(emailRequestCodeSchema), async (req, res) => {
+  await assertLoginPin(req, req.body.pin);
   res.json(await requestEmailCode(req.auth!.userId, req.body.email));
 });
 
@@ -345,15 +347,15 @@ authRouter.post("/email/confirm", requireAccessToken, validateBody(emailConfirmS
 // connexion) + nouvelle valeur → un code part par e-mail. Confirmation : le
 // code → le compte est modifié. Voir services/contactChangeService.ts.
 // ---------------------------------------------------------------------------
-async function assertLoginPin(userId: string, pin: string, ip: string | null): Promise<void> {
-  const user = await findUserById(userId);
+async function assertLoginPin(req: Request, pin: string): Promise<void> {
+  const user = await findUserById(req.auth!.userId);
   if (!user) throw Errors.unauthorized();
-  const ok = await verifyLoginPin(user.id, user.pin_hash, pin, ip);
+  const ok = await verifyLoginPin(user.id, user.pin_hash, pin, clientIp(req), { id: req.auth!.deviceId });
   if (!ok) throw Errors.invalidCredentials();
 }
 
 authRouter.post("/email/change/request-code", requireAccessToken, validateBody(emailChangeRequestSchema), async (req, res) => {
-  await assertLoginPin(req.auth!.userId, req.body.pin, clientIp(req));
+  await assertLoginPin(req, req.body.pin);
   res.json(await requestEmailChange(req.auth!.userId, req.body.newEmail));
 });
 
@@ -374,7 +376,7 @@ authRouter.post("/email/change/confirm", requireAccessToken, validateBody(contac
 authRouter.post("/phone/change/request-code", requireAccessToken, validateBody(phoneChangeRequestSchema), async (req, res) => {
   const newPhone = normalizePhone(req.body.newPhone);
   if (!newPhone) throw Errors.validation({ field: "newPhone" });
-  await assertLoginPin(req.auth!.userId, req.body.pin, clientIp(req));
+  await assertLoginPin(req, req.body.pin);
   res.json(await requestPhoneChange(req.auth!.userId, newPhone));
 });
 
@@ -392,23 +394,15 @@ authRouter.post("/change-pin", requireAccessToken, validateBody(changePinSchema)
   const body = req.body as import("zod").infer<typeof changePinSchema>;
   const ip = clientIp(req);
 
-  const user = await findUserById(req.auth!.userId);
-  if (!user) throw Errors.unauthorized();
-
-  const currentOk = await verifyLoginPin(
-    user.id,
-    user.pin_hash,
-    body.currentPin,
-    ip,
-  );
-  if (!currentOk) throw Errors.invalidCredentials();
+  const userId = req.auth!.userId;
+  await assertLoginPin(req, body.currentPin);
 
   assertPinStrength(body.newPin, body.newPinConfirmation);
-  await setLoginPin(user.id, body.newPin);
+  await setLoginPin(userId, body.newPin);
   // Changer son PIN ferme toutes les autres connexions : c'est le geste
   // conseillé quand on soupçonne un accès étranger.
-  await revokeOtherSessions(user.id, req.auth!.sessionId);
-  await logSecurityEvent({ userId: user.id, type: "pin_changed", ip });
+  await revokeOtherSessions(userId, req.auth!.sessionId);
+  await logSecurityEvent({ userId, type: "pin_changed", ip });
 
   res.json({ success: true });
 });
@@ -420,18 +414,8 @@ authRouter.post("/change-pin", requireAccessToken, validateBody(changePinSchema)
 // connexion) et le mot SUPPRIMER. Ferme aussi le cookie « rester connecté ».
 // ---------------------------------------------------------------------------
 authRouter.post("/delete-account", requireAccessToken, validateBody(deleteAccountSchema), async (req, res) => {
-  const user = await findUserById(req.auth!.userId);
-  if (!user) throw Errors.unauthorized();
-
-  const pinOk = await verifyLoginPin(
-    user.id,
-    user.pin_hash,
-    req.body.pin,
-    clientIp(req),
-  );
-  if (!pinOk) throw Errors.invalidCredentials();
-
-  await deleteUserAccount(user.id);
+  await assertLoginPin(req, req.body.pin);
+  await deleteUserAccount(req.auth!.userId);
   clearRefreshCookie(res);
   res.json({ deleted: true });
 });
