@@ -93,6 +93,7 @@ const consoleErrors = [];
   await page.waitForTimeout(100);
   await page.selectOption('#txCategory', 'Alimentation');
   await page.fill('#txAmount', '15000');
+  await page.click('#txMoreToggle'); // date, méthode, note sont repliées
   await page.selectOption('#txMethod', 'Mobile Money');
   await page.fill('#txNote', 'Test e2e Phase 2');
   await page.click('#txForm button[type="submit"]');

@@ -264,21 +264,58 @@
      On aligne donc par le HAUT : les libellés se retrouvent sur une même
      ligne, les contrôles aussi, et le texte d'aide descend dans le vide sous
      sa cellule sans rien déplacer. */
-  #txForm { align-items: start; }
-  /* Sans hauteur minimale, un libellé absent ou replié décalerait son
-     contrôle d'une ligne par rapport aux voisins. */
+  /* Saisie courte : montant, catégorie, compte. Le reste (.tx-detail) est
+     derrière « Plus de détails ». Les menus déroulants restent la source de
+     vérité ; les puces ne font que les piloter (voir syncTxChips). */
+  #txForm { grid-template-columns: 1fr 1fr; gap: 16px 12px; align-items: start; max-width: 620px; margin-bottom: 0; }
+  #txForm > .field { grid-column: 1 / -1; min-width: 0; }
+  #txForm.closed > .tx-detail { display: none !important; }
+  @media (min-width: 561px) { #txForm > .field.tx-half { grid-column: span 1; } }
   #txForm > .field > label { min-height: 15px; line-height: 1.25; }
-  /* Note et bouton occupent toute la largeur : le nombre de champs visibles
-     change (frais, catégorie, rubrique apparaissent et disparaissent), et
-     sans cette règle la fin du formulaire se retrouvait tantôt au milieu
-     d'une ligne, tantôt à côté d'une cellule vide. */
-  #txForm > .field.tx-full { grid-column: 1 / -1; }
-  #txForm > .field.tx-actions { grid-column: 1 / -1; margin-top: 2px; }
-  /* `align-self` et non `justify-self` : le bouton est l'enfant d'une
-     cellule en flex-column, pas un élément de la grille. */
-  #txForm > .field.tx-actions .btn { align-self: flex-start; min-width: 240px; }
-  @media (max-width: 640px) {
-    #txForm > .field.tx-actions .btn { align-self: stretch; min-width: 0; }
+  #txForm > .field.tx-actions .btn-primary { padding: 14px; font-size: 15.5px; }
+  .tx-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+  .tx-seg button { border: 0; background: none; padding: 11px 8px; border-radius: 9px; font: 600 14.5px var(--font-ui); color: var(--text-secondary); cursor: pointer; }
+  .tx-seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 4px rgba(15,35,64,.18); }
+  .tx-amount { display: flex; align-items: baseline; gap: 8px; border-bottom: 2px solid var(--primary); }
+  .field .tx-amount input { flex: 1; min-width: 0; width: 100%; border: 0; background: none; padding: 4px 0 8px; font: 700 34px var(--font-num); text-align: center; outline: 0; }
+  .tx-amount:focus-within { box-shadow: 0 2px 0 var(--primary); }
+  .tx-amount span { font-size: 15px; color: var(--text-muted); }
+  #txAmountEcho { text-align: center; }
+  .tx-chips { display: flex; flex-wrap: wrap; gap: 8px; border-radius: 12px; }
+  .tx-chips button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 10px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-1); color: var(--text-primary); font: 500 14px var(--font-ui); cursor: pointer; }
+  .tx-chips button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  .tx-seg button:focus-visible, .tx-chips button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  /* Menu piloté par des puces : hors de vue, mais toujours là. */
+  #txForm select.chip-src { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; border: 0; opacity: 0; pointer-events: none; }
+  #txForm > .field { position: relative; }
+  .tx-more-toggle { background: none; border: 0; padding: 12px; font: 600 14px var(--font-ui); color: var(--primary); cursor: pointer; }
+  .tx-shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; max-width: 668px; }
+  .tx-shortcuts .btn { justify-content: center; text-align: center; padding: 13px 8px; }
+  .tx-shortcuts .voice-status { grid-column: 1 / -1; }
+  .tx-shortcuts .voice-status:empty { display: none; }
+
+  /* Historique rangé par jour, sur téléphone ; le tableau reste sur ordinateur. */
+  #txList, #txSearchToggle { display: none; }
+  .tx-day { display: flex; justify-content: space-between; gap: 10px; padding: 18px 2px 4px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+  .tx-day span:last-child { white-space: nowrap; }
+  .tx-item { border-bottom: 1px solid var(--border); }
+  .tx-line { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; border: 0; background: none; text-align: left; font: inherit; color: var(--text-primary); cursor: pointer; }
+  .tx-line .swatch { flex: none; }
+  .tx-line .what { flex: 1; min-width: 0; }
+  .tx-line .what b { display: block; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .tx-line .what small { display: block; font-size: 12.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+  .tx-line strong { white-space: nowrap; font-size: 15px; }
+  .tx-line strong.in { color: var(--in); }
+  .tx-line:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
+  .tx-acts { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 12px; }
+  .tx-acts[hidden] { display: none; }
+  .tx-acts button { flex: 1 1 40%; border-radius: 10px; margin: 0 !important; padding: 10px 8px !important; }
+  .tx-item.row-flash { animation: rowFlash 2.4s ease-out 1; }
+  @media (max-width: 900px) {
+    #txTable { display: none; }
+    #txList { display: block; }
+    #txSearchToggle { display: inline-flex; }
+    #txSearchBox:not(.open) { display: none; }
   }
 
   /* Onglet Paramètres (maj39) : une ligne = un réglage, son explication, et
@@ -1186,9 +1223,9 @@
   <section class="view" id="view-transactions">
     <div class="page-head">
       <div>
-        <h1>Revenus &amp; Dépenses</h1>
-        <p>Enregistrez chaque mouvement pour garder une vue claire de vos finances.</p>
+        <h1>Noter une opération</h1>
       </div>
+      <button type="button" class="btn btn-ghost" id="txGoHistory">Voir mes opérations ↓</button>
     </div>
 
     <!-- File d'attente hors réseau (maj33) : placée au-dessus de tout le
@@ -1198,28 +1235,15 @@
 
     <div class="card" id="favCard" style="margin-bottom:18px; display:none;">
       <h3>⭐ Favoris</h3>
-      <div class="sub">Un tap pour pré-remplir le formulaire avec un mouvement fréquent</div>
+      <div class="sub">Un tap remplit le formulaire</div>
       <div id="favChips" class="filters"></div>
     </div>
 
-    <div class="card" style="margin-bottom:18px;">
-      <h3 id="txFormTitle">Ajouter un mouvement</h3>
-      <div class="sub" id="txFormSub">Renseignez les informations puis validez, ou dictez le mouvement à voix haute</div>
-      <div class="sub" id="txEditBanner" style="display:none; color:var(--accent,#b8860b);">
-        ✏️ Modification du mouvement sélectionné — les changements remplacent l'ancienne saisie.
-        <button type="button" id="txCancelEdit" class="btn btn-ghost" style="padding:2px 10px; font-size:12px; margin-left:8px;">Annuler</button>
-      </div>
-      <div id="txBudgetAlert" style="display:none;"></div>
-      <div id="txSavedNote" class="tx-saved" role="status" hidden></div>
-      <div class="voice-bar">
-        <button type="button" class="btn btn-ghost mic-btn" id="txMicBtn">🎤 Dicter un mouvement</button>
-        <!-- Le raccourci le plus utile de l'application au Cameroun — presque
-             tous les paiements laissent un SMS — était un bouton gris parmi
-             d'autres. Il est mis en avant, et sa ligne d'explication juste
-             en dessous. -->
-        <button type="button" class="btn btn-primary" id="smsOpenBtn" aria-controls="smsPanel" aria-expanded="false">📋 Coller un SMS MoMo / OM</button>
-        <div class="voice-status" id="txVoiceStatus">Collez le SMS de confirmation MTN MoMo ou Orange Money : montant, date, frais et compte se remplissent seuls. Ou dictez : « Dépense de 15000 FCFA pour Alimentation, marché du dimanche ».</div>
-      </div>
+    <div class="tx-shortcuts">
+      <button type="button" class="btn btn-ghost" id="smsOpenBtn" aria-controls="smsPanel" aria-expanded="false">📋 Coller un SMS</button>
+      <button type="button" class="btn btn-ghost mic-btn" id="txMicBtn">🎤 Dicter</button>
+      <div class="voice-status" id="txVoiceStatus" role="status"></div>
+    </div>
       <!-- Coller un SMS MTN MoMo / Orange Money : le texte est lu par
            POST /api/sms/parse (rien n'est enregistré côté serveur) puis le
            formulaire ci-dessous est pré-rempli ; l'utilisateur vérifie et
@@ -1234,45 +1258,58 @@
         </div>
         <div id="smsResult" class="sms-result" role="status"></div>
       </div>
-      <form id="txForm" class="form-grid">
+
+    <div class="card" style="margin-bottom:26px;">
+      <div class="sub" id="txEditBanner" style="display:none; color:var(--accent,#b8860b);">
+        ✏️ Modification du mouvement sélectionné — les changements remplacent l'ancienne saisie.
+        <button type="button" id="txCancelEdit" class="btn btn-ghost" style="padding:2px 10px; font-size:12px; margin-left:8px;">Annuler</button>
+      </div>
+      <div id="txBudgetAlert" style="display:none;"></div>
+      <div id="txSavedNote" class="tx-saved" role="status" hidden></div>
+      <form id="txForm" class="form-grid closed">
         <div class="field">
-          <label>Type</label>
-          <select id="txType">
+          <div class="tx-seg" id="txTypeChips" role="group" aria-label="Type d'opération"></div>
+          <select id="txType" class="chip-src" tabindex="-1" aria-hidden="true">
             <option value="depense">Dépense</option>
             <option value="revenu">Revenu</option>
           </select>
         </div>
-        <div class="field" id="txCategoryField">
-          <label>Catégorie</label>
-          <select id="txCategory"></select>
-        </div>
         <div class="field">
-          <label id="txAmountLabel">Montant (FCFA)</label>
+          <label id="txAmountLabel" for="txAmount">Montant</label>
           <!-- `text` et non `number` : c'est POOSSER qui lit le montant, pas
                le navigateur. « 2.500 », « 2 500 » et « 2500 » veulent tous
-               dire deux mille cinq cents ici ; avec `number`, le point
-               devenait une virgule décimale et la saisie était refusée par un
-               message du navigateur. `inputmode` garde le pavé numérique sur
-               téléphone — le champ le plus tapé de l'application n'en avait
-               pas, alors que « Frais », bien plus rare, en avait un. -->
-          <input type="text" id="txAmount" inputmode="numeric" autocomplete="off" placeholder="Ex: 15000" required>
+               dire deux mille cinq cents ici. `inputmode` garde le pavé
+               numérique sur téléphone. -->
+          <div class="tx-amount">
+            <input type="text" id="txAmount" inputmode="numeric" autocomplete="off" placeholder="0" required>
+            <span id="txAmountUnit">FCFA</span>
+          </div>
           <!-- Le montant relu, formaté : c'est ce qui rattrape un zéro de
                trop avant d'enregistrer. -->
-          <div class="sub" id="txAmountEcho" style="margin:4px 0 0; min-height:17px;"></div>
+          <div class="sub" id="txAmountEcho" style="margin:0; min-height:17px;"></div>
+        </div>
+        <div class="field" id="txCategoryField">
+          <label id="txCategoryLabel">Pour quoi ?</label>
+          <div class="tx-chips" id="txCategoryChips" role="group" aria-labelledby="txCategoryLabel"></div>
+          <select id="txCategory" class="chip-src" tabindex="-1" aria-hidden="true"></select>
+        </div>
+        <div class="field">
+          <label id="txAccountLabel">Payé avec</label>
+          <div class="tx-chips" id="txAccountChips" role="group" aria-labelledby="txAccountLabel"></div>
+          <select id="txAccount" class="chip-src" tabindex="-1" aria-hidden="true"></select>
         </div>
         <!-- Les frais ne concernent guère que le Mobile Money : le champ reste
-             replié tant que la méthode ne l'est pas (voir syncTxFeeVisibility),
-             pour rendre sa place au milieu du formulaire. -->
+             replié tant que la méthode ne l'est pas (voir syncTxFeeVisibility). -->
         <div class="field" id="txFeeField" style="display:none;">
           <label id="txFeeLabel" for="txFee">Frais (FCFA)</label>
           <input type="number" id="txFee" min="0" step="any" placeholder="0" inputmode="decimal">
         </div>
-        <div class="field">
-          <label>Compte</label>
-          <select id="txAccount" required></select>
+        <div class="field tx-detail tx-half">
+          <label for="txDate">Date</label>
+          <input type="date" id="txDate">
         </div>
-        <div class="field">
-          <label>Méthode</label>
+        <div class="field tx-detail tx-half">
+          <label for="txMethod">Méthode</label>
           <select id="txMethod">
             <option>Mobile Money</option>
             <option>Espèces</option>
@@ -1280,39 +1317,41 @@
             <option>Autre</option>
           </select>
         </div>
-        <div class="field">
-          <label>Date</label>
-          <input type="date" id="txDate">
-        </div>
-        <div class="field">
-          <label>Projet (optionnel)</label>
-          <select id="txProject"><option value="">Aucun projet</option></select>
-        </div>
-        <div class="field" id="txRubriqueField" style="display:none;">
-          <label id="txRubriqueLabel">Rubrique</label>
-          <select id="txRubrique"><option value="">Aucune rubrique</option></select>
-          <div class="sub" style="margin:4px 0 0;">Dans un projet, c'est la rubrique qui classe la dépense — pas la catégorie.</div>
-        </div>
-        <div class="field tx-full">
-          <label>Note (optionnel)</label>
+        <div class="field tx-detail">
+          <label for="txNote">Note (optionnel)</label>
           <input type="text" id="txNote" placeholder="Ex: Marché du dimanche">
         </div>
+        <div class="field tx-detail">
+          <label for="txProject">Projet (optionnel)</label>
+          <select id="txProject"><option value="">Aucun projet</option></select>
+        </div>
+        <div class="field tx-detail" id="txRubriqueField" style="display:none;">
+          <label id="txRubriqueLabel" for="txRubrique">Rubrique</label>
+          <select id="txRubrique"><option value="">Aucune rubrique</option></select>
+          <div class="sub" style="margin:4px 0 0;">Dans un projet, c'est la rubrique qui classe la dépense, pas la catégorie.</div>
+        </div>
         <div class="field tx-actions">
-          <button type="submit" class="btn btn-primary" id="txSubmitBtn">Ajouter le mouvement</button>
+          <button type="submit" class="btn btn-primary" id="txSubmitBtn">Enregistrer</button>
+          <button type="button" class="tx-more-toggle" id="txMoreToggle" aria-expanded="false" aria-controls="txForm">Plus de détails (date, note, projet)</button>
         </div>
       </form>
     </div>
 
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h3 style="margin:0;">Historique</h3>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-ghost" id="txExportPdf" style="padding:6px 12px; font-size:12.5px;">📄 Export PDF</button>
-          <button type="button" class="btn btn-ghost" id="txExportExcel" style="padding:6px 12px; font-size:12.5px;">📊 Export Excel</button>
-        </div>
+    <div class="card" id="txHistoryCard">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <h3 style="margin:0;">Mes opérations</h3>
+        <button type="button" class="btn btn-ghost" id="txSearchToggle" aria-expanded="false" aria-controls="txSearchBox" style="padding:8px 14px; font-size:13px;">Rechercher</button>
       </div>
-      <div class="sub" style="margin-top:4px;">Les exports reprennent tous les mouvements qui correspondent aux filtres et à la recherche, y compris ceux pas encore affichés.</div>
       <div class="filters" id="txFilters"></div>
+
+      <!-- Recherche, filtres et exports : repliés derrière « Rechercher » sur
+           téléphone, toujours visibles sur ordinateur. -->
+      <div id="txSearchBox">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost" id="txExportPdf" style="padding:6px 12px; font-size:12.5px;">📄 Export PDF</button>
+        <button type="button" class="btn btn-ghost" id="txExportExcel" style="padding:6px 12px; font-size:12.5px;">📊 Export Excel</button>
+      </div>
+      <div class="sub" style="margin-top:6px;">Les exports reprennent tous les mouvements qui correspondent aux filtres et à la recherche, y compris ceux pas encore affichés.</div>
 
       <div class="tx-search-row">
         <div class="field" style="min-width:150px;">
@@ -1374,6 +1413,9 @@
         </div>
       </div>
 
+      </div><!-- /#txSearchBox -->
+
+      <div id="txList"></div>
       <table id="txTable"><thead><tr><th>Date</th><th>Type</th><th>Catégorie</th><th>Compte</th><th>Méthode</th><th>Note</th><th style="text-align:right">Montant</th><th></th></tr></thead><tbody></tbody></table>
       <div id="txMoreWrap" style="text-align:center; padding:14px 0 0;"></div>
     </div>
@@ -4088,7 +4130,7 @@ function applyCurrencyLabels(){
   const u = currencyUnitLabel();
   const set = (id, text) => { const el = document.getElementById(id); if(el) el.textContent = text; };
   set('revDepSubLabel', `6 derniers mois, en ${u}`);
-  set('txAmountLabel', `Montant (${u})`);
+  set('txAmountUnit', u);
   set('ocAmountLabel', `Montant (${u})`);
   set('projTargetLabel', `Objectif (${u}, optionnel)`);
   set('projEditTargetLabel', `Objectif (${u}, optionnel)`);
@@ -4344,7 +4386,8 @@ function openQuickAdd(){
   const form = document.getElementById('txForm');
   const card = form && form.closest('.card');
   if(!card) return;
-  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Tout en haut : « Coller un SMS » et « Dicter » sont au-dessus du formulaire.
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
   setTimeout(()=> document.getElementById('txAmount')?.focus({ preventScroll: true }), 350);
 }
@@ -5766,15 +5809,10 @@ async function saveTransactionAsFavorite(t){
 
 function renderFavorites(){
   const card = document.getElementById('favCard');
-  // La carte reste VISIBLE même sans favori. Masquée tant qu'il n'y en a pas,
-  // elle ne pouvait se découvrir que par hasard : il fallait déjà savoir
-  // qu'elle existait pour créer le premier favori qui la ferait apparaître.
-  card.style.display = '';
-  if(!state.favorites.length){
-    document.getElementById('favChips').innerHTML =
-      `<span class="sub" style="margin:0;">Aucun favori pour l'instant. Dans l'historique ci-dessous, « ☆ Favori » sur un mouvement qui revient souvent — le loyer, le transport du matin — le place ici, et un seul tap remplit le formulaire.</span>`;
-    return;
-  }
+  // Sans favori, pas de carte : « Favori » se trouve sur chaque opération de
+  // l'historique (choix de Jean Pierre, saisie courte).
+  card.style.display = state.favorites.length ? '' : 'none';
+  if(!state.favorites.length){ document.getElementById('favChips').innerHTML = ''; return; }
   document.getElementById('favChips').innerHTML = state.favorites.map(f => `
     <button type="button" class="chip fav-chip" data-fav-apply="${f.id}" title="Pré-remplir le formulaire avec ce favori">
       ${escapeHtml(f.label)} · ${fmt(f.amount)}
@@ -5829,7 +5867,7 @@ function exitTxEditMode(){
   clearSmsFee();
   const saved = document.getElementById('txSavedNote'); if(saved) saved.hidden = true;
   document.getElementById('txEditBanner').style.display = 'none';
-  document.getElementById('txSubmitBtn').textContent = 'Ajouter le mouvement';
+  document.getElementById('txSubmitBtn').textContent = 'Enregistrer';
   document.getElementById('txForm').reset();
   document.getElementById('txDate').value = todayISO(0);
   populateCategorySelect();
@@ -6328,7 +6366,8 @@ function recentMobileMoneyAccount(){
 }
 
 function flashField(id){
-  const el = document.getElementById(id);
+  // Un menu piloté par des puces est hors de vue : ce sont les puces qu'on signale.
+  const el = document.getElementById(id + 'Chips') || document.getElementById(id);
   if(!el) return;
   el.classList.add('field-attn');
   setTimeout(()=> el.classList.remove('field-attn'), 2600);
@@ -6420,7 +6459,7 @@ async function analyzeSms(){
 
   const kindLabel = { reception:'Argent reçu', envoi:'Transfert envoyé', paiement:'Paiement' }[p.kind] || 'Opération';
   lines.unshift(`<span class="ok">${kindLabel} de ${fmt(p.amount)} : formulaire rempli.</span> Choisissez la catégorie puis validez.`);
-  if(!p.direction) lines.push('Le sens (revenu ou dépense) n\'est pas clair dans ce message : vérifiez le champ Type.');
+  if(!p.direction) lines.push('Le sens (revenu ou dépense) n\'est pas clair dans ce message : vérifiez « Dépense » ou « Revenu » en haut du formulaire.');
   if(!opAcc){ lines.push('Compte Mobile Money non reconnu : choisissez le compte.'); flashField('txAccount'); }
   else if(!exactAcc){ lines.push(`Opérateur non précisé dans le message : compte ${escapeHtml(opAcc.name)} proposé, vérifiez-le.`); flashField('txAccount'); }
   if(!p.date) lines.push('Date absente du message : la date du jour a été mise.');
@@ -6439,7 +6478,7 @@ async function analyzeSms(){
     renderSmsQuota();
   }
   flashField('txCategory');
-  document.getElementById('txCategory').focus();
+  document.querySelector('#txCategoryChips button')?.focus();
 }
 
 document.getElementById('smsOpenBtn').addEventListener('click', ()=> setSmsPanelOpen(document.getElementById('smsPanel').hidden));
@@ -6519,7 +6558,8 @@ function revealTxRow(id){
     txVisibleCount = Math.ceil((idx + 1) / TX_PAGE_SIZE) * TX_PAGE_SIZE;
     renderTxTable();
   }
-  const row = document.querySelector(`#txTable tr[data-row="${id}"]`);
+  const row = [...document.querySelectorAll('#view-transactions [data-row]')]
+    .find(el => el.dataset.row === String(id) && el.offsetParent !== null);
   if(!row) return;
   row.scrollIntoView({ behavior:'smooth', block:'center' });
   row.classList.remove('row-flash'); void row.offsetWidth; row.classList.add('row-flash');
@@ -6657,7 +6697,7 @@ document.getElementById('txForm').addEventListener('submit', async (e)=>{
 });
 
 function renderTxFilters(){
-  const opts = [['all','Tous'],['revenu','Revenus'],['depense','Dépenses']];
+  const opts = [['all','Tout'],['revenu','Revenus'],['depense','Dépenses']];
   document.getElementById('txFilters').innerHTML = opts.map(([v,l])=>
     `<button type="button" class="chip ${txTypeFilter===v?'active':''}" data-f="${v}">${l}</button>`).join('');
   document.querySelectorAll('#txFilters .chip').forEach(c=>{
@@ -6753,7 +6793,24 @@ function renderTxSearchValueInput(){
 function updateTxResetVisibility(){
   const btn = document.getElementById('txResetFilters');
   if(btn) btn.style.display = txFiltersActive() ? '' : 'none';
+  // Une recherche en cours ne doit pas rester cachée derrière le bouton.
+  if(txSearchValue !== '' || Object.values(txAdvFilters).some(v => v !== '')) setTxSearchOpen(true);
 }
+
+function setTxSearchOpen(open){
+  document.getElementById('txSearchBox').classList.toggle('open', open);
+  const b = document.getElementById('txSearchToggle');
+  b.setAttribute('aria-expanded', open);
+  b.textContent = open ? 'Fermer' : 'Rechercher';
+}
+document.getElementById('txSearchToggle').addEventListener('click', ()=>{
+  const open = !document.getElementById('txSearchBox').classList.contains('open');
+  // Fermer efface la recherche : sinon des opérations manqueraient sans raison visible.
+  if(!open && txFiltersActive()) document.getElementById('txResetFilters').click();
+  setTxSearchOpen(open);
+});
+document.getElementById('txGoHistory').addEventListener('click', ()=>
+  document.getElementById('txHistoryCard').scrollIntoView({ behavior:'smooth', block:'start' }));
 
 /** Applique exactement les mêmes filtres (type, recherche rapide, filtres
  * avancés) que le tableau Historique affiché à l'écran — partagé avec les
@@ -6795,6 +6852,74 @@ function filteredTransactionRows(){
   return rows;
 }
 
+/** Actions possibles sur une opération, communes au tableau et à la liste. */
+function txActionsHtml(t){
+  return t.pending ? `
+        <span class="pill" title="Enregistrée sur ce téléphone, pas encore envoyée au serveur">⏳ En attente d'envoi</span>
+        ${t.feeParentId ? '' : `<button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 6px 0 0;" data-outbox-del="${t.id.slice(5)}" title="Retirer cette opération de la file : elle ne sera jamais envoyée">Retirer de la file</button>`}`
+        : t.feeParentId ? `
+        <span class="pill" title="Frais payés pour une opération : ils se modifient avec elle">⤷ Frais de l'opération</span>
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 0 0 0;" data-goto-parent="${t.feeParentId}">Voir l'opération</button>` : t.transferId ? `
+        <span class="pill" title="Ces frais suivent leur virement : gérez-les depuis l'onglet Comptes">↔ Frais de virement</span>
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 0 0 0;" data-goto-comptes="1">Voir le virement</button>` : `
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-edit="${t.id}" title="Modifier ce mouvement">✏️ Modifier</button>
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-repeat="${t.id}" title="Pré-remplir le formulaire avec ce mouvement">↻ Répéter</button>
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-save-fav="${t.id}" title="Enregistrer comme favori pour le rejouer en un tap">☆ Favori</button>
+        <button class="btn-danger" style="margin:0 0 4px 0;" data-del="${t.id}">Supprimer</button>`;
+}
+
+/** « Aujourd'hui », « Hier, 21 décembre », « Dimanche 20 décembre »… */
+function txDayLabel(iso){
+  if(iso === todayISO(0)) return "Aujourd'hui";
+  const d = new Date(iso + 'T00:00:00');
+  const opts = { day:'numeric', month:'long' };
+  if(iso.slice(0,4) !== todayISO(0).slice(0,4)) opts.year = 'numeric';
+  if(iso === todayISO(-1)) return 'Hier, ' + d.toLocaleDateString('fr-FR', opts);
+  const label = d.toLocaleDateString('fr-FR', { weekday:'long', ...opts });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+let txOpenRowId = null; // opération dont les actions sont dépliées (téléphone)
+
+/**
+ * Historique du téléphone : une ligne par opération, rangée par jour, montant
+ * toujours visible. `allRows` sert aux totaux : un jour coupé par « Voir les
+ * suivantes » affiche quand même son vrai total.
+ */
+function renderTxList(rows, allRows){
+  const signed = n => `${n < 0 ? '−' : '+'} ${fmt(Math.abs(n))}`;
+  const totals = {};
+  allRows.forEach(t=>{ totals[t.date] = (totals[t.date]||0) + (t.type==='revenu' ? t.amount : -t.amount); });
+  let day = null;
+  const box = document.getElementById('txList');
+  box.innerHTML = rows.map(t=>{
+    const head = t.date === day ? '' : `<div class="tx-day"><span>${escapeHtml(txDayLabel(t.date))}</span><span>${signed(totals[t.date])}</span></div>`;
+    day = t.date;
+    const p = t.projectId ? projectById(t.projectId) : null;
+    const infos = [t.note, accountName(t.accountId), p && p.name, t.pending && "⏳ En attente d'envoi"].filter(Boolean).join(' · ');
+    const open = txOpenRowId === t.id;
+    return `${head}<div class="tx-item" data-row="${t.id}">
+      <button type="button" class="tx-line" aria-expanded="${open}">
+        <span class="swatch" style="background:${t.type==='revenu' ? 'var(--in)' : categoryColor(t.category)};"></span>
+        <span class="what"><b>${escapeHtml(txClassement(t))}</b><small>${escapeHtml(infos)}</small></span>
+        <strong class="${t.type==='revenu' ? 'in' : ''}">${signed(t.type==='revenu' ? t.amount : -t.amount)}</strong>
+      </button>
+      <div class="tx-acts" ${open ? '' : 'hidden'}>${txActionsHtml(t)}</div>
+    </div>`;
+  }).join('') || '<div class="empty-state">Aucune opération pour ce filtre</div>';
+  box.querySelectorAll('.tx-line').forEach(line=>{
+    line.addEventListener('click', ()=>{
+      const id = line.parentElement.dataset.row;
+      txOpenRowId = txOpenRowId === id ? null : id;
+      box.querySelectorAll('.tx-item').forEach(item=>{
+        const on = item.dataset.row === txOpenRowId;
+        item.querySelector('.tx-acts').hidden = !on;
+        item.querySelector('.tx-line').setAttribute('aria-expanded', on);
+      });
+    });
+  });
+}
+
 function renderTxTable(){
   const allRows = filteredTransactionRows();
   const key = txFilterKey();
@@ -6810,23 +6935,12 @@ function renderTxTable(){
       <td>${escapeHtml(t.method)}</td>
       <td>${escapeHtml(t.note)||'—'}</td>
       <td style="text-align:right" class="${t.type==='revenu'?'amt-pos':'amt-neg'}">${t.type==='revenu'?'+':'-'} ${fmt(t.amount)}${feeOf(t.id) ? `<div class="fee-hint">frais ${fmt(feeOf(t.id))}</div>` : ''}</td>
-      <td style="white-space:normal; min-width:260px;">${t.pending ? `
-        <span class="pill" title="Enregistrée sur ce téléphone, pas encore envoyée au serveur">⏳ En attente d'envoi</span>
-        ${t.feeParentId ? '' : `<button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 6px 0 0;" data-outbox-del="${t.id.slice(5)}" title="Retirer cette opération de la file : elle ne sera jamais envoyée">Retirer de la file</button>`}`
-        : t.feeParentId ? `
-        <span class="pill" title="Frais payés pour une opération : ils se modifient avec elle">⤷ Frais de l'opération</span>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 0 0 0;" data-goto-parent="${t.feeParentId}">Voir l'opération</button>` : t.transferId ? `
-        <span class="pill" title="Ces frais suivent leur virement : gérez-les depuis l'onglet Comptes">↔ Frais de virement</span>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 0 0 0;" data-goto-comptes="1">Voir le virement</button>` : `
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-edit="${t.id}" title="Modifier ce mouvement">✏️ Modifier</button>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-repeat="${t.id}" title="Pré-remplir le formulaire avec ce mouvement">↻ Répéter</button>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-save-fav="${t.id}" title="Enregistrer comme favori pour le rejouer en un tap">☆ Favori</button>
-        <button class="btn-danger" style="margin:0 0 4px 0;" data-del="${t.id}">Suppr.</button>`}
+      <td style="white-space:normal; min-width:260px;">${txActionsHtml(t)}
       </td>
     </tr>`).join('') || '<tr><td colspan="8" class="empty-state">Aucune transaction pour ce filtre</td></tr>';
 
-  // Hors du tableau : sur téléphone, le tableau défile de côté et un bouton
-  // placé dans une de ses lignes pourrait sortir de l'écran.
+  renderTxList(rows, allRows);
+
   document.getElementById('txMoreWrap').innerHTML = remaining > 0 ? `
     <div class="sub" style="margin:0 0 8px;">${rows.length} opérations affichées sur ${allRows.length}</div>
     <button type="button" class="btn btn-ghost" id="txShowMore">Voir les ${Math.min(TX_PAGE_SIZE, remaining)} suivantes</button>` : '';
@@ -6836,13 +6950,13 @@ function renderTxTable(){
     renderTxTable();
   });
 
-  document.querySelectorAll('#txTable [data-goto-comptes]').forEach(btn=>{
+  document.querySelectorAll('#view-transactions [data-goto-comptes]').forEach(btn=>{
     btn.addEventListener('click', ()=> switchToView('comptes'));
   });
-  document.querySelectorAll('#txTable [data-goto-parent]').forEach(btn=>{
+  document.querySelectorAll('#view-transactions [data-goto-parent]').forEach(btn=>{
     btn.addEventListener('click', ()=> revealTxRow(btn.dataset.gotoParent));
   });
-  document.querySelectorAll('#txTable [data-outbox-del]').forEach(btn=>{
+  document.querySelectorAll('#view-transactions [data-outbox-del]').forEach(btn=>{
     btn.addEventListener('click', async ()=>{
       const ok = await demanderConfirmation({
         titre: 'Retirer cette opération de la file ?',
@@ -6855,25 +6969,25 @@ function renderTxTable(){
     });
   });
 
-  document.querySelectorAll('#txTable [data-edit]').forEach(btn=>{
+  document.querySelectorAll('#view-transactions [data-edit]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       const t = state.transactions.find(x=>x.id===btn.dataset.edit);
       if(t) enterTxEditMode(t);
     });
   });
-  document.querySelectorAll('#txTable [data-repeat]').forEach(btn=>{
+  document.querySelectorAll('#view-transactions [data-repeat]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       const t = state.transactions.find(x=>x.id===btn.dataset.repeat);
       if(t) repeatTransaction(t);
     });
   });
-  document.querySelectorAll('[data-save-fav]').forEach(btn=>{
+  document.querySelectorAll('#view-transactions [data-save-fav]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       const t = state.transactions.find(x=>x.id===btn.dataset.saveFav);
       if(t) saveTransactionAsFavorite(t);
     });
   });
-  document.querySelectorAll('#txTable [data-del]').forEach(btn=>{
+  document.querySelectorAll('#view-transactions [data-del]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       const t = state.transactions.find(x=>x.id===btn.dataset.del);
       if(t) supprimerMouvement(t, btn);
@@ -7201,6 +7315,109 @@ function syncTxAmountEcho(){
   echo.textContent = fmtExact(valeur);
 }
 document.getElementById('txAmount').addEventListener('input', syncTxAmountEcho);
+
+/* ----- Saisie courte : puces et détails repliés -----
+ * Les <select> et champs d'origine restent la seule source de vérité : tout le
+ * code existant (SMS, dictée, favori, répéter, modifier, projet) les remplit
+ * comme avant. Les puces reflètent leur valeur et la changent, rien d'autre. */
+const TX_CHIPS_MAX = { txCategory: 5, txAccount: 4 };
+const TX_CATEGORIES_DE_BASE = ['Alimentation','Transport','Logement','Santé','Éducation','Salaire','Commerce','Freelance'];
+let txDetailsOpen = false;
+
+/** Les choix les plus utilisés d'abord, complétés par les plus courants. */
+function txTopValues(id, values){
+  const type = document.getElementById('txType').value;
+  const uses = {};
+  state.transactions.forEach(t=>{
+    if(t.type !== type || t.feeParentId || t.transferId) return;
+    const v = id === 'txAccount' ? t.accountId : t.category;
+    if(v) uses[v] = (uses[v]||0) + 1;
+  });
+  const rang = v => { const i = TX_CATEGORIES_DE_BASE.indexOf(v); return i === -1 ? 99 : i; };
+  return [...values].sort((a,b)=> (uses[b]||0)-(uses[a]||0) || rang(a)-rang(b)).slice(0, TX_CHIPS_MAX[id]);
+}
+
+function syncTxChips(id){
+  const sel = document.getElementById(id);
+  const box = document.getElementById(id + 'Chips');
+  const special = [ADD_CATEGORY_OPTION_VALUE, MANAGE_CATEGORY_OPTION_VALUE];
+  const options = [...sel.options].filter(o => !special.includes(o.value));
+  let shown = options;
+  if(id !== 'txType'){
+    // Tout montrer si cela tient ; sinon les plus utiles, plus le choix en cours.
+    if(options.length > TX_CHIPS_MAX[id] + 1){
+      const top = txTopValues(id, options.map(o=>o.value));
+      shown = top.map(v => options.find(o=>o.value===v));
+      const current = options.find(o=>o.value===sel.value);
+      if(current && !shown.includes(current)) shown.push(current);
+    }
+  }
+  const autre = id === 'txCategory' || shown.length < options.length;
+  const focused = box.contains(document.activeElement) ? document.activeElement.dataset.v : undefined;
+  box.innerHTML = shown.map(o=>`<button type="button" data-v="${escapeHtml(o.value)}" aria-pressed="${o.value===sel.value}">${escapeHtml(o.textContent.trim())}</button>`).join('')
+    + (autre ? '<button type="button" data-autre="1">Plus de choix…</button>' : '');
+  if(focused !== undefined) [...box.children].find(b=>b.dataset.v===focused)?.focus();
+}
+
+function syncTxForm(){
+  ['txType','txCategory','txAccount'].forEach(syncTxChips);
+  const revenu = document.getElementById('txType').value === 'revenu';
+  document.getElementById('txCategoryLabel').textContent = revenu ? "D'où vient cet argent ?" : 'Pour quoi ?';
+  document.getElementById('txAccountLabel').textContent = revenu ? 'Reçu sur' : 'Payé avec';
+  // Un détail déjà rempli (reprise, SMS, projet…) ne reste jamais caché.
+  const date = document.getElementById('txDate').value;
+  const acc = accountById(document.getElementById('txAccount').value);
+  const rempli = (date && date !== todayISO(0)) || document.getElementById('txNote').value !== ''
+    || document.getElementById('txProject').value !== ''
+    || (acc && document.getElementById('txMethod').value !== METHOD_BY_ACCOUNT_TYPE[acc.type]);
+  const open = txDetailsOpen || !!rempli;
+  document.getElementById('txForm').classList.toggle('closed', !open);
+  const toggle = document.getElementById('txMoreToggle');
+  toggle.setAttribute('aria-expanded', open);
+  toggle.textContent = open ? 'Moins de détails' : 'Plus de détails (date, note, projet)';
+  toggle.hidden = !!rempli;
+}
+document.getElementById('txMoreToggle').addEventListener('click', ()=>{ txDetailsOpen = !txDetailsOpen; syncTxForm(); });
+
+(function brancherPuces(){
+  let prevu = false;
+  const plusTard = ()=>{
+    if(prevu) return;
+    prevu = true;
+    queueMicrotask(()=>{ prevu = false; syncTxForm(); });
+  };
+  const form = document.getElementById('txForm');
+  // Une valeur posée par le code n'émet aucun événement. On l'intercepte ici
+  // plutôt que d'appeler syncTxForm() depuis chaque endroit qui remplit le
+  // formulaire : un oubli afficherait une catégorie et en enregistrerait une autre.
+  ['txType','txCategory','txAccount','txMethod','txDate','txNote','txProject'].forEach(id=>{
+    const el = document.getElementById(id);
+    const natif = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value');
+    Object.defineProperty(el, 'value', { configurable: true,
+      get(){ return natif.get.call(this); },
+      set(v){ natif.set.call(this, v); plusTard(); } });
+    el.addEventListener('change', plusTard);
+    if(el.tagName === 'SELECT') new MutationObserver(plusTard).observe(el, { childList: true });
+  });
+  form.addEventListener('reset', ()=>{ txDetailsOpen = false; setTimeout(syncTxForm, 0); });
+  ['txType','txCategory','txAccount'].forEach(id=>{
+    const sel = document.getElementById(id);
+    document.getElementById(id + 'Chips').addEventListener('click', e=>{
+      const b = e.target.closest('button');
+      if(!b) return;
+      if(b.dataset.autre){
+        sel.classList.remove('chip-src'); sel.removeAttribute('aria-hidden'); sel.tabIndex = 0;
+        sel.focus();
+        try { sel.showPicker(); } catch(_) { /* pas partout : la liste est visible, un appui l'ouvre */ }
+        return;
+      }
+      masquer(sel);
+      if(sel.value !== b.dataset.v){ sel.value = b.dataset.v; sel.dispatchEvent(new Event('change')); }
+    });
+    sel.addEventListener('change', ()=> masquer(sel));
+  });
+  function masquer(sel){ sel.classList.add('chip-src'); sel.setAttribute('aria-hidden', 'true'); sel.tabIndex = -1; }
+})();
 
 function renderDashAccountsCard(){
   const card = document.getElementById('dashAccountsCard');
