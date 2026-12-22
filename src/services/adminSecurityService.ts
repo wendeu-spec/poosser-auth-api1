@@ -42,7 +42,9 @@ export async function getAdminSecurity(now = new Date()) {
   for (const e of events.rows) byType[e.event_type] = { last24h: e.d1, last7Days: e.d7 };
 
   const locked = await pool.query<{ n: number }>(
-    `SELECT count(*)::int AS n FROM users WHERE pin_locked_until > $1 AND status <> 'deleted'`,
+    `SELECT count(*)::int AS n FROM users u
+      WHERE u.status <> 'deleted' AND (u.pin_locked_until > $1
+        OR EXISTS (SELECT 1 FROM devices d WHERE d.user_id = u.id AND d.pin_locked_until > $1))`,
     [now],
   );
 

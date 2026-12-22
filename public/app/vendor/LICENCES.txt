@@ -1,0 +1,5 @@
+Bibliothèques tierces servies par POOSSER (export PDF et Excel), copiées telles
+quelles depuis les paquets npm officiels :
+- jspdf 2.5.1 (MIT) https://github.com/parallax/jsPDF
+- jspdf-autotable 3.8.2 (MIT) https://github.com/simonbengtsson/jsPDF-AutoTable
+- xlsx 0.18.5 (Apache 2.0) https://sheetjs.com

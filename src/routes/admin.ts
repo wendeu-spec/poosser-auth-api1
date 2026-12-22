@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
-import path from "node:path";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { env } from "../config/env.js";
+import { ADMIN_PAGE } from "../lib/pageCsp.js";
 import { logger } from "../lib/logger.js";
 import { isVisitorIp } from "../lib/clientIp.js";
 import { Errors } from "../lib/errors.js";
@@ -393,8 +393,6 @@ adminApiRouter.get("/journal", requireAdminToken, async (_req, res, next) => {
 });
 
 /** La page /admin elle-même : un simple affichage, fermé si l'admin l'est. */
-const ADMIN_PAGE = path.join(process.cwd(), "public", "admin", "index.html");
-
 export const adminPageRouter = Router();
 adminPageRouter.get("/", requireAdminEnabled, (_req, res) => {
   res.set("Cache-Control", "no-store");

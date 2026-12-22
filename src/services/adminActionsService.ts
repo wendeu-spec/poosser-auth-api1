@@ -102,7 +102,8 @@ export async function findSupportCard(phoneE164: string, planName: (userId: stri
     email: string | null;
   }>(
     `
-    SELECT u.id, u.status, u.created_at, u.pin_locked_until, p.first_name, p.email,
+    SELECT u.id, u.status, u.created_at, p.first_name, p.email,
+           GREATEST(u.pin_locked_until, (SELECT max(d.pin_locked_until) FROM devices d WHERE d.user_id = u.id)) AS pin_locked_until,
            (SELECT max(s.created_at) FROM sessions s WHERE s.user_id = u.id) AS last_active
     FROM users u
     LEFT JOIN user_profiles p ON p.user_id = u.id
@@ -127,14 +128,18 @@ export async function findSupportCard(phoneE164: string, planName: (userId: stri
   return { userId: row.id, card };
 }
 
-/** Lève le blocage temporaire du PIN. Renvoie false si le compte n'était pas bloqué. */
+/** Lève le blocage temporaire du PIN, sur le compte et sur ses appareils. Renvoie false si le compte n'était pas bloqué. */
 export async function unlockAccount(userId: string): Promise<boolean> {
-  const { rowCount } = await pool.query(
-    `UPDATE users SET pin_failed_attempts = 0, pin_locked_until = NULL
-     WHERE id = $1 AND (pin_locked_until > now() OR pin_failed_attempts > 0)`,
-    [userId],
-  );
-  return (rowCount ?? 0) > 0;
+  let unlocked = 0;
+  for (const [table, column] of [["users", "id"], ["devices", "user_id"]]) {
+    const { rowCount } = await pool.query(
+      `UPDATE ${table} SET pin_failed_attempts = 0, pin_locked_until = NULL
+       WHERE ${column} = $1 AND (pin_locked_until > now() OR pin_failed_attempts > 0)`,
+      [userId],
+    );
+    unlocked += rowCount ?? 0;
+  }
+  return unlocked > 0;
 }
 
 /**

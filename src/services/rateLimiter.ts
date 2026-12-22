@@ -68,6 +68,22 @@ export async function peekRateLimit(key: string, windowSeconds: number): Promise
   return rows[0]?.count ?? 0;
 }
 
+/**
+ * Compte un essai AVANT de comparer un code reçu : des essais simultanés ne
+ * peuvent pas dépasser le maximum. Renvoie false s'il n'en reste plus.
+ */
+export async function reserveCodeAttempt(
+  table: "otp_challenges" | "email_verifications",
+  challengeId: string,
+): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `UPDATE ${table} SET attempts = attempts + 1
+      WHERE id = $1 AND consumed_at IS NULL AND attempts < max_attempts`,
+    [challengeId],
+  );
+  return rowCount === 1;
+}
+
 /** Tâche de maintenance : purge les fenêtres plus vieilles que `olderThanSeconds`. */
 export async function pruneRateLimitBuckets(olderThanSeconds: number): Promise<number> {
   const cutoff = new Date(Date.now() - olderThanSeconds * 1000);
