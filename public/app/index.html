@@ -983,7 +983,7 @@
     </div>
     <!-- Traduction en cours : on prévient AVANT l'inscription, pour que
          personne ne découvre après coup une application encore en français. -->
-    <div class="auth-msg info" id="langNotice" lang="en" style="margin-bottom:14px;" hidden>The English version is in progress. After you sign in, Home, My transactions, Accounts, Budget and “Where my money goes” are in English; the other screens are still in French.</div>
+    <div class="auth-msg info" id="langNotice" lang="en" style="margin-bottom:14px;" hidden>The English version is in progress. Projects, the Assistant and emails are still in French.</div>
 
     <div class="auth-tabs">
       <button type="button" class="auth-tab active" id="authTabLogin">Connexion</button>
@@ -2426,7 +2426,7 @@
 
       <div id="setProfileView">
         <div class="set-row">
-          <div><strong>Nom</strong><div class="sub" id="setProfileName">—</div></div>
+          <div><strong id="setProfileNameLabel">Nom</strong><div class="sub" id="setProfileName">—</div></div>
           <button type="button" class="btn btn-ghost" id="setProfileEdit" aria-expanded="false" aria-controls="setProfileForm">Modifier mon profil</button>
         </div>
         <div class="set-row">
@@ -3253,7 +3253,8 @@ function authErrorMessage(err){
  * traduction manque (jamais une clé technique à l'écran).
  *
  * Traduit pour l'instant : #authScreen, le menu, l'accueil, « Mes opérations »,
- * Comptes, Budget, « Où va mon argent » et les fenêtres communes. Pour ajouter un module : compléter TEXTES_EN,
+ * Comptes, Budget, « Où va mon argent », Épargne, Échéances, Abonnement,
+ * Paramètres et les fenêtres communes. Restent Projets, Tontine et Assistant. Pour ajouter un module : compléter TEXTES_EN,
  * passer ses textes JS par trad(), puis ajouter son conteneur à ZONES_APPLI.
  *
  * Le choix est gardé sur l'appareil (l'écran de connexion n'a pas encore de
@@ -3265,7 +3266,8 @@ const ZONES_TRADUITES = ['authScreen'];
 // Écrans qui affichent des données (notes, noms de comptes…) : on n'y touche
 // qu'aux textes FIXES relevés au démarrage, avant toute donnée. Une note
 // « Transport » écrite par la personne ne doit jamais être traduite.
-const ZONES_APPLI = ['appSidebar', 'mobileTabbar', 'budgetProposalBanner', 'view-dashboard', 'view-transactions', 'view-comptes', 'view-budget', 'view-stats', 'planDialog', 'catDialog'];
+const ZONES_APPLI = ['appSidebar', 'mobileTabbar', 'budgetProposalBanner', 'view-dashboard', 'view-transactions', 'view-comptes', 'view-budget', 'view-stats',
+  'view-epargne', 'view-planner', 'view-abonnement', 'view-parametres', 'planDialog', 'catDialog', 'savingsDialog', 'pinDialog', 'delAccDialog'];
 const TEXTES_EN = {
   "Où va votre argent": "Where your money goes",
   "Connexion": "Sign in",
@@ -3363,7 +3365,7 @@ const TEXTES_EN = {
   "Cette adresse e-mail est déjà utilisée par un autre compte.": "Another account already uses this email address.",
   "La vérification a expiré, merci de redemander un code.": "The verification has expired. Please request a new code.",
   "Une adresse e-mail est déjà enregistrée sur ce compte.": "This account already has an email address.",
-  "Pour changer de numéro, ajoutez d'abord une adresse e-mail à votre compte (bouton « Ajouter » à côté de l'adresse e-mail).": "To change your number, first add an email address to your account (the “Ajouter” button next to the email address).",
+  "Pour changer de numéro, ajoutez d'abord une adresse e-mail à votre compte (bouton « Ajouter » à côté de l'adresse e-mail).": "To change your number, first add an email address to your account (the “Add” button next to the email address).",
   "Ce lien n'est plus valable (expiré ou déjà utilisé). Demandez-en un nouveau ci-dessous.": "This link is no longer valid (expired or already used). Request a new one below.",
   "Ce PIN est trop simple (évitez 123456, une date de naissance, etc.).": "This PIN is too simple (avoid 123456, a date of birth, etc.).",
   "Trop de tentatives, merci de patienter avant de réessayer.": "Too many attempts. Please wait before trying again.",
@@ -3373,7 +3375,7 @@ const TEXTES_EN = {
   "Vous ne pouvez pas retirer plus que l'épargne de cet objectif.": "You cannot withdraw more than this goal's savings.",
   "Cet objectif n'est rattaché à aucun compte. Modifiez-le pour choisir où se trouve l'argent.": "This goal is not linked to an account. Edit it to choose where the money is.",
   "La tontine est en pause. Vos groupes sont conservés.": "The njangi (tontine) feature is paused. Your groups are kept.",
-  "Ce virement correspond à un mouvement d'épargne : passez par « − Retirer » dans le module Épargne.": "This transfer belongs to a savings movement: use “− Retirer” in the Épargne section.",
+  "Ce virement correspond à un mouvement d'épargne : passez par « − Retirer » dans le module Épargne.": "This transfer belongs to a savings movement: use “− Withdraw” under Savings.",
   "Ce compte est archivé : il ne peut plus recevoir de mouvement.": "This account is archived: nothing more can be recorded on it.",
   "Compte introuvable.": "Account not found.",
   "Ce compte a déjà des mouvements : archivez-le plutôt que de le supprimer.": "This account already has movements: archive it instead of deleting it.",
@@ -3767,7 +3769,6 @@ const TEXTES_EN = {
   "Montant non compris — tapez des chiffres, par exemple 15000.": "Amount not understood. Use digits, for example 15000.",
   "Plus de choix…": "More choices…",
   // Comptes, Budget, « Où va mon argent »
-  "Enregistrée dans votre profil. L'anglais est en cours : Projets, Épargne, Échéances, Assistant et Paramètres sont encore en français.": "Saved to your profile. English is in progress: Projects, Savings, Due dates, Assistant and Settings are still in French.",
   "Où se trouve votre argent : le solde de chaque compte, et les virements entre eux.": "Where your money is: the balance of each account, and transfers between them.",
   "+ Nouveau compte": "+ New account",
   "Nouveau compte": "New account",
@@ -4001,6 +4002,393 @@ const TEXTES_EN = {
   "En retard — {n} j écoulés": "Late: {n} day(s) so far",
   "En attente — {n} j écoulés": "Waiting: {n} day(s) so far",
   "Aucune rubrique avec un budget prévisionnel défini pour le moment.": "No sections with a planned budget yet.",
+  // Épargne, Échéances, Abonnement, Paramètres
+  "Enregistrée dans votre profil. L'anglais est en cours : Projets, l'Assistant et les e-mails sont encore en français.": "Saved to your profile. English is in progress: Projects, the Assistant and emails are still in French.",
+  "Définissez vos objectifs — POOSSER calcule le versement mensuel nécessaire.": "Set your goals. POOSSER works out how much to put aside each month.",
+  "+ Nouvel objectif": "+ New goal",
+  "Nouvel objectif d'épargne": "New savings goal",
+  "Nom de l'objectif": "Goal name",
+  "Ex: Fonds d'urgence": "E.g. Emergency fund",
+  "Montant cible (FCFA)": "Target amount (FCFA)",
+  "Montant cible ({u})": "Target amount ({u})",
+  "Où se trouve cet argent ?": "Where is this money?",
+  "Montant déjà épargné": "Amount already saved",
+  "Date cible": "Target date",
+  "L'épargne n'est pas une poche à part : elle est": "Savings are not a separate pocket: they are",
+  "mise de côté": "set aside",
+  "sur un de vos comptes. Le montant réservé est donc retiré de votre « disponible », mais il reste bien sur le compte choisi.": "in one of your accounts. The amount set aside no longer counts as “available”, but it stays in the account you choose.",
+  "Créer l'objectif": "Create the goal",
+  "Échéance :": "Target date:",
+  "{montant} épargné": "{montant} saved",
+  "Objectif : {montant}": "Goal: {montant}",
+  "Réservé sur": "Set aside in",
+  "⚠️ Aucun compte rattaché": "⚠️ No linked account",
+  "Objectif dépassé de {montant}": "{montant} over the goal",
+  "Versement suggéré : {montant} / mois": "Suggested: {montant} / month",
+  "Objectif atteint 🎉": "Goal reached 🎉",
+  "− Retirer": "− Withdraw",
+  "+ Verser": "+ Add",
+  "Impossible de créer l'objectif : ": "Could not create the goal: ",
+  "Ce compte ne contient pas assez d'argent : {montant} au maximum peuvent encore être réservés.": "This account does not have enough money: you can set aside {montant} more at most.",
+  "Vous ne pouvez pas retirer plus que les {montant} réservés sur cet objectif.": "You cannot withdraw more than the {montant} set aside for this goal.",
+  "Vous ne pouvez pas retirer plus que les {montant} réservés.": "You cannot withdraw more than the {montant} set aside.",
+  "Cet objectif n'est rattaché à aucun compte. ": "This goal is not linked to an account. ",
+  "Modifiez-le pour choisir où se trouve l'argent.": "Edit it to choose where the money is.",
+  "son compte": "its account",
+  "Verser vers un objectif": "Add money to a goal",
+  "Verser vers « {nom} »": "Add money to “{nom}”",
+  "Retirer de « {nom} »": "Withdraw from “{nom}”",
+  "Objectif rattaché à {compte}. {montant} y sont encore libres.": "Goal linked to {compte}. {montant} is still free there.",
+  "{montant} actuellement réservés sur {compte}.": "{montant} currently set aside in {compte}.",
+  "Montant (": "Amount (",
+  "Cet argent est déjà sur le compte": "This money is already in the account",
+  "Laisser l'argent sur le compte": "Leave the money in the account",
+  "On met simplement cette part de {compte} de côté. Aucun mouvement n'est créé.": "This part of {compte} is simply set aside. Nothing is recorded.",
+  "On libère simplement cette part : elle redevient disponible sur {compte}.": "This part is simply released: it is available again in {compte}.",
+  "Je le déplace depuis un autre compte": "I am moving it from another account",
+  "Je le déplace vers un autre compte": "I am moving it to another account",
+  "Un vrai virement est enregistré vers {compte}, frais compris.": "A real transfer to {compte} is recorded, fee included.",
+  "Un vrai virement est enregistré depuis {compte}, frais compris.": "A real transfer from {compte} is recorded, fee included.",
+  "Compte d'origine": "From account",
+  "Compte de destination": "To account",
+  "Frais du virement (optionnel)": "Transfer fee (optional)",
+  "Vous n'avez qu'un seul compte actif : le virement n'est pas proposé.": "You have only one active account, so a transfer is not offered.",
+  "Indiquez un montant.": "Enter an amount.",
+  "Choisissez le compte concerné.": "Choose the account.",
+  "Associez vos tâches, rendez-vous et événements à des flux financiers à venir.": "Keep track of what you will have to pay or receive, and when.",
+  "🔔 Activer les notifications": "🔔 Turn on notifications",
+  "✨ Proposer un budget mensuel": "✨ Suggest a monthly budget",
+  "+ Nouvel événement": "+ New due date",
+  "Proposer un budget mensuel": "Suggest a monthly budget",
+  "Choisissez une tranche de revenu : POOSSER propose une répartition détaillée (logement, alimentation, transport...). Ajustez librement chaque ligne, puis validez pour tout intégrer d'un coup au planner et aux limites du Budget.": "Choose an income level: POOSSER suggests a detailed split (housing, food, transport...). Change any line you like, then confirm to add everything to your due dates and budget limits at once.",
+  "Revenu mensuel de référence": "Monthly income to use",
+  "Autre montant…": "Another amount…",
+  "Montant personnalisé (FCFA)": "Your amount (FCFA)",
+  "Ex: 450000": "E.g. 450000",
+  "Mois concerné": "Month",
+  "↺ Régénérer la proposition": "↺ Suggest again",
+  "Intitulé": "Title",
+  "Jour": "Day",
+  "+ Ajouter une ligne": "+ Add a line",
+  "Totaux par catégorie (appliqués au Budget à la validation)": "Totals by category (applied to Budget when you confirm)",
+  "✓ Valider et intégrer": "✓ Confirm and add",
+  "Nouvel événement financier": "New due date",
+  "Modifier l'événement": "Edit the due date",
+  "✏️ Modification de l'événement sélectionné — les changements remplacent l'ancienne saisie.": "✏️ Editing the selected due date. Your changes replace the old entry.",
+  "🎤 Dicter un événement": "🎤 Dictate a due date",
+  "Ex : « Paiement du loyer, dépense de 60000 FCFA pour Logement »": "E.g. “Rent payment, expense of 60000 FCFA”",
+  "Titre": "Title",
+  "Ex: Paiement facture d'électricité": "E.g. Pay the electricity bill",
+  "Heure de début": "Start time",
+  "Durée de réalisation": "How long it takes",
+  "Type de flux": "Money in or out",
+  "Dépense prévue": "Planned expense",
+  "Revenu attendu": "Expected income",
+  "Récurrence": "Repeats",
+  "Ponctuel (une seule fois)": "No (just once)",
+  "Hebdomadaire": "Every week",
+  "Mensuelle": "Every month",
+  "Trimestrielle": "Every quarter",
+  "Ajouter à l'agenda": "Add it",
+  "Impossible d'enregistrer l'événement : ": "Could not save the due date: ",
+  "Événements à venir": "Coming up",
+  "Tâches et rendez-vous liés à vos flux financiers — un rappel s'affiche 15 min avant le début et 15 min avant la fin, avec un bouton pour valider si la tâche a été réalisée. Un événement récurrent (🔁) se recrée automatiquement à la date suivante dès qu'il est validé \"Réalisé\".": "You get a reminder 15 min before the start and 15 min before the end, with a button to say whether it is done. A repeating item (🔁) is created again for the next date once you mark it “Done”.",
+  "Événements déjà traités — les tâches réalisées sont automatiquement ajoutées à vos transactions": "Items already dealt with. What you mark as done is added to your transactions automatically.",
+  "Revenu du mois": "Income for the month",
+  "Loyer mensuel": "Monthly rent",
+  "Électricité (ENEO)": "Electricity (ENEO)",
+  "Eau (CAMWATER)": "Water (CAMWATER)",
+  "Courses principales": "Main food shopping",
+  "Marché / appoint": "Market / top-up",
+  "Transport quotidien": "Daily transport",
+  "Imprévu transport": "Unexpected transport",
+  "Pharmacie / consultation": "Pharmacy / doctor",
+  "Pharmacie / consultations": "Pharmacy / doctor visits",
+  "Cotisation tontine": "Njangi contribution",
+  "Crédit téléphone & internet": "Airtime & internet",
+  "Divers / imprévus": "Other / unexpected",
+  "Sorties / loisirs": "Outings / leisure",
+  "Carburant / transport quotidien": "Fuel / daily transport",
+  "Entretien véhicule/moto": "Car/bike maintenance",
+  "Mutuelle / assurance santé": "Health insurance",
+  "Formation en ligne / livres": "Online courses / books",
+  "Sorties / restaurant": "Outings / restaurant",
+  "Abonnements (streaming, sport)": "Subscriptions (streaming, sport)",
+  "Carburant / transport": "Fuel / transport",
+  "Entretien véhicule": "Car maintenance",
+  "Formation / cours du soir": "Training / evening classes",
+  "Abonnements & divertissement": "Subscriptions & entertainment",
+  "Téléphone & internet": "Phone & internet",
+  "Soutien famille ponctuel": "Occasional family support",
+  "Carburant / transport (véhicule perso)": "Fuel / transport (own car)",
+  "Entretien véhicule / assurance auto": "Car maintenance / insurance",
+  "Mutuelle / assurance santé famille": "Family health insurance",
+  "Formation continue / scolarité": "Training / school fees",
+  "Voyages / abonnements": "Travel / subscriptions",
+  "Soutien famille": "Family support",
+  "Supprimer la ligne": "Delete the line",
+  "(remplace la limite actuelle de {montant})": "(replaces the current limit of {montant})",
+  "Aucune ligne de dépense pour le moment.": "No expense lines yet.",
+  "Revenu : {revenu} — Dépenses : {depenses} — ": "Income: {revenu} · Expenses: {depenses} · ",
+  "Marge/épargne suggérée : {montant}": "Left over / to save: {montant}",
+  "Cette marge n'est ni dépensée ni budgétée automatiquement — à affecter vous-même, par exemple dans le module Épargne.": "This is not spent or budgeted for you. Decide what to do with it, for example under Savings.",
+  "Une ligne est incomplète": "A line is incomplete",
+  "« {nom} » : chaque ligne a besoin d'un intitulé et d'un montant supérieur à 0.": "“{nom}”: every line needs a title and an amount above 0.",
+  "Ligne sans intitulé": "Line with no title",
+  "Intégration en cours…": "Adding…",
+  "{n} événement(s) ajouté(s) au planner": "{n} due date(s) added",
+  "{n} limite(s) de budget mise(s) à jour": "{n} budget limit(s) updated",
+  "Échecs :": "Failed:",
+  "Impossible d'ignorer ce mois pour l'instant : ": "Could not skip this month for now: ",
+  "Réalisé": "Done",
+  "Non réalisé": "Not done",
+  "Cette semaine": "This week",
+  "À venir": "Coming up",
+  "{nom} — commence dans 15 min": "{nom}: starts in 15 min",
+  "{nom} — se termine dans 15 min": "{nom}: ends in 15 min",
+  "Prévu à {heure} (durée {duree})": "Planned for {heure} ({duree})",
+  "Ouvrez POOSSER pour indiquer si cette tâche a été réalisée.": "Open POOSSER to say whether this is done.",
+  "Prévu de {horaire}. Avez-vous réalisé cette tâche ?": "Planned for {horaire}. Is it done?",
+  "Avez-vous déjà réalisé cette tâche ?": "Is it already done?",
+  "✅ Réalisée": "✅ Done",
+  "✖ Non réalisée": "✖ Not done",
+  "Impossible de valider cet événement : ": "Could not confirm this due date: ",
+  "Impossible de mettre à jour cet événement : ": "Could not update this due date: ",
+  "Notifications système non prises en charge par ce navigateur — les rappels s'affichent quand même dans l'application tant que l'onglet est ouvert.": "This browser does not support notifications. Reminders still show in the app while the tab is open.",
+  "✅ Notifications système activées, en plus du rappel dans l'application.": "✅ Notifications are on, as well as the reminder in the app.",
+  "🔕 Notifications système bloquées — les rappels restent visibles dans l'application.": "🔕 Notifications are blocked. Reminders still show in the app.",
+  "Optionnel : recevez aussi un rappel système, en plus du rappel affiché dans l'application.": "Optional: also get a notification on your device, as well as the reminder in the app.",
+  "Revenus prévus (30j)": "Expected income (30 days)",
+  "Dépenses prévues (30j)": "Planned expenses (30 days)",
+  "Solde prévisionnel": "Expected balance",
+  "Événements en retard": "Late",
+  "Se recrée automatiquement à la prochaine échéance une fois validé": "Created again for the next date once you confirm it",
+  "✅ Réalisé": "✅ Done",
+  "✖ Non réalisé": "✖ Not done",
+  "Prévisualiser le rappel 15 min avant le début sans attendre": "Preview the reminder sent 15 min before the start",
+  "Prévisualiser le rappel 15 min avant la fin sans attendre": "Preview the reminder sent 15 min before the end",
+  "🔔 Tester le rappel": "🔔 Test the reminder",
+  "Modifier cet événement": "Edit this due date",
+  "Aucun événement à venir. Ajoutez vos échéances pour anticiper vos flux financiers.": "Nothing coming up. Add your due dates to see what is ahead.",
+  "Aucun événement traité pour le moment.": "Nothing here yet.",
+  "Votre forfait, ce qu'il inclut et ce que vous avez consommé ce mois-ci.": "Your plan, what it includes and what you have used this month.",
+  "← Retour": "← Back",
+  "Les forfaits": "Plans",
+  "Prix en FCFA, toutes taxes comprises.": "Prices in FCFA, all taxes included.",
+  "Dans tous les forfaits : opérations illimitées, historique et statistiques complets, export PDF et Excel.": "In every plan: unlimited transactions, full history and statistics, PDF and Excel export.",
+  "Consommation du mois": "Used this month",
+  "Les compteurs se remettent à zéro le 1er de chaque mois.": "Counters go back to zero on the 1st of each month.",
+  "par mois": "per month",
+  "par trimestre": "per quarter",
+  "par an": "per year",
+  "Essai gratuit": "Free trial",
+  "Offert": "Offered",
+  "Actif": "Active",
+  "En attente de renouvellement": "Waiting for renewal",
+  "Résilié, encore actif": "Cancelled, still active",
+  "Standard": "Standard",
+  "Premium": "Premium",
+  "Pour découvrir et noter ses dépenses": "To get started and record your expenses",
+  "Pour gérer le quotidien de la maison": "To run the household day to day",
+  "Pour suivre plusieurs projets ou une activité": "To follow several projects or a business",
+  "Projets illimités": "Unlimited projects",
+  "{n} projets en cours": "{n} projects at a time",
+  "{n} projet en cours": "{n} project at a time",
+  "Comptes illimités": "Unlimited accounts",
+  "{n} comptes, Espèces compris": "{n} accounts, Cash included",
+  "{n} compte, Espèces compris": "{n} account, Cash included",
+  "Budgets illimités": "Unlimited budgets",
+  "Objectifs d'épargne illimités": "Unlimited savings goals",
+  "{n} objectifs d'épargne": "{n} savings goals",
+  "{n} objectif d'épargne": "{n} savings goal",
+  "Échéances illimitées": "Unlimited due dates",
+  "{n} échéances qui se répètent": "{n} repeating due dates",
+  "{n} échéance qui se répète": "{n} repeating due date",
+  "SMS collés illimités": "Unlimited pasted SMS",
+  "{n} SMS collés par mois": "{n} pasted SMS per month",
+  "Questions à l'assistant illimitées": "Unlimited questions to the assistant",
+  "{n} questions à l'assistant par mois": "{n} questions to the assistant per month",
+  "Les forfaits ne sont pas encore activés.": "Plans are not active yet.",
+  "Aucune limite ne s'applique pour le moment : tout reste accessible. Les compteurs ci-dessous tournent déjà, pour mesurer l'usage réel.": "There are no limits for now: everything is open to you. The counters below are already running, to measure real use.",
+  "jusqu'au {date}": "until {date}",
+  "illimité": "unlimited",
+  "{n} sur {max}": "{n} of {max}",
+  "Mensuel": "Monthly",
+  "Trimestriel": "Quarterly",
+  "Annuel": "Yearly",
+  "Votre forfait": "Your plan",
+  "soit {montant} par mois": "that is {montant} per month",
+  "Le paiement par Mobile Money arrive bientôt": "Mobile Money payment is coming soon",
+  "Bientôt disponible": "Coming soon",
+  "Changer mon PIN": "Change my PIN",
+  "6 chiffres. Évitez 123456 ou une date de naissance.": "6 digits. Avoid 123456 or a date of birth.",
+  "PIN actuel": "Current PIN",
+  "Nouveau PIN": "New PIN",
+  "Confirmer le nouveau PIN": "Confirm new PIN",
+  "Chaque PIN doit contenir exactement 6 chiffres.": "Each PIN must be exactly 6 digits.",
+  "Les deux nouveaux PIN ne sont pas identiques.": "The two new PINs do not match.",
+  "Le nouveau PIN doit être différent de l'actuel.": "The new PIN must be different from the current one.",
+  "PIN modifié. Vos autres appareils ont été déconnectés.": "PIN changed. Your other devices have been signed out.",
+  "PIN actuel incorrect.": "Current PIN is wrong.",
+  "Supprimer mon compte ?": "Delete my account?",
+  "Votre compte": "Your account",
+  "et": "and",
+  "toutes": "all",
+  "ses données seront effacés pour toujours. Il n'y a pas de retour possible.": "its data will be erased forever. This cannot be undone.",
+  "Vous voulez garder une copie ? Faites d'abord un export Excel ou PDF depuis l'Historique.": "Want to keep a copy? First export to Excel or PDF from your history.",
+  "Aller à l'Historique": "Go to my history",
+  "Votre PIN de connexion": "Your sign-in PIN",
+  "Tapez": "Type",
+  "SUPPRIMER": "DELETE",
+  "pour confirmer": "to confirm",
+  "Supprimer définitivement": "Delete for good",
+  "Suppression en cours…": "Deleting…",
+  "PIN incorrect. Rien n'a été supprimé.": "Wrong PIN. Nothing was deleted.",
+  "Rien n'a été supprimé.": "Nothing was deleted.",
+  "☀️ Clair": "☀️ Light",
+  "🌙 Sombre": "🌙 Dark",
+  "Impossible de changer la devise : ": "Could not change the currency: ",
+  "Vos préférences, la sécurité de votre compte, et le rangement de vos comptes et catégories.": "Your preferences, your account security, and how your accounts and categories are organised.",
+  "Mon profil": "My profile",
+  "Vos informations personnelles.": "Your personal details.",
+  "Modifier mon profil": "Edit my profile",
+  "Type de profil": "Profile type",
+  "Téléphone": "Phone",
+  "Changer": "Change",
+  "Ajouter": "Add",
+  "Le téléphone et l'adresse e-mail servent à vous connecter et à récupérer votre compte. Pour les changer, il faut votre code PIN, puis un code reçu par e-mail.": "Your phone number and email address are used to sign in and to recover your account. To change them, you need your PIN, then a code sent by email.",
+  "Nouvelle adresse e-mail": "New email address",
+  "Nouveau numéro de téléphone": "New phone number",
+  "Votre code PIN": "Your PIN",
+  "Recevoir le code": "Send me the code",
+  "Code reçu": "Code received",
+  "Sécurité": "Security",
+  "Deux codes différents : celui qui ouvre l'application, et celui qui autorisera les opérations sensibles.": "Two different codes: one opens the app, the other will approve sensitive actions.",
+  "Code de connexion": "Sign-in code",
+  "Six chiffres. C'est lui qui ouvre POOSSER.": "Six digits. This is the code that opens POOSSER.",
+  "Code de transaction": "Transaction code",
+  "Un second code, distinct du premier. Il servira à protéger ce qui doit l'être — à commencer par les comptes masqués, à venir.": "A second code, different from the first. It will protect what needs protecting, starting with hidden accounts, coming later.",
+  "Définir": "Set",
+  "Modifier": "Edit",
+  "Code actuel": "Current code",
+  "Laissez vide la première fois": "Leave empty the first time",
+  "Nouveau code (6 chiffres)": "New code (6 digits)",
+  "Enregistrer le code": "Save the code",
+  "Appareils connectés": "Signed-in devices",
+  "Chaque téléphone ou ordinateur où vous êtes resté connecté. Si vous en reconnaissez un qui n'est pas à vous, déconnectez-le.": "Every phone or computer where you stayed signed in. If one of them is not yours, sign it out.",
+  "Déconnecter les autres": "Sign out the others",
+  "Préférences": "Preferences",
+  "La devise s'applique partout : saisie, totaux, exports. Changer de devise ne convertit aucun montant déjà enregistré.": "The currency applies everywhere: entry, totals, exports. Changing it does not convert amounts already recorded.",
+  "Devise": "Currency",
+  "FCFA (Afrique Centrale)": "FCFA (Central Africa)",
+  "FCFA (Afrique de l'Ouest)": "FCFA (West Africa)",
+  "Euro (€)": "Euro (€)",
+  "Dollar US ($)": "US dollar ($)",
+  "Livre sterling (£)": "Pound sterling (£)",
+  "Dollar canadien ($)": "Canadian dollar ($)",
+  "Thème": "Theme",
+  "Clair ou sombre, gardé sur cet appareil.": "Light or dark, kept on this device.",
+  "Abonnement": "Subscription",
+  "Votre forfait, ce qu'il inclut, et ce que vous avez consommé ce mois-ci.": "Your plan, what it includes, and what you have used this month.",
+  "Voir mon abonnement": "See my subscription",
+  "Vos comptes": "Your accounts",
+  "Archiver met un compte hors service sans rien effacer : son historique reste, il ne peut simplement plus recevoir de mouvement. Supprimer n'est possible que s'il ne porte aucune opération.": "Archiving puts an account out of use without erasing anything: its history stays, but nothing new can be recorded on it. You can delete an account only if it has no transactions.",
+  "Catégories et rubriques": "Categories and sections",
+  "Catégories ou rubriques": "Categories or sections",
+  "Catégories": "Categories",
+  "Rubriques": "Sections",
+  "Pour classer vos opérations de tous les jours et vos budgets.": "To sort your everyday transactions and your budgets.",
+  "Ex : Scolarité": "E.g. School fees",
+  "+ Ajouter": "+ Add",
+  "Catégories de POOSSER": "POOSSER categories",
+  "Toujours disponibles. Elles ne se modifient pas.": "Always available. They cannot be changed.",
+  "Pour classer les dépenses à l'intérieur d'un projet. Chaque projet a ses propres rubriques.": "To sort expenses inside a project. Each project has its own sections.",
+  "Projet": "Project",
+  "Nouvelle rubrique": "New section",
+  "Ex : Plomberie": "E.g. Plumbing",
+  "Votre avis": "Your feedback",
+  "Un problème, une question, une idée ? Écrivez-nous ici : l'équipe POOSSER lit chaque message. N'y mettez jamais votre code PIN.": "A problem, a question, an idea? Write to us here: the POOSSER team reads every message. Never include your PIN.",
+  "Quelque chose ne marche pas": "Something is not working",
+  "J'ai une question": "I have a question",
+  "J'ai une idée": "I have an idea",
+  "Votre message": "Your message",
+  "Décrivez ce qui se passe, ou ce que vous aimeriez.": "Describe what is happening, or what you would like.",
+  "J'accepte que l'équipe POOSSER me recontacte sur mon numéro.": "The POOSSER team may contact me on my phone number.",
+  "Envoyer": "Send",
+  "Supprimer mon compte": "Delete my account",
+  "Efface définitivement votre compte et": "Erases your account for good, with",
+  "vos données : opérations, comptes, budgets, épargne, tontines, projets, agenda. Personne ne pourra les récupérer, ni vous, ni POOSSER.": "your data: transactions, accounts, budgets, savings, njangi groups, projects, due dates. Nobody will be able to get it back, neither you nor POOSSER.",
+  "Supprimer ce compte ?": "Delete this account?",
+  "« {nom} » sera définitivement effacé. Cette action ne peut pas être annulée.": "“{nom}” will be erased for good. This cannot be undone.",
+  "Si ce compte porte des opérations, POOSSER refusera : archivez-le plutôt, votre historique restera juste.": "If this account has transactions, POOSSER will refuse: archive it instead, and your history stays correct.",
+  "Compte supprimé": "Account deleted",
+  "« {nom} » n'existe plus.": "“{nom}” no longer exists.",
+  "Chargement…": "Loading…",
+  "Aucun appareil enregistré.": "No devices recorded.",
+  "Appareil": "Device",
+  "Navigateur web": "Web browser",
+  "Cet appareil": "This device",
+  "vu le {date}": "last seen {date}",
+  "Déconnecter": "Sign out",
+  "Liste indisponible pour le moment.": "The list is not available right now.",
+  "Appareils : ": "Devices: ",
+  "Déconnecter cet appareil ?": "Sign out this device?",
+  "La session y sera fermée. Il faudra s’y reconnecter avec le numéro et le code.": "It will be signed out. The phone number and PIN will be needed to sign in there again.",
+  "Appareil déconnecté": "Device signed out",
+  "Déconnexion impossible : ": "Could not sign out: ",
+  "Pas encore utilisée": "Not used yet",
+  "✎ Modifier": "✎ Edit",
+  "Vous n'avez pas encore créé de catégorie.": "You have not created any categories yet.",
+  "Choisissez un autre nom.": "Choose another name.",
+  "Vous n'avez pas encore de projet. Créez-en un pour y ajouter des rubriques.": "You have no projects yet. Create one to add sections to it.",
+  "+ Créer un projet": "+ Create a project",
+  "Rubriques de « {nom} »": "Sections of “{nom}”",
+  "Ce projet n'a pas encore de rubrique.": "This project has no sections yet.",
+  "{montant} dépensés": "{montant} spent",
+  "Aucune dépense": "No expenses",
+  "sur {montant} prévus": "of {montant} planned",
+  "{montant} prévus": "{montant} planned",
+  "frais d’approche": "landing cost",
+  "+ Sous-rubrique": "+ Sub-section",
+  "Aucune (rubrique principale)": "None (main section)",
+  "Montant prévu ({u}, facultatif)": "Planned amount ({u}, optional)",
+  "Rangée sous": "Placed under",
+  "C'est un frais d'approche (transport, emballage, douane)": "This is a landing cost (transport, packing, customs)",
+  "Choisissez un autre nom pour cette rubrique.": "Choose another name for this section.",
+  "Nouvelle sous-rubrique de « {nom} »": "New sub-section in “{nom}”",
+  "Nom de la sous-rubrique": "Sub-section name",
+  "Ex : Maçon": "E.g. Bricklayer",
+  "Impossible d'enregistrer la rubrique : ": "Could not save the section: ",
+  "Mon compte": "My account",
+  "Aucune adresse enregistrée": "No address on file",
+  "Saisissez la nouvelle adresse.": "Enter the new address.",
+  "Saisissez le nouveau numéro.": "Enter the new number.",
+  "Le code PIN contient exactement 6 chiffres.": "The PIN is exactly 6 digits.",
+  "Envoi du code…": "Sending the code…",
+  "Nous avons envoyé un code à {email}. Recopiez-le ici. Pensez à regarder dans les courriers indésirables.": "We have sent a code to {email}. Type it here. Check your spam folder too.",
+  "Cette adresse n'est pas valide, ou c'est déjà la vôtre.": "This address is not valid, or it is already yours.",
+  "Ce numéro n'est pas valide, ou c'est déjà le vôtre. Mettez l'indicatif du pays, par exemple +237.": "This number is not valid, or it is already yours. Include the country code, for example +237.",
+  "Ce numéro est déjà utilisé par un autre compte.": "Another account already uses this number.",
+  "Un code vient déjà d'être envoyé. Patientez une minute avant d'en demander un nouveau.": "A code has just been sent. Wait a minute before you ask for another.",
+  "Recopiez le code reçu par e-mail (des chiffres uniquement).": "Type the code from the email (digits only).",
+  "Vérification…": "Checking…",
+  "Numéro changé": "Number changed",
+  "Pour vous connecter, utilisez désormais le {phone}.": "From now on, sign in with {phone}.",
+  "Adresse e-mail changée": "Email address changed",
+  "Le prénom et le nom ne peuvent pas être vides.": "First name and last name cannot be empty.",
+  "Profil enregistré": "Profile saved",
+  "Déconnecter tous les autres appareils ?": "Sign out all other devices?",
+  "Vous resterez connecté ici. Partout ailleurs, il faudra se reconnecter.": "You stay signed in here. Everywhere else, you will need to sign in again.",
+  "Autres appareils déconnectés": "Other devices signed out",
+  "Écrivez quelques mots avant d'envoyer.": "Write a few words before you send.",
+  "Merci, votre message est bien parti": "Thank you, your message has been sent",
+  "L'équipe POOSSER va le lire.": "The POOSSER team will read it.",
+  "Le code doit contenir exactement 6 chiffres.": "The code must be exactly 6 digits.",
+  "Les deux codes ne correspondent pas.": "The two codes do not match.",
+  "Code de transaction enregistré": "Transaction code saved",
+  "Il protégera bientôt vos comptes masqués.": "It will soon protect your hidden accounts.",
+  "Le code actuel est incorrect.": "The current code is wrong.",
+  "Vous avez déjà un code de transaction : saisissez-le dans « Code actuel ».": "You already have a transaction code: enter it under “Current code”.",
 };
 let langue = storageGet(LANGUE_KEY) === 'en' ? 'en' : 'fr';
 // Texte affiché -> sa source, pour retraduire ce qui est déjà à l'écran
@@ -4071,6 +4459,10 @@ function redessinerDansLaLangue(){
   populateAccountSelects(document.getElementById('txAccount').value);
   applyCurrencyLabels();
   renderPlanBadge();
+  renderSubscription();
+  renderParametresProfil();
+  if(document.getElementById('view-parametres').classList.contains('active')) renderParametresAppareils();
+  if(document.getElementById('budgetWizardCard').style.display !== 'none'){ renderWizardRows(); renderWizardTotals(); }
   renderAll();
   syncTxForm();
 }
@@ -4099,7 +4491,7 @@ function appliquerLangue(){
   document.getElementById('langSelect').value = langue;
   const hint = document.getElementById('langHint');
   hint.lang = langue;
-  hint.textContent = trad("Enregistrée dans votre profil. L'anglais est en cours : Projets, Épargne, Échéances, Assistant et Paramètres sont encore en français.");
+  hint.textContent = trad("Enregistrée dans votre profil. L'anglais est en cours : Projets, l'Assistant et les e-mails sont encore en français.");
 }
 function definirLangue(l){
   langue = l === 'en' ? 'en' : 'fr';
@@ -5188,9 +5580,9 @@ function applyCurrencyLabels(){
   set('projEditTargetLabel', `Objectif (${u}, optionnel)`);
   set('rubPlannedLabel', `Enveloppe (${u}, optionnel)`);
   set('budgetLimitLabel', trad('Limite mensuelle ({u})', { u }));
-  set('goalTargetLabel', `Montant cible (${u})`);
+  set('goalTargetLabel', trad('Montant cible ({u})', { u }));
   set('tonAmountLabel', `Cotisation (${u} / tour)`);
-  set('evAmountLabel', `Montant (${u})`);
+  set('evAmountLabel', trad('Montant ({u})', { u }));
   set('accountOpeningLabel', trad('Solde actuel ({u})', { u }));
   set('transferAmountLabel', trad('Montant ({u})', { u }));
   set('transferFeeLabel', trad('Frais ({u}, optionnel)', { u }));
@@ -5512,13 +5904,13 @@ const PLAN_AUDIENCE = {
 // Chaque ligne se calcule d'après les limites envoyées par le serveur : l'écran
 // ne peut pas annoncer autre chose que ce qui est appliqué.
 const PLAN_LINES = [
-  ['limits', 'project', n => n === null ? 'Projets illimités' : `${n} ${n > 1 ? 'projets' : 'projet'} en cours`],
-  ['limits', 'account', n => n === null ? 'Comptes illimités' : `${n} ${n > 1 ? 'comptes' : 'compte'}, Espèces compris`],
-  ['limits', 'budget', n => n === null ? 'Budgets illimités' : `${n} ${n > 1 ? 'budgets' : 'budget'}`],
-  ['limits', 'savings_goal', n => n === null ? "Objectifs d'épargne illimités" : `${n} ${n > 1 ? 'objectifs' : 'objectif'} d'épargne`],
-  ['limits', 'recurring_event', n => n === null ? 'Échéances illimitées' : `${n} ${n > 1 ? 'échéances qui se répètent' : 'échéance qui se répète'}`],
-  ['quotas', 'sms_parse', n => n === null ? 'SMS collés illimités' : `${n} SMS collés par mois`],
-  ['quotas', 'assistant', n => n === null ? "Questions à l'assistant illimitées" : `${n} questions à l'assistant par mois`],
+  ['limits', 'project', n => n === null ? trad('Projets illimités') : trad(n > 1 ? '{n} projets en cours' : '{n} projet en cours', { n })],
+  ['limits', 'account', n => n === null ? trad('Comptes illimités') : trad(n > 1 ? '{n} comptes, Espèces compris' : '{n} compte, Espèces compris', { n })],
+  ['limits', 'budget', n => n === null ? trad('Budgets illimités') : `${n} ${trad(n > 1 ? 'budgets' : 'budget')}`],
+  ['limits', 'savings_goal', n => n === null ? trad("Objectifs d'épargne illimités") : trad(n > 1 ? "{n} objectifs d'épargne" : "{n} objectif d'épargne", { n })],
+  ['limits', 'recurring_event', n => n === null ? trad('Échéances illimitées') : trad(n > 1 ? '{n} échéances qui se répètent' : '{n} échéance qui se répète', { n })],
+  ['quotas', 'sms_parse', n => n === null ? trad('SMS collés illimités') : trad('{n} SMS collés par mois', { n })],
+  ['quotas', 'assistant', n => n === null ? trad("Questions à l'assistant illimitées") : trad("{n} questions à l'assistant par mois", { n })],
 ];
 let subPeriod = 'monthly';
 
@@ -5547,26 +5939,26 @@ function renderSubscription(){
   const banner = document.getElementById('subNotEnforced');
   banner.hidden = s.enforced;
   if(!s.enforced){
-    banner.innerHTML = 'ℹ️ <div><strong>Les forfaits ne sont pas encore activés.</strong> '
-      + 'Aucune limite ne s\'applique pour le moment : tout reste accessible. '
-      + 'Les compteurs ci-dessous tournent déjà, pour mesurer l\'usage réel.</div>';
+    banner.innerHTML = `ℹ️ <div><strong>${trad('Les forfaits ne sont pas encore activés.')}</strong> ${
+      trad("Aucune limite ne s'applique pour le moment : tout reste accessible. Les compteurs ci-dessous tournent déjà, pour mesurer l'usage réel.")}</div>`;
   }
 
   // Essai, courtoisie, abonnement payé : l'échéance se lit sur le forfait en cours.
   const echeance = s.currentPeriodEnd
-    ? new Date(s.currentPeriodEnd).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' })
+    ? new Date(s.currentPeriodEnd).toLocaleDateString(localeDate(), { day:'numeric', month:'long', year:'numeric' })
     : null;
   // Revenu au Gratuit (échu), il n'y a plus d'échéance à montrer.
-  const etat = s.plan === 'gratuit' ? '' : [PLAN_STATUS_LABELS[s.status], echeance && `jusqu'au ${echeance}`].filter(Boolean).join(', ');
+  const etat = s.plan === 'gratuit' ? '' : [s.status in PLAN_STATUS_LABELS && trad(PLAN_STATUS_LABELS[s.status]), echeance && trad("jusqu'au {date}", { date: echeance })].filter(Boolean).join(', ');
 
   document.getElementById('subUsage').innerHTML = Object.keys(PLAN_QUOTA_LABELS).map(q => {
     const u = s.usage[q] || { used: 0, limit: null };
+    const nom = trad(PLAN_QUOTA_LABELS[q]);
     const pct = u.limit ? Math.min(100, Math.round(u.used / u.limit * 100)) : 0;
     const couleur = !u.limit ? 'var(--in)' : pct >= 100 ? 'var(--out)' : pct >= 80 ? 'var(--warning)' : 'var(--primary)';
     return `<div class="quota-row">
       <div class="quota-head">
-        <span>${escapeHtml(PLAN_QUOTA_LABELS[q].charAt(0).toUpperCase() + PLAN_QUOTA_LABELS[q].slice(1))}</span>
-        <b>${u.limit === null ? 'illimité' : u.used + ' sur ' + u.limit}</b>
+        <span>${escapeHtml(nom.charAt(0).toUpperCase() + nom.slice(1))}</span>
+        <b>${u.limit === null ? trad('illimité') : trad('{n} sur {max}', { n: u.used, max: u.limit })}</b>
       </div>
       ${u.limit === null ? '' : `<div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${couleur};"></div></div>`}
     </div>`;
@@ -5575,7 +5967,7 @@ function renderSubscription(){
   const periodes = ['monthly', 'quarterly', 'yearly'];
   document.getElementById('subPeriodChips').innerHTML = periodes.map(pe =>
     `<button type="button" class="chip ${subPeriod === pe ? 'active' : ''}" data-sub-period="${pe}">${
-      { monthly: 'Mensuel', quarterly: 'Trimestriel', yearly: 'Annuel' }[pe]}</button>`).join('');
+      { monthly: trad('Mensuel'), quarterly: trad('Trimestriel'), yearly: trad('Annuel') }[pe]}</button>`).join('');
   document.querySelectorAll('[data-sub-period]').forEach(b =>
     b.addEventListener('click', () => { subPeriod = b.dataset.subPeriod; renderSubscription(); }));
 
@@ -5584,14 +5976,14 @@ function renderSubscription(){
     const courant = p.code === s.plan;
     const parMois = subPeriod === 'yearly' && prix ? Math.round(prix / 12) : null;
     return `<div class="plan-card ${courant ? 'current' : ''}">
-      <h4>${escapeHtml(p.name)} ${courant ? '<span class="plan-tag">Votre forfait</span>' : ''}</h4>
-      ${PLAN_AUDIENCE[p.code] ? `<div class="sub" style="margin:0;">${escapeHtml(PLAN_AUDIENCE[p.code])}</div>` : ''}
-      <div class="price">${fmt(prix)}${prix ? ` <small>${PLAN_PERIOD_LABELS[subPeriod]}</small>` : ''}</div>
-      ${parMois ? `<div class="sub" style="margin:0;">soit ${fmt(parMois)} par mois</div>` : ''}
+      <h4>${escapeHtml(trad(p.name))} ${courant ? `<span class="plan-tag">${trad('Votre forfait')}</span>` : ''}</h4>
+      ${PLAN_AUDIENCE[p.code] ? `<div class="sub" style="margin:0;">${escapeHtml(trad(PLAN_AUDIENCE[p.code]))}</div>` : ''}
+      <div class="price">${fmt(prix)}${prix ? ` <small>${trad(PLAN_PERIOD_LABELS[subPeriod])}</small>` : ''}</div>
+      ${parMois ? `<div class="sub" style="margin:0;">${trad('soit {montant} par mois', { montant: fmt(parMois) })}</div>` : ''}
       ${courant && etat ? `<div class="sub" style="margin:0;"><b>${escapeHtml(etat)}</b></div>` : ''}
       <ul>${PLAN_LINES.map(([groupe, cle, texte]) => `<li>${escapeHtml(texte(p[groupe][cle]))}</li>`).join('')}</ul>
       ${courant || p.code === 'gratuit' ? '' :
-        '<button type="button" class="btn btn-primary" disabled title="Le paiement par Mobile Money arrive bientôt">Bientôt disponible</button>'}
+        `<button type="button" class="btn btn-primary" disabled title="${trad('Le paiement par Mobile Money arrive bientôt')}">${trad('Bientôt disponible')}</button>`}
     </div>`;
   }).join('');
 }
@@ -6031,21 +6423,21 @@ document.getElementById('planDialogSee').addEventListener('click', () => {
     e.preventDefault();
     const [currentPin, newPin, newPinConfirmation] = ids.map(id=> document.getElementById(id).value.trim());
     const bad = (t)=>{ msg.textContent = t; msg.style.color = 'var(--critical)'; };
-    if(![currentPin, newPin, newPinConfirmation].every(v=> /^\d{6}$/.test(v))) return bad('Chaque PIN doit contenir exactement 6 chiffres.');
-    if(newPin !== newPinConfirmation) return bad('Les deux nouveaux PIN ne sont pas identiques.');
-    if(newPin === currentPin) return bad('Le nouveau PIN doit être différent de l\'actuel.');
+    if(![currentPin, newPin, newPinConfirmation].every(v=> /^\d{6}$/.test(v))) return bad(trad('Chaque PIN doit contenir exactement 6 chiffres.'));
+    if(newPin !== newPinConfirmation) return bad(trad('Les deux nouveaux PIN ne sont pas identiques.'));
+    if(newPin === currentPin) return bad(trad('Le nouveau PIN doit être différent de l\'actuel.'));
     const btn = document.getElementById('pinSubmit');
-    btn.disabled = true; msg.style.color = ''; msg.textContent = 'Enregistrement…';
+    btn.disabled = true; msg.style.color = ''; msg.textContent = trad('Enregistrement…');
     try {
       // On s'assure d'abord d'avoir un jeton valide, puis on appelle
       // change-pin SANS nouvelle tentative automatique : un PIN actuel
       // erroné ne doit compter qu'une fois dans le verrouillage.
       await apiFetch('/auth/me', { auth: true });
       await rawApiFetch('/auth/change-pin', { method: 'POST', auth: true, body: { currentPin, newPin, newPinConfirmation } });
-      msg.style.color = 'var(--success-text)'; msg.textContent = 'PIN modifié. Vos autres appareils ont été déconnectés.';
+      msg.style.color = 'var(--success-text)'; msg.textContent = trad('PIN modifié. Vos autres appareils ont été déconnectés.');
       setTimeout(()=> dlg.close(), 2200);
     } catch(err){
-      if(err && err.code === 'INVALID_CREDENTIALS') bad('PIN actuel incorrect.');
+      if(err && err.code === 'INVALID_CREDENTIALS') bad(trad('PIN actuel incorrect.'));
       else bad(authErrorMessage(err));
     } finally { btn.disabled = false; }
   });
@@ -6058,7 +6450,7 @@ document.getElementById('planDialogSee').addEventListener('click', () => {
   const pin = document.getElementById('delAccPin');
   const word = document.getElementById('delAccWord');
   const btn = document.getElementById('delAccSubmit');
-  const ready = ()=> /^\d{6}$/.test(pin.value.trim()) && word.value.trim() === 'SUPPRIMER';
+  const ready = ()=> /^\d{6}$/.test(pin.value.trim()) && ['SUPPRIMER', trad('SUPPRIMER')].includes(word.value.trim());
   const refresh = ()=> { btn.disabled = !ready(); };
   pin.addEventListener('input', refresh);
   word.addEventListener('input', refresh);
@@ -6075,7 +6467,7 @@ document.getElementById('planDialogSee').addEventListener('click', () => {
     e.preventDefault();
     if(!ready()) return;
     const bad = (t)=>{ msg.textContent = t; msg.style.color = 'var(--critical)'; };
-    btn.disabled = true; msg.style.color = ''; msg.textContent = 'Suppression en cours…';
+    btn.disabled = true; msg.style.color = ''; msg.textContent = trad('Suppression en cours…');
     try {
       // Même précaution que pour le changement de PIN : jeton rafraîchi
       // d'abord, puis un seul appel, pour qu'un PIN faux ne compte qu'une fois.
@@ -6085,8 +6477,8 @@ document.getElementById('planDialogSee').addEventListener('click', () => {
       forceLogout();
       showAuthMsg(trad('Votre compte et toutes vos données ont été supprimés.'), 'info');
     } catch(err){
-      if(err && err.code === 'INVALID_CREDENTIALS') bad('PIN incorrect. Rien n\'a été supprimé.');
-      else bad(authErrorMessage(err) + ' Rien n\'a été supprimé.');
+      if(err && err.code === 'INVALID_CREDENTIALS') bad(trad('PIN incorrect. Rien n\'a été supprimé.'));
+      else bad(authErrorMessage(err) + ' ' + trad("Rien n'a été supprimé."));
       refresh();
     }
   });
@@ -6167,7 +6559,7 @@ document.querySelectorAll('.nav-btn[data-view]').forEach(btn=>{
 const THEME_KEY = 'poosser.theme';
 function applyTheme(theme){
   document.documentElement.setAttribute('data-theme', theme);
-  document.getElementById('themeBtn').textContent = theme === 'dark' ? '☀️ Clair' : '🌙 Sombre';
+  document.getElementById('themeBtn').textContent = theme === 'dark' ? trad('☀️ Clair') : trad('🌙 Sombre');
 }
 document.getElementById('themeBtn').addEventListener('click', ()=>{
   const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -6195,7 +6587,7 @@ document.getElementById('currencySelect').addEventListener('change', async (e)=>
     renderAll();
   } catch(err){
     sel.value = previous;
-    reportError('Impossible de changer la devise : ', err);
+    reportError(trad('Impossible de changer la devise : '), err);
   } finally {
     sel.disabled = false;
   }
@@ -8635,7 +9027,7 @@ function populateEventAccountSelect(selectedId){
   const list = activeAccounts();
   const current = selectedId ? accountById(selectedId) : null;
   if(current && current.archived) list.push(current);
-  sel.innerHTML = '<option value="">Compte par défaut</option>' + accountOptionsHtml(list);
+  sel.innerHTML = `<option value="">${trad('Compte par défaut')}</option>` + accountOptionsHtml(list);
   sel.value = selectedId && list.some(a=>a.id===selectedId) ? selectedId : '';
 }
 
@@ -8648,7 +9040,7 @@ function populateAccountSelects(preferredId){
   if(goalSel){
     const list = activeAccounts();
     const prev = goalSel.value;
-    goalSel.innerHTML = list.map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(a.name)} — ${fmt(accountBalance(a.id) - reservedOnAccount(a.id))} libre(s)</option>`).join('');
+    goalSel.innerHTML = list.map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(libelleCompte(a))} — ${trad('{montant} libre(s)', { montant: fmt(accountBalance(a.id) - reservedOnAccount(a.id)) })}</option>`).join('');
     const pick = [prev, defaultAccountId()].find(id => id && list.some(a=>a.id===id));
     if(pick) goalSel.value = pick;
   }
@@ -9153,17 +9545,17 @@ function renderParametresComptes(){
   // Cagnottes et caisses de secours exclues : cet argent appartient au
   // groupe et se gère dans le module Tontine (même règle que la vue Comptes).
   const comptes = state.accounts.filter(a => !OFF_BUDGET_TYPES.includes(a.type));
-  if(!comptes.length){ box.innerHTML = '<div class="sub">Aucun compte pour le moment.</div>'; return; }
+  if(!comptes.length){ box.innerHTML = `<div class="sub">${trad("Aucun compte pour le moment.")}</div>`; return; }
   box.innerHTML = comptes.map(a => `
     <div class="set-row">
       <div style="min-width:0;">
-        <strong>${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(a.name)}</strong>
-        ${a.archived ? ' <span class="pill">Archivé</span>' : ''}
+        <strong>${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(libelleCompte(a))}</strong>
+        ${a.archived ? ` <span class="pill">${trad('Archivé')}</span>` : ''}
         <div class="sub num">${fmt(accountBalance(a.id))}</div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-ghost" data-set-archive="${a.id}">${a.archived ? '↺ Réactiver' : 'Archiver'}</button>
-        <button type="button" class="btn btn-ghost" data-set-delete="${a.id}">Supprimer</button>
+        <button type="button" class="btn btn-ghost" data-set-archive="${a.id}">${a.archived ? trad('↺ Réactiver') : trad('Archiver')}</button>
+        <button type="button" class="btn btn-ghost" data-set-delete="${a.id}">${trad('Supprimer')}</button>
       </div>
     </div>`).join('');
   box.querySelectorAll('[data-set-archive]').forEach(b =>
@@ -9184,11 +9576,11 @@ async function supprimerCompte(id, btn){
   const a = accountById(id);
   if(!a) return;
   const ok = await demanderConfirmation({
-    titre: 'Supprimer ce compte ?',
-    corps: `« ${a.name} » sera définitivement effacé. Cette action ne peut pas être annulée.\n\n`
-         + `Si ce compte porte des opérations, POOSSER refusera : archivez-le plutôt, votre historique restera juste.`,
-    confirmer: 'Supprimer',
-    annuler: 'Annuler',
+    titre: trad('Supprimer ce compte ?'),
+    corps: trad('« {nom} » sera définitivement effacé. Cette action ne peut pas être annulée.', { nom: libelleCompte(a) }) + '\n\n'
+         + trad('Si ce compte porte des opérations, POOSSER refusera : archivez-le plutôt, votre historique restera juste.'),
+    confirmer: trad('Supprimer'),
+    annuler: trad('Annuler'),
     danger: true,
   });
   if(!ok) return;
@@ -9199,9 +9591,9 @@ async function supprimerCompte(id, btn){
     if(lastUsedAccountId === id) lastUsedAccountId = null;
     populateAccountSelects();
     renderAll();
-    showToast({ title: 'Compte supprimé', body: `« ${a.name} » n'existe plus.` });
+    showToast({ title: trad('Compte supprimé'), body: trad("« {nom} » n'existe plus.", { nom: libelleCompte(a) }) });
   } catch(err){
-    reportError('Suppression impossible : ', err);
+    reportError(trad('Suppression impossible : '), err);
     btn.disabled = false;
   }
 }
@@ -9210,45 +9602,45 @@ async function supprimerCompte(id, btn){
 async function renderParametresAppareils(){
   const box = document.getElementById('setDevicesList');
   if(!box) return;
-  box.innerHTML = '<div class="sub">Chargement…</div>';
+  box.innerHTML = `<div class="sub">${trad("Chargement…")}</div>`;
   try {
     const data = await apiFetch('/auth/devices', { auth:true });
     const list = data.devices || [];
-    if(!list.length){ box.innerHTML = '<div class="sub">Aucun appareil enregistré.</div>'; return; }
+    if(!list.length){ box.innerHTML = `<div class="sub">${trad("Aucun appareil enregistré.")}</div>`; return; }
     box.innerHTML = list.map(d => {
-      const vu = d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' }) : '—';
+      const vu = d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleDateString(localeDate(), { day:'numeric', month:'long', year:'numeric' }) : '—';
       return `
       <div class="set-row">
         <div style="min-width:0;">
-          <strong>${escapeHtml(d.name || 'Appareil')}</strong>
-          ${d.isCurrent ? ' <span class="pill">Cet appareil</span>' : ''}
-          <div class="sub">${escapeHtml(d.platform || '')}${d.platform ? ' · ' : ''}vu le ${vu}</div>
+          <strong>${escapeHtml(trad(d.name || 'Appareil'))}</strong>
+          ${d.isCurrent ? ` <span class="pill">${trad('Cet appareil')}</span>` : ''}
+          <div class="sub">${escapeHtml(d.platform || '')}${d.platform ? ' · ' : ''}${trad('vu le {date}', { date: vu })}</div>
         </div>
-        ${d.isCurrent ? '' : `<button type="button" class="btn btn-ghost" data-set-device="${d.id}">Déconnecter</button>`}
+        ${d.isCurrent ? '' : `<button type="button" class="btn btn-ghost" data-set-device="${d.id}">${trad('Déconnecter')}</button>`}
       </div>`;
     }).join('');
     box.querySelectorAll('[data-set-device]').forEach(b =>
       b.addEventListener('click', () => deconnecterAppareil(b.dataset.setDevice, b)));
   } catch(err){
-    box.innerHTML = '<div class="sub">Liste indisponible pour le moment.</div>';
-    reportError('Appareils : ', err);
+    box.innerHTML = `<div class="sub">${trad("Liste indisponible pour le moment.")}</div>`;
+    reportError(trad('Appareils : '), err);
   }
 }
 
 async function deconnecterAppareil(id, btn){
   const ok = await demanderConfirmation({
-    titre: 'Déconnecter cet appareil ?',
-    corps: 'La session y sera fermée. Il faudra s’y reconnecter avec le numéro et le code.',
-    confirmer: 'Déconnecter', annuler: 'Annuler', danger: true,
+    titre: trad('Déconnecter cet appareil ?'),
+    corps: trad('La session y sera fermée. Il faudra s’y reconnecter avec le numéro et le code.'),
+    confirmer: trad('Déconnecter'), annuler: trad('Annuler'), danger: true,
   });
   if(!ok) return;
   btn.disabled = true;
   try {
     await apiFetch('/auth/devices/' + id, { method:'DELETE', auth:true });
-    showToast({ title: 'Appareil déconnecté' });
+    showToast({ title: trad('Appareil déconnecté') });
     renderParametresAppareils();
   } catch(err){
-    reportError('Déconnexion impossible : ', err);
+    reportError(trad('Déconnexion impossible : '), err);
     btn.disabled = false;
   }
 }
@@ -9301,18 +9693,18 @@ async function usageCategorie(cat){
 function renderClassementCategories(){
   const liste = [...state.customCategories].sort((a,b)=> parNom(a.name, b.name));
   const box = document.getElementById('clsCatList');
-  box.innerHTML = `<div class="cls-title">Mes catégories (${liste.length})</div>` + (liste.length ? liste.map(c=>{
+  box.innerHTML = `<div class="cls-title">${trad('Mes catégories')} (${liste.length})</div>` + (liste.length ? liste.map(c=>{
     const u = usageLocalCategorie(c.name);
     const utilisee = u.transactions || u.budgets || u.plannerEvents || u.favorites;
     return `
     <div class="cls-row" data-cls-cat="${c.id}">
       <span class="swatch" style="background:${escapeHtml(c.color || 'var(--s1)')}"></span>
-      <div class="cls-name"><strong>${escapeHtml(c.name)}</strong><span>${utilisee ? usageEnPhrase(u) : 'Pas encore utilisée'}</span></div>
+      <div class="cls-name"><strong>${escapeHtml(c.name)}</strong><span>${utilisee ? usageEnPhrase(u) : trad('Pas encore utilisée')}</span></div>
       <div class="cls-actions">
-        <button type="button" class="btn btn-ghost" data-cls-cat-edit="${c.id}">✎ Modifier</button>
-        <button type="button" class="btn-danger" data-cls-cat-del="${c.id}">Supprimer</button>
+        <button type="button" class="btn btn-ghost" data-cls-cat-edit="${c.id}">${trad('✎ Modifier')}</button>
+        <button type="button" class="btn-danger" data-cls-cat-del="${c.id}">${trad('Supprimer')}</button>
       </div>
-    </div>`; }).join('') : '<div class="sub">Vous n\'avez pas encore créé de catégorie.</div>');
+    </div>`; }).join('') : `<div class="sub">${trad("Vous n'avez pas encore créé de catégorie.")}</div>`);
   const brancher = (attr, action) => box.querySelectorAll(`[${attr}]`).forEach(b => b.addEventListener('click', async ()=>{
     const cat = state.customCategories.find(c=>c.id === b.getAttribute(attr));
     if(!cat) return;
@@ -9322,7 +9714,7 @@ function renderClassementCategories(){
   brancher('data-cls-cat-edit', renommerCategorie);
   brancher('data-cls-cat-del', supprimerCategorie);
   document.getElementById('clsCatBase').innerHTML = trierCategories([...CATEGORIES_DEPENSE, ...CATEGORIES_REVENU])
-    .map(c=>`<span class="pill">${escapeHtml(c)}</span>`).join('');
+    .map(c=>`<span class="pill">${escapeHtml(libelleCategorie(c))}</span>`).join('');
 }
 
 document.getElementById('clsCatForm').addEventListener('submit', async (e)=>{
@@ -9339,8 +9731,8 @@ document.getElementById('clsCatForm').addEventListener('submit', async (e)=>{
     rafraichirMenusCategories();
     renderClassementCategories();
   } catch(err){
-    if(err && err.code === 'CATEGORY_ALREADY_EXISTS') showToast({ title: `« ${name} » existe déjà`, body: 'Choisissez un autre nom.', tone: 'alerte' });
-    else reportError('Impossible de créer la catégorie : ', err);
+    if(err && err.code === 'CATEGORY_ALREADY_EXISTS') showToast({ title: trad('« {nom} » existe déjà', { nom: name }), body: trad('Choisissez un autre nom.'), tone: 'alerte' });
+    else reportError(trad('Impossible de créer la catégorie : '), err);
   } finally { btn.disabled = false; }
 });
 
@@ -9367,8 +9759,8 @@ function renderClassementRubriques(){
   document.getElementById('clsProjectRow').hidden = !clsProjectId;
   document.getElementById('clsRubForm').hidden = !clsProjectId;
   if(!clsProjectId){
-    box.innerHTML = `<div class="sub" style="margin-top:14px;">Vous n'avez pas encore de projet. Créez-en un pour y ajouter des rubriques.</div>
-      <button type="button" class="btn btn-primary" id="clsCreateProject" style="margin-top:12px;">+ Créer un projet</button>`;
+    box.innerHTML = `<div class="sub" style="margin-top:14px;">${trad("Vous n'avez pas encore de projet. Créez-en un pour y ajouter des rubriques.")}</div>
+      <button type="button" class="btn btn-primary" id="clsCreateProject" style="margin-top:12px;">${trad('+ Créer un projet')}</button>`;
     document.getElementById('clsCreateProject').addEventListener('click', ()=>{
       switchToView('projets');
       const form = document.getElementById('projectFormCard');
@@ -9392,8 +9784,8 @@ function renderClassementRubriques(){
       parcourir(r.id, depth + 1, c);
     });
   })(null, 0, null);
-  box.innerHTML = `<div class="cls-title">Rubriques de « ${escapeHtml(p.name)} » (${toutes.length})</div>`
-    + (lignes.join('') || '<div class="sub">Ce projet n\'a pas encore de rubrique.</div>');
+  box.innerHTML = `<div class="cls-title">${trad('Rubriques de « {nom} »', { nom: escapeHtml(p.name) })} (${toutes.length})</div>`
+    + (lignes.join('') || `<div class="sub">${trad("Ce projet n'a pas encore de rubrique.")}</div>`);
   box.querySelectorAll('[data-cls-rub-sub]').forEach(b=> b.addEventListener('click', ()=> ajouterSousRubrique(b.dataset.clsRubSub)));
   box.querySelectorAll('[data-cls-rub-edit]').forEach(b=> b.addEventListener('click', ()=>{
     clsEditRubriqueId = b.dataset.clsRubEdit;
@@ -9419,16 +9811,16 @@ function fermerEditionRubrique(){
 
 function ligneRubriqueHtml(r, depth, couleur){
   const total = rubriqueRollupStats(r.id).total;
-  const montant = total ? `${fmt(total)} dépensés` : 'Aucune dépense';
-  const prevu = r.plannedAmount ? (total ? ` sur ${fmt(r.plannedAmount)} prévus` : ` · ${fmt(r.plannedAmount)} prévus`) : '';
+  const montant = total ? trad('{montant} dépensés', { montant: fmt(total) }) : trad('Aucune dépense');
+  const prevu = r.plannedAmount ? (total ? ' ' + trad('sur {montant} prévus', { montant: fmt(r.plannedAmount) }) : ' · ' + trad('{montant} prévus', { montant: fmt(r.plannedAmount) })) : '';
   return `
     <div class="cls-row${depth ? ' cls-sub' : ''}" data-cls-rub="${r.id}" style="padding-left:${Math.min(depth, 4) * 22}px;">
       ${depth ? '<span style="opacity:.45;" aria-hidden="true">↳</span>' : `<span class="swatch" style="background:${couleur}"></span>`}
-      <div class="cls-name"><strong>${escapeHtml(r.name)}</strong><span>${montant}${prevu}${r.isLandedCost ? ' · frais d’approche' : ''}</span></div>
+      <div class="cls-name"><strong>${escapeHtml(r.name)}</strong><span>${montant}${prevu}${r.isLandedCost ? ' · ' + trad('frais d’approche') : ''}</span></div>
       <div class="cls-actions">
-        <button type="button" class="btn btn-ghost" data-cls-rub-sub="${r.id}">+ Sous-rubrique</button>
-        <button type="button" class="btn btn-ghost" data-cls-rub-edit="${r.id}">✎ Modifier</button>
-        <button type="button" class="btn-danger" data-cls-rub-del="${r.id}">Supprimer</button>
+        <button type="button" class="btn btn-ghost" data-cls-rub-sub="${r.id}">${trad('+ Sous-rubrique')}</button>
+        <button type="button" class="btn btn-ghost" data-cls-rub-edit="${r.id}">${trad('✎ Modifier')}</button>
+        <button type="button" class="btn-danger" data-cls-rub-del="${r.id}">${trad('Supprimer')}</button>
       </div>
     </div>`;
 }
@@ -9436,7 +9828,7 @@ function ligneRubriqueHtml(r, depth, couleur){
 function formulaireRubriqueHtml(r){
   // Ni elle-même ni ses descendantes : le serveur refuserait la boucle.
   const exclues = new Set([r.id, ...rubriqueDescendantIds(r.id)]);
-  const options = ['<option value="">Aucune (rubrique principale)</option>'];
+  const options = [`<option value="">${trad("Aucune (rubrique principale)")}</option>`];
   (function parcourir(parentId, depth){
     rubriquesSous(r.projectId, parentId).forEach(x=>{
       if(exclues.has(x.id)) return;
@@ -9447,20 +9839,20 @@ function formulaireRubriqueHtml(r){
   return `
     <form class="cls-edit" id="clsEditForm" data-cls-editing="${r.id}">
       <div class="cls-edit-grid">
-        <div class="field"><label for="clsEditName">Nom de la rubrique</label>
+        <div class="field"><label for="clsEditName">${trad('Nom de la rubrique')}</label>
           <input type="text" id="clsEditName" maxlength="120" value="${escapeHtml(r.name)}" autocomplete="off" required></div>
-        <div class="field"><label for="clsEditPlanned">Montant prévu (${currencyUnitLabel()}, facultatif)</label>
+        <div class="field"><label for="clsEditPlanned">${trad('Montant prévu ({u}, facultatif)', { u: currencyUnitLabel() })}</label>
           <input type="number" id="clsEditPlanned" min="1" step="any" value="${r.plannedAmount || ''}"></div>
-        <div class="field"><label for="clsEditParent">Rangée sous</label>
+        <div class="field"><label for="clsEditParent">${trad('Rangée sous')}</label>
           <select id="clsEditParent">${options.join('')}</select></div>
       </div>
       <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; margin-top:12px;">
         <input type="checkbox" id="clsEditLanded" style="width:auto; margin:0;"${r.isLandedCost ? ' checked' : ''}>
-        C'est un frais d'approche (transport, emballage, douane)
+        ${trad("C'est un frais d'approche (transport, emballage, douane)")}
       </label>
       <div class="cls-edit-actions">
-        <button type="button" class="btn btn-ghost" id="clsEditCancel">Annuler</button>
-        <button type="submit" class="btn btn-primary">Enregistrer</button>
+        <button type="button" class="btn btn-ghost" id="clsEditCancel">${trad('Annuler')}</button>
+        <button type="submit" class="btn btn-primary">${trad('Enregistrer')}</button>
       </div>
     </form>`;
 }
@@ -9470,7 +9862,7 @@ function formulaireRubriqueHtml(r){
 function rubriqueDejaLa(projectId, parentId, nom, saufId){
   const double = rubriquesSous(projectId, parentId || null)
     .some(r=> r.id !== saufId && r.name.toLowerCase() === nom.toLowerCase());
-  if(double) showToast({ title: `« ${nom} » existe déjà`, body: 'Choisissez un autre nom pour cette rubrique.', tone: 'alerte' });
+  if(double) showToast({ title: trad('« {nom} » existe déjà', { nom }), body: trad('Choisissez un autre nom pour cette rubrique.'), tone: 'alerte' });
   return double;
 }
 
@@ -9490,7 +9882,7 @@ async function creerRubriqueClassement(projectId, name, parentId){
     apresChangementRubrique();
     return true;
   } catch(err){
-    reportError('Impossible de créer la rubrique : ', err);
+    reportError(trad('Impossible de créer la rubrique : '), err);
     return false;
   }
 }
@@ -9500,9 +9892,9 @@ async function ajouterSousRubrique(parentId){
   if(!parent) return;
   fermerEditionRubrique();
   const name = await demanderTexte({
-    titre: `Nouvelle sous-rubrique de « ${parent.name} »`,
-    saisie: { label: 'Nom de la sous-rubrique', placeholder: 'Ex : Maçon' },
-    confirmer: 'Ajouter',
+    titre: trad('Nouvelle sous-rubrique de « {nom} »', { nom: parent.name }),
+    saisie: { label: trad('Nom de la sous-rubrique'), placeholder: trad('Ex : Maçon') },
+    confirmer: trad('Ajouter'),
   });
   if(name) await creerRubriqueClassement(parent.projectId, name, parent.id);
 }
@@ -9527,7 +9919,7 @@ async function enregistrerRubriqueClassement(e){
     clsEditRubriqueId = null;
     apresChangementRubrique();
   } catch(err){
-    reportError("Impossible d'enregistrer la rubrique : ", err);
+    reportError(trad("Impossible d'enregistrer la rubrique : "), err);
   } finally { btn.disabled = false; }
 }
 
@@ -9571,18 +9963,20 @@ ouvrirSectionParametres('profil');
 const PROFIL_LIBELLES = { salarie:'Salarié', commercant:'Commerçant', entrepreneur:'Entrepreneur', etudiant:'Étudiant', autre:'Autre' };
 
 function nomAffiche(u){
-  return [u.firstName, u.lastName].filter(Boolean).join(' ') || u.phone || 'Mon compte';
+  return [u.firstName, u.lastName].filter(Boolean).join(' ') || u.phone || trad('Mon compte');
 }
 
 function renderParametresProfil(){
   const u = session.user;
   if(!u) return;
   // textContent partout : ces valeurs viennent de l'utilisateur.
+  // « Nom » veut dire ici le nom complet, pas le nom de famille du formulaire.
+  document.getElementById('setProfileNameLabel').textContent = langue === 'en' ? 'Name' : 'Nom';
   document.getElementById('setProfileName').textContent = [u.firstName, u.lastName].filter(Boolean).join(' ') || '—';
-  document.getElementById('setProfileType').textContent = PROFIL_LIBELLES[u.profileType] || u.profileType || '—';
+  document.getElementById('setProfileType').textContent = trad(PROFIL_LIBELLES[u.profileType] || u.profileType || '—');
   document.getElementById('setProfilePhone').textContent = u.phone || '—';
-  document.getElementById('setProfileEmail').textContent = u.email || 'Aucune adresse enregistrée';
-  document.getElementById('setChangeEmail').textContent = u.email ? 'Changer' : 'Ajouter';
+  document.getElementById('setProfileEmail').textContent = u.email || trad('Aucune adresse enregistrée');
+  document.getElementById('setChangeEmail').textContent = u.email ? trad('Changer') : trad('Ajouter');
 }
 
 function fermerFormulaireProfil(){
@@ -9633,10 +10027,10 @@ function ouvrirChangementContact(mode){
   document.getElementById('setContactAsk').reset();
   document.getElementById('setContactConfirm').reset();
   if(mode === 'email'){
-    document.getElementById('setContactValueLabel').textContent = 'Nouvelle adresse e-mail';
-    champ.type = 'email'; champ.autocomplete = 'email'; champ.placeholder = 'vous@exemple.com';
+    document.getElementById('setContactValueLabel').textContent = trad('Nouvelle adresse e-mail');
+    champ.type = 'email'; champ.autocomplete = 'email'; champ.placeholder = trad('vous@exemple.com');
   } else {
-    document.getElementById('setContactValueLabel').textContent = 'Nouveau numéro de téléphone';
+    document.getElementById('setContactValueLabel').textContent = trad('Nouveau numéro de téléphone');
     champ.type = 'tel'; champ.autocomplete = 'tel'; champ.placeholder = '+237690000000';
   }
   document.getElementById('setProfileView').hidden = true;
@@ -9654,27 +10048,27 @@ document.getElementById('setContactAsk').addEventListener('submit', async (e)=>{
   e.preventDefault();
   const valeur = document.getElementById('setContactValue').value.trim();
   const pin = document.getElementById('setContactPin').value.trim();
-  if(!valeur){ contactMsg(contactMode === 'email' ? 'Saisissez la nouvelle adresse.' : 'Saisissez le nouveau numéro.', true); return; }
-  if(!/^\d{6}$/.test(pin)){ contactMsg('Le code PIN contient exactement 6 chiffres.', true); return; }
+  if(!valeur){ contactMsg(contactMode === 'email' ? trad('Saisissez la nouvelle adresse.') : trad('Saisissez le nouveau numéro.'), true); return; }
+  if(!/^\d{6}$/.test(pin)){ contactMsg(trad('Le code PIN contient exactement 6 chiffres.'), true); return; }
   const btn = document.getElementById('setContactAskSubmit');
   btn.disabled = true;
-  contactMsg('Envoi du code…', false);
+  contactMsg(trad('Envoi du code…'), false);
   try {
     const chemin = contactMode === 'email' ? '/auth/email/change/request-code' : '/auth/phone/change/request-code';
     const body = contactMode === 'email' ? { pin, newEmail: valeur } : { pin, newPhone: valeur };
     const r = await apiFetchAvecPin(chemin, { method:'POST', auth:true, body });
     document.getElementById('setContactPin').value = '';
     document.getElementById('setContactSentTo').textContent =
-      `Nous avons envoyé un code à ${r.sentTo}. Recopiez-le ici. Pensez à regarder dans les courriers indésirables.`;
+      trad('Nous avons envoyé un code à {email}. Recopiez-le ici. Pensez à regarder dans les courriers indésirables.', { email: r.sentTo });
     document.getElementById('setContactAsk').hidden = true;
     document.getElementById('setContactConfirm').hidden = false;
     contactMsg('', false);
     document.getElementById('setContactCode').focus();
   } catch(err){
-    contactMsg(err.code === 'INVALID_CREDENTIALS' ? 'Le code PIN est incorrect.'
-      : err.code === 'VALIDATION_ERROR' ? (contactMode === 'email' ? 'Cette adresse n\'est pas valide, ou c\'est déjà la vôtre.' : 'Ce numéro n\'est pas valide, ou c\'est déjà le vôtre. Mettez l\'indicatif du pays, par exemple +237.')
-      : err.code === 'PHONE_ALREADY_REGISTERED' ? 'Ce numéro est déjà utilisé par un autre compte.'
-      : err.code === 'RATE_LIMITED' ? 'Un code vient déjà d\'être envoyé. Patientez une minute avant d\'en demander un nouveau.'
+    contactMsg(err.code === 'INVALID_CREDENTIALS' ? trad('Le code PIN est incorrect.')
+      : err.code === 'VALIDATION_ERROR' ? (contactMode === 'email' ? trad('Cette adresse n\'est pas valide, ou c\'est déjà la vôtre.') : trad('Ce numéro n\'est pas valide, ou c\'est déjà le vôtre. Mettez l\'indicatif du pays, par exemple +237.'))
+      : err.code === 'PHONE_ALREADY_REGISTERED' ? trad('Ce numéro est déjà utilisé par un autre compte.')
+      : err.code === 'RATE_LIMITED' ? trad('Un code vient déjà d\'être envoyé. Patientez une minute avant d\'en demander un nouveau.')
       : authErrorMessage(err), true);
   } finally {
     btn.disabled = false;
@@ -9684,10 +10078,10 @@ document.getElementById('setContactAsk').addEventListener('submit', async (e)=>{
 document.getElementById('setContactConfirm').addEventListener('submit', async (e)=>{
   e.preventDefault();
   const code = document.getElementById('setContactCode').value.trim();
-  if(!/^\d{4,8}$/.test(code)){ contactMsg('Recopiez le code reçu par e-mail (des chiffres uniquement).', true); return; }
+  if(!/^\d{4,8}$/.test(code)){ contactMsg(trad('Recopiez le code reçu par e-mail (des chiffres uniquement).'), true); return; }
   const btn = document.getElementById('setContactConfirmSubmit');
   btn.disabled = true;
-  contactMsg('Vérification…', false);
+  contactMsg(trad('Vérification…'), false);
   try {
     const chemin = contactMode === 'email' ? '/auth/email/change/confirm' : '/auth/phone/change/confirm';
     const { user } = await apiFetch(chemin, { method:'POST', auth:true, body:{ code } });
@@ -9697,8 +10091,8 @@ document.getElementById('setContactConfirm').addEventListener('submit', async (e
     const etaitTelephone = contactMode === 'phone';
     fermerFormulaireProfil();
     showToast(etaitTelephone
-      ? { title: 'Numéro changé', body: `Pour vous connecter, utilisez désormais le ${user.phone}.`, timeout: 8000 }
-      : { title: 'Adresse e-mail changée', timeout: 6000 });
+      ? { title: trad('Numéro changé'), body: trad('Pour vous connecter, utilisez désormais le {phone}.', { phone: user.phone }), timeout: 8000 }
+      : { title: trad('Adresse e-mail changée'), timeout: 6000 });
   } catch(err){
     contactMsg(authErrorMessage(err), true);
   } finally {
@@ -9713,17 +10107,17 @@ document.getElementById('setProfileForm').addEventListener('submit', async (e)=>
   const lastName = document.getElementById('setProfileLastName').value.trim();
   const profileTypeCode = document.getElementById('setProfileTypeSelect').value;
   msg.style.color = '';
-  if(!firstName || !lastName){ msg.textContent = 'Le prénom et le nom ne peuvent pas être vides.'; msg.style.color = 'var(--danger)'; return; }
+  if(!firstName || !lastName){ msg.textContent = trad('Le prénom et le nom ne peuvent pas être vides.'); msg.style.color = 'var(--danger)'; return; }
   const btn = document.getElementById('setProfileSubmit');
   btn.disabled = true;
-  msg.textContent = 'Enregistrement…';
+  msg.textContent = trad('Enregistrement…');
   try {
     const { user } = await apiFetch('/auth/me', { method:'PATCH', auth:true, body:{ firstName, lastName, profileTypeCode } });
     session.user = user;
     document.getElementById('sidebarUserName').textContent = nomAffiche(user);
     renderParametresProfil();
     fermerFormulaireProfil();
-    showToast({ title: 'Profil enregistré', timeout: 6000 });
+    showToast({ title: trad('Profil enregistré'), timeout: 6000 });
   } catch(err){
     msg.textContent = authErrorMessage(err);
     msg.style.color = 'var(--danger)';
@@ -9740,17 +10134,17 @@ document.getElementById('setOpenSubscription').addEventListener('click', showSub
 
 document.getElementById('setRevokeOthers').addEventListener('click', async (e)=>{
   const ok = await demanderConfirmation({
-    titre: 'Déconnecter tous les autres appareils ?',
-    corps: 'Vous resterez connecté ici. Partout ailleurs, il faudra se reconnecter.',
-    confirmer: 'Déconnecter les autres', annuler: 'Annuler', danger: true,
+    titre: trad('Déconnecter tous les autres appareils ?'),
+    corps: trad('Vous resterez connecté ici. Partout ailleurs, il faudra se reconnecter.'),
+    confirmer: trad('Déconnecter les autres'), annuler: trad('Annuler'), danger: true,
   });
   if(!ok) return;
   e.target.disabled = true;
   try {
     await apiFetch('/auth/devices/revoke-others', { method:'POST', auth:true });
-    showToast({ title: 'Autres appareils déconnectés' });
+    showToast({ title: trad('Autres appareils déconnectés') });
     renderParametresAppareils();
-  } catch(err){ reportError('Action impossible : ', err); }
+  } catch(err){ reportError(trad('Action impossible : '), err); }
   finally { e.target.disabled = false; }
 });
 
@@ -9759,10 +10153,10 @@ document.getElementById('setFeedbackForm').addEventListener('submit', async (e)=
   const msg = document.getElementById('setFeedbackMsg');
   const message = document.getElementById('setFeedbackMessage').value.trim();
   msg.style.color = '';
-  if(!message){ msg.textContent = 'Écrivez quelques mots avant d\'envoyer.'; msg.style.color = 'var(--danger)'; return; }
+  if(!message){ msg.textContent = trad('Écrivez quelques mots avant d\'envoyer.'); msg.style.color = 'var(--danger)'; return; }
   const btn = document.getElementById('setFeedbackSubmit');
   btn.disabled = true;
-  msg.textContent = 'Envoi…';
+  msg.textContent = trad('Envoi…');
   try {
     await apiFetch('/api/feedback', { method:'POST', auth:true, body: {
       kind: document.getElementById('setFeedbackKind').value,
@@ -9771,7 +10165,7 @@ document.getElementById('setFeedbackForm').addEventListener('submit', async (e)=
     }});
     document.getElementById('setFeedbackForm').reset();
     msg.textContent = '';
-    showToast({ title: 'Merci, votre message est bien parti', body: 'L\'équipe POOSSER va le lire.' });
+    showToast({ title: trad('Merci, votre message est bien parti'), body: trad('L\'équipe POOSSER va le lire.') });
   } catch(err){
     msg.textContent = authErrorMessage(err);
     msg.style.color = 'var(--danger)';
@@ -9794,11 +10188,11 @@ document.getElementById('setTxPinForm').addEventListener('submit', async (e)=>{
   const nouveau = document.getElementById('setTxPinNew').value.trim();
   const confirm = document.getElementById('setTxPinConfirm').value.trim();
   msg.style.color = '';
-  if(!/^\d{6}$/.test(nouveau)){ msg.textContent = 'Le code doit contenir exactement 6 chiffres.'; msg.style.color = 'var(--danger)'; return; }
-  if(nouveau !== confirm){ msg.textContent = 'Les deux codes ne correspondent pas.'; msg.style.color = 'var(--danger)'; return; }
+  if(!/^\d{6}$/.test(nouveau)){ msg.textContent = trad('Le code doit contenir exactement 6 chiffres.'); msg.style.color = 'var(--danger)'; return; }
+  if(nouveau !== confirm){ msg.textContent = trad('Les deux codes ne correspondent pas.'); msg.style.color = 'var(--danger)'; return; }
   const btn = document.getElementById('setTxPinSubmit');
   btn.disabled = true;
-  msg.textContent = 'Enregistrement…';
+  msg.textContent = trad('Enregistrement…');
   try {
     // `currentTransactionPin` n'est envoyé que s'il est rempli : le serveur
     // l'exige uniquement quand un code existe déjà.
@@ -9808,16 +10202,16 @@ document.getElementById('setTxPinForm').addEventListener('submit', async (e)=>{
     document.getElementById('setTxPinForm').reset();
     document.getElementById('setTxPinForm').hidden = true;
     document.getElementById('setToggleTxPin').setAttribute('aria-expanded', 'false');
-    document.getElementById('setToggleTxPin').textContent = 'Modifier';
+    document.getElementById('setToggleTxPin').textContent = trad('Modifier');
     msg.textContent = '';
-    showToast({ title: 'Code de transaction enregistré', body: 'Il protégera bientôt vos comptes masqués.' });
+    showToast({ title: trad('Code de transaction enregistré'), body: trad('Il protégera bientôt vos comptes masqués.') });
   } catch(err){
     // INVALID_CREDENTIALS ici veut dire « le code actuel est faux », pas
     // « vos identifiants de connexion » : on le dit dans les bons termes.
     msg.textContent = err.code === 'INVALID_CREDENTIALS'
-      ? 'Le code actuel est incorrect.'
+      ? trad('Le code actuel est incorrect.')
       : (err.code === 'VALIDATION_ERROR'
-          ? 'Vous avez déjà un code de transaction : saisissez-le dans « Code actuel ».'
+          ? trad('Vous avez déjà un code de transaction : saisissez-le dans « Code actuel ».')
           : authErrorMessage(err));
     msg.style.color = 'var(--danger)';
   } finally {
@@ -10101,7 +10495,7 @@ document.getElementById('goalForm').addEventListener('submit', async (e)=>{
     document.getElementById('goalFormCard').style.display = 'none';
     renderAll();
   } catch(err){
-    reportError("Impossible de créer l'objectif : ", err);
+    reportError(trad("Impossible de créer l'objectif : "), err);
   } finally {
     if(btn) btn.disabled = false;
   }
@@ -10116,7 +10510,7 @@ function monthsUntil(dateStr){
 
 function renderGoals(){
   const grid = document.getElementById('goalsGrid');
-  if(!state.goals.length){ grid.innerHTML = "<div class=\"empty-state\">Aucun objectif d'épargne pour le moment.</div>"; return; }
+  if(!state.goals.length){ grid.innerHTML = `<div class="empty-state">${trad("Aucun objectif d'épargne pour le moment.")}</div>`; return; }
   grid.innerHTML = state.goals.map(g=>{
     // Le pourcentage réel peut dépasser 100 % : on l'affiche tel quel (la barre
     // reste plafonnée visuellement). Auparavant le serveur plafonnait aussi le
@@ -10132,23 +10526,23 @@ function renderGoals(){
       <div class="goal-head">
         <div>
           <h4>${escapeHtml(g.name)}</h4>
-          <div class="tag">Échéance : ${escapeHtml(g.deadline)}</div>
+          <div class="tag">${trad('Échéance :')} ${escapeHtml(g.deadline)}</div>
         </div>
         <div style="font-weight:700; font-size:15px;">${Math.round(pctReel)}%</div>
       </div>
       <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:var(--s1);"></div></div>
-      <div class="goal-amounts"><span>${fmt(g.current)} épargné</span><span>Objectif : ${fmt(g.target)}</span></div>
+      <div class="goal-amounts"><span>${trad('{montant} épargné', { montant: fmt(g.current) })}</span><span>${trad('Objectif : {montant}', { montant: fmt(g.target) })}</span></div>
       <div class="goal-amounts" style="opacity:.8;">
         ${host
-          ? `<span>Réservé sur ${ACCOUNT_TYPE_ICONS[host.type] || ''} ${escapeHtml(host.name)}</span>`
-          : `<span style="color:var(--accent);">⚠️ Aucun compte rattaché</span>`}
-        ${pctReel > 100 ? `<span>Objectif dépassé de ${fmt(g.current - g.target)}</span>` : ''}
+          ? `<span>${trad('Réservé sur')} ${ACCOUNT_TYPE_ICONS[host.type] || ''} ${escapeHtml(libelleCompte(host))}</span>`
+          : `<span style="color:var(--accent);">${trad('⚠️ Aucun compte rattaché')}</span>`}
+        ${pctReel > 100 ? `<span>${trad('Objectif dépassé de {montant}', { montant: fmt(g.current - g.target) })}</span>` : ''}
       </div>
       <div class="goal-foot">
-        <div class="suggestion">${remaining > 0 ? `Versement suggéré : <b>${fmt(monthly)}</b> / mois` : 'Objectif atteint 🎉'}</div>
+        <div class="suggestion">${remaining > 0 ? `${trad('Versement suggéré : {montant} / mois', { montant: `<b>${fmt(monthly)}</b>` })}` : trad('Objectif atteint 🎉')}</div>
         <div style="display:flex; gap:6px;">
-          ${g.current > 0 ? `<button class="btn btn-ghost" data-withdraw="${g.id}" style="padding:6px 12px; font-size:12.5px;">− Retirer</button>` : ''}
-          <button class="btn btn-ghost" data-contribute="${g.id}" style="padding:6px 12px; font-size:12.5px;">+ Verser</button>
+          ${g.current > 0 ? `<button class="btn btn-ghost" data-withdraw="${g.id}" style="padding:6px 12px; font-size:12.5px;">${trad('− Retirer')}</button>` : ''}
+          <button class="btn btn-ghost" data-contribute="${g.id}" style="padding:6px 12px; font-size:12.5px;">${trad('+ Verser')}</button>
         </div>
       </div>
     </div>`;
@@ -10178,10 +10572,10 @@ let savingsDialogCtx = null;
 function savingsErrorText(err){
   const d = err && err.details;
   if(err && err.code === 'SAVINGS_EXCEEDS_ACCOUNT' && d && d.maxAllowed !== undefined){
-    return `Ce compte ne contient pas assez d'argent : ${fmt(Number(d.maxAllowed))} au maximum peuvent encore être réservés.`;
+    return trad("Ce compte ne contient pas assez d'argent : {montant} au maximum peuvent encore être réservés.", { montant: fmt(Number(d.maxAllowed)) });
   }
   if(err && err.code === 'SAVINGS_WITHDRAWAL_TOO_LARGE' && d && d.available !== undefined){
-    return `Vous ne pouvez pas retirer plus que les ${fmt(Number(d.available))} réservés sur cet objectif.`;
+    return trad('Vous ne pouvez pas retirer plus que les {montant} réservés sur cet objectif.', { montant: fmt(Number(d.available)) });
   }
   return authErrorMessage(err);
 }
@@ -10190,20 +10584,20 @@ function openSavingsDialog(goalId, action){
   const goal = state.goals.find(g=>g.id===goalId);
   if(!goal) return;
   if(!goal.accountId){
-    reportError("Cet objectif n'est rattaché à aucun compte. ", new Error("Modifiez-le pour choisir où se trouve l'argent."));
+    reportError(trad("Cet objectif n'est rattaché à aucun compte. "), new Error(trad("Modifiez-le pour choisir où se trouve l'argent.")));
     return;
   }
   const host = accountById(goal.accountId);
-  const hostName = host ? host.name : 'son compte';
+  const hostName = host ? libelleCompte(host) : trad('son compte');
   savingsDialogCtx = { goalId, action, hostId: goal.accountId };
 
   const verser = action === 'verser';
   const libre = host ? accountBalance(host.id) - reservedOnAccount(host.id) : 0;
 
-  document.getElementById('savingsDialogTitle').textContent = verser ? `Verser vers « ${goal.name} »` : `Retirer de « ${goal.name} »`;
+  document.getElementById('savingsDialogTitle').textContent = verser ? trad('Verser vers « {nom} »', { nom: goal.name }) : trad('Retirer de « {nom} »', { nom: goal.name });
   document.getElementById('savingsDialogSub').textContent = verser
-    ? `Objectif rattaché à ${hostName}. ${fmt(libre)} y sont encore libres.`
-    : `${fmt(goal.current)} actuellement réservés sur ${hostName}.`;
+    ? trad('Objectif rattaché à {compte}. {montant} y sont encore libres.', { compte: hostName, montant: fmt(libre) })
+    : trad('{montant} actuellement réservés sur {compte}.', { compte: hostName, montant: fmt(goal.current) });
   document.getElementById('savingsUnit').textContent = currencyUnitLabel();
 
   const amount = document.getElementById('savingsAmount');
@@ -10214,29 +10608,29 @@ function openSavingsDialog(goalId, action){
   amount.removeAttribute('max');
 
   document.getElementById('savingsModeResTitle').textContent = verser
-    ? 'Cet argent est déjà sur le compte'
-    : 'Laisser l\'argent sur le compte';
+    ? trad('Cet argent est déjà sur le compte')
+    : trad('Laisser l\'argent sur le compte');
   document.getElementById('savingsModeResDesc').textContent = verser
-    ? `On met simplement cette part de ${hostName} de côté. Aucun mouvement n'est créé.`
-    : `On libère simplement cette part : elle redevient disponible sur ${hostName}.`;
+    ? trad("On met simplement cette part de {compte} de côté. Aucun mouvement n'est créé.", { compte: hostName })
+    : trad('On libère simplement cette part : elle redevient disponible sur {compte}.', { compte: hostName });
   document.getElementById('savingsModeVirTitle').textContent = verser
-    ? 'Je le déplace depuis un autre compte'
-    : 'Je le déplace vers un autre compte';
+    ? trad('Je le déplace depuis un autre compte')
+    : trad('Je le déplace vers un autre compte');
   document.getElementById('savingsModeVirDesc').textContent = verser
-    ? `Un vrai virement est enregistré vers ${hostName}, frais compris.`
-    : `Un vrai virement est enregistré depuis ${hostName}, frais compris.`;
-  document.getElementById('savingsCounterpartLabel').textContent = verser ? "Compte d'origine" : 'Compte de destination';
+    ? trad('Un vrai virement est enregistré vers {compte}, frais compris.', { compte: hostName })
+    : trad('Un vrai virement est enregistré depuis {compte}, frais compris.', { compte: hostName });
+  document.getElementById('savingsCounterpartLabel').textContent = verser ? trad("Compte d'origine") : trad('Compte de destination');
 
   // Le compte hôte ne peut pas être sa propre contrepartie.
   const cp = document.getElementById('savingsCounterpart');
   const others = activeAccounts().filter(a=>a.id !== goal.accountId);
-  cp.innerHTML = others.map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(a.name)} — ${fmt(accountBalance(a.id))}</option>`).join('');
+  cp.innerHTML = others.map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(libelleCompte(a))} — ${fmt(accountBalance(a.id))}</option>`).join('');
 
   const radios = [...document.querySelectorAll('input[name="savingsMode"]')];
   radios.forEach(r=>{ r.checked = r.value === 'reservation'; r.disabled = r.value === 'virement' && !others.length; });
   document.getElementById('savingsFee').value = '0';
   document.getElementById('savingsDate').value = todayISO(0);
-  document.getElementById('savingsMsg').textContent = others.length ? '' : "Vous n'avez qu'un seul compte actif : le virement n'est pas proposé.";
+  document.getElementById('savingsMsg').textContent = others.length ? '' : trad("Vous n'avez qu'un seul compte actif : le virement n'est pas proposé.");
   syncSavingsMode();
 
   document.getElementById('savingsDialog').showModal();
@@ -10261,9 +10655,9 @@ document.getElementById('savingsForm').addEventListener('submit', async (e)=>{
   if(!goal) return;
   const amount = parseFloat(document.getElementById('savingsAmount').value);
   const msg = document.getElementById('savingsMsg');
-  if(!(amount > 0)){ msg.textContent = 'Indiquez un montant.'; return; }
+  if(!(amount > 0)){ msg.textContent = trad('Indiquez un montant.'); return; }
   if(action === 'retirer' && amount > goal.current){
-    msg.textContent = `Vous ne pouvez pas retirer plus que les ${fmt(goal.current)} réservés.`;
+    msg.textContent = trad('Vous ne pouvez pas retirer plus que les {montant} réservés.', { montant: fmt(goal.current) });
     return;
   }
   const mode = document.querySelector('input[name="savingsMode"]:checked').value;
@@ -10273,7 +10667,7 @@ document.getElementById('savingsForm').addEventListener('submit', async (e)=>{
     const fee = parseFloat(document.getElementById('savingsFee').value) || 0;
     if(fee > 0) body.fee = fee;
     body.occurredOn = document.getElementById('savingsDate').value || todayISO(0);
-    if(!body.counterpartAccountId){ msg.textContent = 'Choisissez le compte concerné.'; return; }
+    if(!body.counterpartAccountId){ msg.textContent = trad('Choisissez le compte concerné.'); return; }
   }
 
   const submit = document.getElementById('savingsSubmit');
@@ -12539,18 +12933,18 @@ function enterPlannerEditMode(ev){
   document.getElementById('evRecurrence').value = ev.recurrence || '';
   populateEventAccountSelect(ev.accountId);
 
-  document.getElementById('plannerFormTitle').textContent = "Modifier l'événement";
+  document.getElementById('plannerFormTitle').textContent = trad("Modifier l'événement");
   document.getElementById('plannerEditBanner').style.display = '';
-  document.getElementById('plannerSubmitBtn').textContent = 'Enregistrer les modifications';
+  document.getElementById('plannerSubmitBtn').textContent = trad('Enregistrer les modifications');
   document.getElementById('plannerFormCard').style.display = 'block';
   document.getElementById('plannerFormCard').scrollIntoView({ behavior:'smooth', block:'start' });
 }
 
 function exitPlannerEditMode(){
   editingPlannerEventId = null;
-  document.getElementById('plannerFormTitle').textContent = 'Nouvel événement financier';
+  document.getElementById('plannerFormTitle').textContent = trad('Nouvel événement financier');
   document.getElementById('plannerEditBanner').style.display = 'none';
-  document.getElementById('plannerSubmitBtn').textContent = "Ajouter à l'agenda";
+  document.getElementById('plannerSubmitBtn').textContent = trad("Ajouter à l'agenda");
   document.getElementById('plannerForm').reset();
   populateEventCategorySelect();
   populateEventAccountSelect('');
@@ -12595,7 +12989,7 @@ document.getElementById('plannerForm').addEventListener('submit', async (e)=>{
     }
     renderAll();
   } catch(err){
-    reportError("Impossible d'enregistrer l'événement : ", err);
+    reportError(trad("Impossible d'enregistrer l'événement : "), err);
   } finally {
     if(btn) btn.disabled = false;
   }
@@ -12724,16 +13118,16 @@ function wizardGenerateRows(amount){
   const { tierKey, template } = exact ? { tierKey: amount, template: exact } : wizardNearestTierTemplate(amount);
   const scale = amount / tierKey;
   const rows = [];
-  rows.push({ _id: wizardNextId++, titre: template.revenuTitre, type:'revenu', categorie: template.revenuCategorie, montant: amount, jour: 1 });
+  rows.push({ _id: wizardNextId++, titre: trad(template.revenuTitre), type:'revenu', categorie: template.revenuCategorie, montant: amount, jour: 1 });
   for(const l of template.lignes){
     const montant = exact ? l.montant : Math.max(500, Math.round(l.montant*scale/100)*100);
-    rows.push({ _id: wizardNextId++, titre: l.titre, type:'depense', categorie: l.categorie, montant, jour: l.jour });
+    rows.push({ _id: wizardNextId++, titre: trad(l.titre), type:'depense', categorie: l.categorie, montant, jour: l.jour });
   }
   return rows;
 }
 
 function wizardCategoryOptionsHtml(type){
-  return (type==='revenu' ? revenuCategories() : depenseCategories()).map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  return (type==='revenu' ? revenuCategories() : depenseCategories()).map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(libelleCategorie(c))}</option>`).join('');
 }
 
 function renderWizardRows(){
@@ -12742,13 +13136,13 @@ function renderWizardRows(){
     <div class="wizard-row" data-id="${r._id}" style="display:grid; grid-template-columns: 2fr 1fr 1.3fr 90px 1fr 36px; gap:8px; align-items:center; margin-bottom:6px;">
       <input type="text" class="wizard-titre" value="${escapeHtml(r.titre)}">
       <select class="wizard-type">
-        <option value="depense" ${r.type==='depense'?'selected':''}>Dépense</option>
-        <option value="revenu" ${r.type==='revenu'?'selected':''}>Revenu</option>
+        <option value="depense" ${r.type==='depense'?'selected':''}>${trad('Dépense')}</option>
+        <option value="revenu" ${r.type==='revenu'?'selected':''}>${trad('Revenu')}</option>
       </select>
       <select class="wizard-categorie">${wizardCategoryOptionsHtml(r.type)}</select>
       <input type="number" class="wizard-jour" min="1" max="28" value="${r.jour}">
       <input type="number" class="wizard-montant" min="0" value="${r.montant}">
-      <button type="button" class="btn btn-ghost wizard-remove" title="Supprimer la ligne">✕</button>
+      <button type="button" class="btn btn-ghost wizard-remove" title="${trad('Supprimer la ligne')}">✕</button>
     </div>`).join('');
 
   container.querySelectorAll('.wizard-row').forEach(rowEl=>{
@@ -12786,15 +13180,15 @@ function renderWizardTotals(){
   el.innerHTML = cats.length ? cats.map(c=>{
     const existing = state.budgets.find(b=>b.category===c);
     const warn = existing && existing.limit !== totals[c]
-      ? ` <span style="color:var(--warning,#b8860b);">(remplace la limite actuelle de ${fmt(existing.limit)})</span>` : '';
-    return `<div style="display:flex; justify-content:space-between; padding:3px 0; font-size:13.5px;"><span>${escapeHtml(c)}</span><span>${fmt(totals[c])}${warn}</span></div>`;
-  }).join('') : '<div class="sub">Aucune ligne de dépense pour le moment.</div>';
+      ? ` <span style="color:var(--warning,#b8860b);">${trad('(remplace la limite actuelle de {montant})', { montant: fmt(existing.limit) })}</span>` : '';
+    return `<div style="display:flex; justify-content:space-between; padding:3px 0; font-size:13.5px;"><span>${escapeHtml(libelleCategorie(c))}</span><span>${fmt(totals[c])}${warn}</span></div>`;
+  }).join('') : `<div class="sub">${trad("Aucune ligne de dépense pour le moment.")}</div>`;
 
   const reste = totalRevenuVal - totalDepense;
   document.getElementById('wizardGrandTotal').innerHTML =
-    `Revenu : ${fmt(totalRevenuVal)} — Dépenses : ${fmt(totalDepense)} — `
-    + `<span style="color:${reste>=0?'var(--good)':'var(--critical)'}">Marge/épargne suggérée : ${fmt(reste)}</span>`
-    + `<div class="sub" style="margin-top:4px;">Cette marge n'est ni dépensée ni budgétée automatiquement — à affecter vous-même, par exemple dans le module Épargne.</div>`;
+    trad('Revenu : {revenu} — Dépenses : {depenses} — ', { revenu: fmt(totalRevenuVal), depenses: fmt(totalDepense) })
+    + `<span style="color:${reste>=0?'var(--good)':'var(--critical)'}">${trad('Marge/épargne suggérée : {montant}', { montant: fmt(reste) })}</span>`
+    + `<div class="sub" style="margin-top:4px;">${trad('Cette marge n\'est ni dépensée ni budgétée automatiquement — à affecter vous-même, par exemple dans le module Épargne.')}</div>`;
 }
 
 function wizardSelectedAmount(){
@@ -12866,13 +13260,13 @@ document.getElementById('wizardValidate').addEventListener('click', async ()=>{
   if(!wizardRows.length) return;
   const invalid = wizardRows.find(r=>!r.titre.trim() || !r.montant);
   if(invalid){
-    showToast({ title: 'Une ligne est incomplète', body: `« ${invalid.titre.trim() || 'Ligne sans intitulé'} » : chaque ligne a besoin d'un intitulé et d'un montant supérieur à 0.`, tone: 'alerte', timeout: 8000 });
+    showToast({ title: trad('Une ligne est incomplète'), body: trad("« {nom} » : chaque ligne a besoin d'un intitulé et d'un montant supérieur à 0.", { nom: invalid.titre.trim() || trad('Ligne sans intitulé') }), tone: 'alerte', timeout: 8000 });
     return;
   }
   const btn = document.getElementById('wizardValidate');
   btn.disabled = true;
   const msgEl = document.getElementById('wizardResultMsg');
-  msgEl.innerHTML = 'Intégration en cours…';
+  msgEl.innerHTML = trad('Intégration en cours…');
 
   const createdEvents = [];
   const eventErrors = [];
@@ -12898,16 +13292,16 @@ document.getElementById('wizardValidate').addEventListener('click', async ()=>{
       const existing = state.budgets.find(b=>b.category===category);
       if(existing) Object.assign(existing, mapped); else state.budgets.push(mapped);
       budgetsDone++;
-    } catch(err){ budgetErrors.push(category + ' : ' + authErrorMessage(err)); }
+    } catch(err){ budgetErrors.push(libelleCategorie(category) + ' : ' + authErrorMessage(err)); }
   }
 
   renderAll();
   btn.disabled = false;
 
-  const parts = [`${createdEvents.length}/${wizardRows.length} événement(s) ajouté(s) au planner`, `${budgetsDone}/${Object.keys(categoryTotals).length} limite(s) de budget mise(s) à jour`];
+  const parts = [trad('{n} événement(s) ajouté(s) au planner', { n: createdEvents.length + '/' + wizardRows.length }), trad('{n} limite(s) de budget mise(s) à jour', { n: budgetsDone + '/' + Object.keys(categoryTotals).length })];
   let html = `<div style="color:var(--good);">✓ ${parts.join(' — ')}.</div>`;
   if(eventErrors.length || budgetErrors.length){
-    html += `<div style="color:var(--critical); margin-top:6px;">Échecs : ${escapeHtml([...eventErrors, ...budgetErrors].join(' ; '))}</div>`;
+    html += `<div style="color:var(--critical); margin-top:6px;">${trad('Échecs :')} ${escapeHtml([...eventErrors, ...budgetErrors].join(' ; '))}</div>`;
   } else {
     document.getElementById('budgetWizardCard').style.display = 'none';
     // Si ce wizard a été ouvert depuis la bannière de proposition
@@ -13003,22 +13397,24 @@ document.getElementById('budgetProposalDismiss').addEventListener('click', async
   if(!entry) return;
   try {
     await apiFetch(`/api/budget-proposals/${entry.proposal.id}/decide`, { method:'POST', auth:true, body:{ status:'dismissed' } });
-  } catch(err){ reportError("Impossible d'ignorer ce mois pour l'instant : ", err); return; }
+  } catch(err){ reportError(trad("Impossible d'ignorer ce mois pour l'instant : "), err); return; }
   state.budgetProposal = null;
   renderBudgetProposalBanner();
 });
 
 function eventStatusInfo(ev){
-  if(ev.status==='realise') return {label:'Réalisé', cls:'good'};
-  if(ev.status==='non_realise') return {label:'Non réalisé', cls:'critical'};
-  if(ev.date < todayISO(0)) return {label:'En retard', cls:'critical'};
-  if(ev.date <= todayISO(7)) return {label:'Cette semaine', cls:'warning'};
-  return {label:'À venir', cls:'neutral'};
+  if(ev.status==='realise') return {label:trad('Réalisé'), cls:'good'};
+  if(ev.status==='non_realise') return {label:trad('Non réalisé'), cls:'critical'};
+  if(ev.date < todayISO(0)) return {label:trad('En retard'), cls:'critical'};
+  if(ev.date <= todayISO(7)) return {label:trad('Cette semaine'), cls:'warning'};
+  return {label:trad('À venir'), cls:'neutral'};
 }
 
 function eventDateBadge(dateStr){
   const d = new Date(dateStr);
-  const months = ["JAN","FÉV","MAR","AVR","MAI","JUN","JUL","AOÛ","SEP","OCT","NOV","DÉC"];
+  const months = langue === 'en'
+    ? ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"]
+    : ["JAN","FÉV","MAR","AVR","MAI","JUN","JUL","AOÛ","SEP","OCT","NOV","DÉC"];
   return {day: d.getDate(), month: months[d.getMonth()]};
 }
 
@@ -13090,10 +13486,10 @@ function fireReminder(id, phase){
 function sendBrowserNotification(ev, phase){
   if(typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   try{
-    const title = phase==='start' ? `⏰ ${ev.title} — commence dans 15 min` : `⏰ ${ev.title} — se termine dans 15 min`;
+    const title = phase==='start' ? '⏰ ' + trad('{nom} — commence dans 15 min', { nom: ev.title }) : '⏰ ' + trad('{nom} — se termine dans 15 min', { nom: ev.title });
     const body = phase==='start'
-      ? `Prévu à ${ev.time} (durée ${durationLabel(ev.durationMinutes)}) · ${ev.category} · ${fmt(ev.amount)}`
-      : `Ouvrez POOSSER pour indiquer si cette tâche a été réalisée.`;
+      ? `${trad('Prévu à {heure} (durée {duree})', { heure: ev.time, duree: durationLabel(ev.durationMinutes) })} · ${libelleCategorie(ev.category)} · ${fmt(ev.amount)}`
+      : trad('Ouvrez POOSSER pour indiquer si cette tâche a été réalisée.');
     const n = new Notification(title, {body, tag:'poosser-'+ev.id+'-'+phase});
     n.onclick = ()=>{ window.focus(); };
   } catch(err){ /* notifications indisponibles dans ce contexte, on ignore silencieusement */ }
@@ -13104,10 +13500,10 @@ function showReminderToast(ev, phase){
   if(!container) return;
   const toastId = 'toast-' + (toastCounter++);
   const isEnd = phase==='end';
-  const title = isEnd ? `${ev.title} — se termine dans 15 min` : `${ev.title} — commence dans 15 min`;
+  const title = isEnd ? trad('{nom} — se termine dans 15 min', { nom: ev.title }) : trad('{nom} — commence dans 15 min', { nom: ev.title });
   const body = isEnd
-    ? `Prévu de ${eventTimeRangeLabel(ev)}. Avez-vous réalisé cette tâche ?`
-    : `Prévu à ${ev.time} (durée ${durationLabel(ev.durationMinutes)}) · ${ev.category} · ${fmt(ev.amount)}. Avez-vous déjà réalisé cette tâche ?`;
+    ? trad('Prévu de {horaire}. Avez-vous réalisé cette tâche ?', { horaire: eventTimeRangeLabel(ev) })
+    : `${trad('Prévu à {heure} (durée {duree})', { heure: ev.time, duree: durationLabel(ev.durationMinutes) })} · ${libelleCategorie(ev.category)} · ${fmt(ev.amount)}. ${trad('Avez-vous déjà réalisé cette tâche ?')}`;
 
   const el = document.createElement('div');
   el.className = 'notif-toast';
@@ -13116,9 +13512,9 @@ function showReminderToast(ev, phase){
     <div class="nt-head"><span class="notif-dot ${isEnd?'end':''}"></span>${escapeHtml(title)}</div>
     <div class="nt-body">${escapeHtml(body)}</div>
     <div class="nt-actions">
-      <button type="button" class="btn btn-primary" data-toast-action="realise">✅ Réalisée</button>
-      <button type="button" class="btn btn-ghost" data-toast-action="non_realise">✖ Non réalisée</button>
-      <button type="button" class="btn btn-ghost" data-toast-action="dismiss">Plus tard</button>
+      <button type="button" class="btn btn-primary" data-toast-action="realise">${trad('✅ Réalisée')}</button>
+      <button type="button" class="btn btn-ghost" data-toast-action="non_realise">${trad('✖ Non réalisée')}</button>
+      <button type="button" class="btn btn-ghost" data-toast-action="dismiss">${trad('Plus tard')}</button>
     </div>`;
   container.appendChild(el);
 
@@ -13154,7 +13550,7 @@ async function markEventRealise(ev){
     // programmé par scheduleAllReminders(), sans attendre un rechargement.
     if(nextPlannerEvent) state.plannerEvents.push(mapEventFromApi(nextPlannerEvent));
   } catch(err){
-    reportError('Impossible de valider cet événement : ', err);
+    reportError(trad('Impossible de valider cet événement : '), err);
   }
 }
 async function markEventNonRealise(ev){
@@ -13163,7 +13559,7 @@ async function markEventNonRealise(ev){
     Object.assign(ev, mapEventFromApi(plannerEvent));
     clearEventTimers(ev.id);
   } catch(err){
-    reportError('Impossible de mettre à jour cet événement : ', err);
+    reportError(trad('Impossible de mettre à jour cet événement : '), err);
   }
 }
 
@@ -13171,18 +13567,18 @@ function updateNotifPermUI(){
   const status = document.getElementById('notifPermStatus');
   const btn = document.getElementById('notifPermBtn');
   if(typeof Notification === 'undefined'){
-    status.textContent = "Notifications système non prises en charge par ce navigateur — les rappels s'affichent quand même dans l'application tant que l'onglet est ouvert.";
+    status.textContent = trad("Notifications système non prises en charge par ce navigateur — les rappels s'affichent quand même dans l'application tant que l'onglet est ouvert.");
     btn.disabled = true;
     return;
   }
   if(Notification.permission === 'granted'){
-    status.textContent = "✅ Notifications système activées, en plus du rappel dans l'application.";
+    status.textContent = trad("✅ Notifications système activées, en plus du rappel dans l'application.");
     btn.style.display = 'none';
   } else if(Notification.permission === 'denied'){
-    status.textContent = "🔕 Notifications système bloquées — les rappels restent visibles dans l'application.";
+    status.textContent = trad("🔕 Notifications système bloquées — les rappels restent visibles dans l'application.");
     btn.disabled = true;
   } else {
-    status.textContent = "Optionnel : recevez aussi un rappel système, en plus du rappel affiché dans l'application.";
+    status.textContent = trad("Optionnel : recevez aussi un rappel système, en plus du rappel affiché dans l'application.");
   }
 }
 
@@ -13201,10 +13597,10 @@ function renderPlanner(){
   const enRetard = upcoming.filter(e=> e.date < todayISO(0)).length;
 
   document.getElementById('plannerTiles').innerHTML = `
-    <div class="tile"><div class="label">Revenus prévus (30j)</div><div class="value">${fmt(revenusPrevus)}</div></div>
-    <div class="tile"><div class="label">Dépenses prévues (30j)</div><div class="value">${fmt(depensesPrevues)}</div></div>
-    <div class="tile"><div class="label">Solde prévisionnel</div><div class="value">${fmt(revenusPrevus-depensesPrevues)}</div></div>
-    <div class="tile"><div class="label">Événements en retard</div><div class="value" style="${enRetard ? 'color:var(--critical)':''}">${enRetard}</div></div>
+    <div class="tile"><div class="label">${trad('Revenus prévus (30j)')}</div><div class="value">${fmt(revenusPrevus)}</div></div>
+    <div class="tile"><div class="label">${trad('Dépenses prévues (30j)')}</div><div class="value">${fmt(depensesPrevues)}</div></div>
+    <div class="tile"><div class="label">${trad('Solde prévisionnel')}</div><div class="value">${fmt(revenusPrevus-depensesPrevues)}</div></div>
+    <div class="tile"><div class="label">${trad('Événements en retard')}</div><div class="value" style="${enRetard ? 'color:var(--critical)':''}">${enRetard}</div></div>
   `;
 
   const upcomingEl = document.getElementById('plannerUpcoming');
@@ -13216,19 +13612,19 @@ function renderPlanner(){
     <div class="event-row">
       <div class="event-date-badge"><div class="d">${badge.day}</div><div class="m">${badge.month}</div></div>
       <div class="event-info">
-        <div class="event-title">${escapeHtml(ev.title)} <span class="status-tag status-${st.cls}">${st.label}</span>${ev.recurrence ? ` <span class="pill" title="Se recrée automatiquement à la prochaine échéance une fois validé">🔁 ${RECURRENCE_LABELS[ev.recurrence]}</span>` : ''}</div>
-        <div class="event-meta"><span class="swatch" style="background:${categoryColor(ev.category)}; display:inline-block; margin-right:4px;"></span>${escapeHtml(ev.category)} · ${ev.type==='revenu'?'Revenu attendu':'Dépense prévue'} · ${escapeHtml(eventAccountLabel(ev))} · 🕐 ${eventTimeRangeLabel(ev)} (${durationLabel(ev.durationMinutes)})</div>
+        <div class="event-title">${escapeHtml(ev.title)} <span class="status-tag status-${st.cls}">${st.label}</span>${ev.recurrence ? ` <span class="pill" title="${trad('Se recrée automatiquement à la prochaine échéance une fois validé')}">🔁 ${trad(RECURRENCE_LABELS[ev.recurrence])}</span>` : ''}</div>
+        <div class="event-meta"><span class="swatch" style="background:${categoryColor(ev.category)}; display:inline-block; margin-right:4px;"></span>${escapeHtml(libelleCategorie(ev.category))} · ${ev.type==='revenu'?trad('Revenu attendu'):trad('Dépense prévue')} · ${escapeHtml(eventAccountLabel(ev))} · 🕐 ${eventTimeRangeLabel(ev)} (${durationLabel(ev.durationMinutes)})</div>
       </div>
       <div class="event-amount ${ev.type==='revenu'?'amt-pos':'amt-neg'}">${ev.type==='revenu'?'+':'-'} ${fmt(ev.amount)}</div>
       <div class="event-actions">
-        <button class="btn btn-ghost" style="padding:6px 10px; font-size:12px;" data-realise="${ev.id}">✅ Réalisé</button>
-        <button class="btn btn-ghost" style="padding:6px 10px; font-size:12px;" data-non-realise="${ev.id}">✖ Non réalisé</button>
-        <button class="btn btn-ghost" style="padding:6px 10px; font-size:12px;" data-preview="${ev.id}" data-phase="${nextPhase}" title="Prévisualiser le rappel 15 min avant ${nextPhase==='start'?'le début':'la fin'} sans attendre">🔔 Tester le rappel</button>
-        <button class="btn btn-ghost" style="padding:6px 10px; font-size:12px;" data-edit-event="${ev.id}" title="Modifier cet événement">✏️ Modifier</button>
-        <button class="btn-danger" data-del-event="${ev.id}">Suppr.</button>
+        <button class="btn btn-ghost" style="padding:6px 10px; font-size:12px;" data-realise="${ev.id}">${trad('✅ Réalisé')}</button>
+        <button class="btn btn-ghost" style="padding:6px 10px; font-size:12px;" data-non-realise="${ev.id}">${trad('✖ Non réalisé')}</button>
+        <button class="btn btn-ghost" style="padding:6px 10px; font-size:12px;" data-preview="${ev.id}" data-phase="${nextPhase}" title="${nextPhase==='start' ? trad('Prévisualiser le rappel 15 min avant le début sans attendre') : trad('Prévisualiser le rappel 15 min avant la fin sans attendre')}">${trad('🔔 Tester le rappel')}</button>
+        <button class="btn btn-ghost" style="padding:6px 10px; font-size:12px;" data-edit-event="${ev.id}" title="${trad('Modifier cet événement')}">${trad('✏️ Modifier')}</button>
+        <button class="btn-danger" data-del-event="${ev.id}">${trad('Suppr.')}</button>
       </div>
     </div>`;
-  }).join('') : '<div class="empty-state">Aucun événement à venir. Ajoutez vos échéances pour anticiper vos flux financiers.</div>';
+  }).join('') : `<div class="empty-state">${trad("Aucun événement à venir. Ajoutez vos échéances pour anticiper vos flux financiers.")}</div>`;
 
   document.getElementById('plannerHistory').innerHTML = history.length ? history.map(ev=>{
     const badge = eventDateBadge(ev.date);
@@ -13237,12 +13633,12 @@ function renderPlanner(){
     <div class="event-row">
       <div class="event-date-badge"><div class="d">${badge.day}</div><div class="m">${badge.month}</div></div>
       <div class="event-info">
-        <div class="event-title">${escapeHtml(ev.title)} <span class="status-tag ${isRealise?'status-good':'status-critical'}">${isRealise?'Réalisé':'Non réalisé'}</span></div>
-        <div class="event-meta">${escapeHtml(ev.category)} · ${ev.type==='revenu'?'Revenu':'Dépense'} · 🕐 ${eventTimeRangeLabel(ev)} (${durationLabel(ev.durationMinutes)})</div>
+        <div class="event-title">${escapeHtml(ev.title)} <span class="status-tag ${isRealise?'status-good':'status-critical'}">${isRealise?trad('Réalisé'):trad('Non réalisé')}</span></div>
+        <div class="event-meta">${escapeHtml(libelleCategorie(ev.category))} · ${ev.type==='revenu'?trad('Revenu'):trad('Dépense')} · 🕐 ${eventTimeRangeLabel(ev)} (${durationLabel(ev.durationMinutes)})</div>
       </div>
       <div class="event-amount ${isRealise ? (ev.type==='revenu'?'amt-pos':'amt-neg') : ''}" style="${isRealise?'':'color:var(--text-muted); text-decoration:line-through;'}">${ev.type==='revenu'?'+':'-'} ${fmt(ev.amount)}</div>
     </div>`;
-  }).join('') : '<div class="empty-state">Aucun événement traité pour le moment.</div>';
+  }).join('') : `<div class="empty-state">${trad("Aucun événement traité pour le moment.")}</div>`;
 
   document.querySelectorAll('[data-realise]').forEach(btn=>{
     btn.addEventListener('click', async ()=>{
@@ -13282,7 +13678,7 @@ function renderPlanner(){
         if(editingPlannerEventId === id) exitPlannerEditMode();
         renderAll();
       } catch(err){
-        reportError('Suppression impossible : ', err);
+        reportError(trad('Suppression impossible : '), err);
         btn.disabled = false;
       }
     });
