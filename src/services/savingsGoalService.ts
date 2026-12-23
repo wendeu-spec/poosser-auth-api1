@@ -96,7 +96,7 @@ export async function listSavingsGoals(userId: string): Promise<SavingsGoalRow[]
 // Invariant « une réservation ne dépasse pas l'argent du compte »
 // ---------------------------------------------------------------------------
 
-async function reservedOnAccount(client: PoolClient, userId: string, accountId: string): Promise<number> {
+export async function reservedOnAccount(client: PoolClient, userId: string, accountId: string): Promise<number> {
   const { rows } = await client.query<{ total: string }>(
     `SELECT COALESCE(SUM(current_amount), 0) AS total
        FROM savings_goals WHERE user_id = $1 AND account_id = $2`,

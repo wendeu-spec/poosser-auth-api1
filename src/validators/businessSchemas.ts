@@ -369,6 +369,14 @@ export const createTransferSchema = z
     path: ["toAccountId"],
   });
 
+// Caisse d'un projet (migrations/050) : même corps pour alimenter et rendre.
+export const projectCaisseMovementSchema = z.object({
+  accountId: z.string().uuid(),
+  amount: amountSchema,
+  fee: z.number().min(0).max(1_000_000_000).optional(),
+  occurredOn: dateSchema,
+});
+
 // ---------------------------------------------------------------------------
 // Lecture d'un SMS Mobile Money (pré-remplissage, rien n'est enregistré)
 // ---------------------------------------------------------------------------

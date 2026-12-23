@@ -99,7 +99,7 @@ export async function getEntitlements(userId: string, db: Queryable = pool): Pro
  * reviendrait à le punir d'avoir utilisé l'application.
  */
 const COUNT_SQL: Record<CountedResource, string> = {
-  account: `SELECT count(*)::int AS n FROM accounts WHERE user_id = $1 AND archived = false`,
+  account: `SELECT count(*)::int AS n FROM accounts WHERE user_id = $1 AND archived = false AND type <> 'projet'`,
   budget: `SELECT count(*)::int AS n FROM budgets WHERE user_id = $1`,
   project: `SELECT count(*)::int AS n FROM projects WHERE user_id = $1 AND status = 'actif'`,
   tontine: `SELECT count(*)::int AS n FROM tontines WHERE user_id = $1`,

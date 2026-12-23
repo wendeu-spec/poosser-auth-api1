@@ -2,7 +2,9 @@ import type { PoolClient } from "pg";
 import { pool, withTransaction } from "../db/pool.js";
 import { Errors } from "../lib/errors.js";
 import { assertRubriqueBelongsToProject } from "./rubriqueService.js";
-import { assertAccountUsable, ensureDefaultAccount, feeCategoryFor, type AccountType } from "./accountService.js";
+import { assertAccountActive,
+  assertCaisseUse, ensureDefaultAccount,
+  lockAccount, feeCategoryFor, type AccountType } from "./accountService.js";
 
 export interface TransactionRow {
   id: string;
@@ -212,11 +214,12 @@ export async function createTransaction(
   const category = resolveClassement(input.projectId, input.rubriqueId, input.category);
 
   const accountId = input.accountId
-    ? (await assertAccountUsable(userId, input.accountId)).id
+    ? (await assertAccountActive(userId, input.accountId)).id
     : await ensureDefaultAccount(userId);
 
   try {
     return await withTransaction(async (client) => {
+      await lockAccount(client, accountId);
       const { rows } = await client.query<TransactionRow>(
         `INSERT INTO transactions (user_id, type, category, amount, occurred_on, method, note, project_id, rubrique_id, account_id, client_key)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
@@ -224,6 +227,7 @@ export async function createTransaction(
       );
       const transaction = rows[0]!;
       const feeTransaction = input.fee && input.fee > 0 ? await syncFee(client, userId, transaction, input.fee) : null;
+      await assertCaisseUse(client, userId, transaction);
       return { transaction, feeTransaction };
     });
   } catch (err) {
@@ -298,10 +302,11 @@ export async function updateTransaction(
   // actif. Rester sur un compte depuis archivé reste permis (on corrige un
   // ancien mouvement sans le déplacer).
   if (input.accountId && input.accountId !== current.account_id) {
-    await assertAccountUsable(userId, input.accountId);
+    await assertAccountActive(userId, input.accountId);
   }
 
   return withTransaction(async (client) => {
+    await lockAccount(client, input.accountId ?? current.account_id);
     const { rows } = await client.query<TransactionRow>(
       `UPDATE transactions SET
          type = COALESCE($3, type),
@@ -319,6 +324,7 @@ export async function updateTransaction(
     );
     const transaction = rows[0]!;
     const feeTransaction = await syncFee(client, userId, transaction, input.fee);
+    await assertCaisseUse(client, userId, transaction);
     return { transaction, feeTransaction };
   });
 }

@@ -673,6 +673,16 @@ zéro**.
 - `DELETE /api/planner-events/:id` → `204`.
 - Erreurs : `404 PLANNER_EVENT_NOT_FOUND`.
 
+## Caisse d'un projet
+
+- `POST /api/projects/:id/caisse/alimenter` et `POST /api/projects/:id/caisse/rendre` →
+  `{ accountId, amount, fee?, occurredOn }` → `201 { project, transfer, feeTransaction }`.
+  Virement neutre entre un compte et la caisse du projet (compte de type `projet`, créé au
+  premier versement, `project.caisse_account_id`). Une dépense payée avec ce compte doit
+  appartenir au projet. Erreurs `409` : `PROJECT_FUND_EXCEEDS_ACCOUNT`,
+  `PROJECT_CAISSE_INSUFFICIENT`, `PROJECT_CAISSE_NOT_EMPTY` (suppression du projet),
+  `ACCOUNT_IS_PROJECT_CAISSE`.
+
 ## Lecture d'un SMS Mobile Money
 
 - `POST /api/sms/parse` → `{ text }` (10 à 1000 caractères) → `200 { parsed: { operator,

@@ -1,4 +1,5 @@
-import { pool } from "../db/pool.js";
+import { pool, withTransaction } from "../db/pool.js";
+import { accountBalanceOf, lockAccount, projectCaisseName, renameLinkedAccount } from "./accountService.js";
 import { assertCanCreate } from "./entitlementService.js";
 import { Errors } from "../lib/errors.js";
 import type { ProjectKind } from "../lib/projectArchetypes.js";
@@ -24,6 +25,9 @@ export interface ProjectRow {
   // Uniquement pour un taux qui s'écarte de la parité fixe (changeur
   // informel) ; NULL = parité officielle appliquée par le client.
   exchange_rate: string | null;
+  // Compte qui porte la caisse du projet (migration 050) ; NULL tant qu'on ne
+  // l'a jamais alimentée.
+  caisse_account_id: string | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -101,34 +105,55 @@ export async function updateProject(
   if (!existing.rows[0]) throw Errors.projectNotFound();
   const current = existing.rows[0];
 
-  const { rows } = await pool.query<ProjectRow>(
-    // Sémantique tri-état pour les champs économiques, comme ailleurs :
-    // absent du corps = inchangé, `null` = effacé, valeur = remplacé. Sans
-    // cela on ne pourrait jamais retirer une quantité saisie par erreur.
-    `UPDATE projects SET
-       name              = COALESCE($3, name),
-       icon              = COALESCE($4, icon),
-       target_amount     = COALESCE($5, target_amount),
-       target_date       = COALESCE($6, target_date),
-       status            = COALESCE($7, status),
-       kind              = $8,
-       quantity_produced = $9,
-       unit_price        = $10,
-       sale_currency     = COALESCE($11, sale_currency),
-       exchange_rate     = $12
-     WHERE id = $1 AND user_id = $2
-     RETURNING *`,
-    [id, userId, input.name ?? null, input.icon ?? null, input.targetAmount ?? null, input.targetDate ?? null, input.status ?? null,
-     "kind" in input ? input.kind ?? null : current.kind,
-     "quantityProduced" in input ? input.quantityProduced ?? null : current.quantity_produced,
-     "unitPrice" in input ? input.unitPrice ?? null : current.unit_price,
-     input.saleCurrency ?? null,
-     "exchangeRate" in input ? input.exchangeRate ?? null : current.exchange_rate],
-  );
-  return rows[0]!;
+  return withTransaction(async (client) => {
+    const { rows } = await client.query<ProjectRow>(
+      // Sémantique tri-état pour les champs économiques, comme ailleurs :
+      // absent du corps = inchangé, `null` = effacé, valeur = remplacé. Sans
+      // cela on ne pourrait jamais retirer une quantité saisie par erreur.
+      `UPDATE projects SET
+         name              = COALESCE($3, name),
+         icon              = COALESCE($4, icon),
+         target_amount     = COALESCE($5, target_amount),
+         target_date       = COALESCE($6, target_date),
+         status            = COALESCE($7, status),
+         kind              = $8,
+         quantity_produced = $9,
+         unit_price        = $10,
+         sale_currency     = COALESCE($11, sale_currency),
+         exchange_rate     = $12
+       WHERE id = $1 AND user_id = $2
+       RETURNING *`,
+      [id, userId, input.name ?? null, input.icon ?? null, input.targetAmount ?? null, input.targetDate ?? null, input.status ?? null,
+       "kind" in input ? input.kind ?? null : current.kind,
+       "quantityProduced" in input ? input.quantityProduced ?? null : current.quantity_produced,
+       "unitPrice" in input ? input.unitPrice ?? null : current.unit_price,
+       input.saleCurrency ?? null,
+       "exchangeRate" in input ? input.exchangeRate ?? null : current.exchange_rate],
+    );
+    const updated = rows[0]!;
+    if (updated.caisse_account_id && updated.name !== current.name) {
+      await renameLinkedAccount(client, updated.caisse_account_id, projectCaisseName(updated.name));
+    }
+    return updated;
+  });
 }
 
 export async function deleteProject(userId: string, id: string): Promise<void> {
-  const { rowCount } = await pool.query(`DELETE FROM projects WHERE id = $1 AND user_id = $2`, [id, userId]);
-  if (!rowCount) throw Errors.projectNotFound();
+  await withTransaction(async (client) => {
+    const { rows } = await client.query<{ caisse_account_id: string | null }>(
+      `SELECT caisse_account_id FROM projects WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+      [id, userId],
+    );
+    if (!rows[0]) throw Errors.projectNotFound();
+    const caisseId = rows[0].caisse_account_id;
+    if (caisseId) {
+      // Jamais d'argent perdu avec le projet : on le rend d'abord à un compte.
+      await lockAccount(client, caisseId);
+      const balance = await accountBalanceOf(userId, caisseId, client);
+      if (balance !== 0) throw Errors.projectCaisseNotEmpty({ balance });
+      // Archivée et non supprimée : l'historique de ses dépenses en dépend.
+      await client.query(`UPDATE accounts SET archived = true WHERE id = $1`, [caisseId]);
+    }
+    await client.query(`DELETE FROM projects WHERE id = $1 AND user_id = $2`, [id, userId]);
+  });
 }

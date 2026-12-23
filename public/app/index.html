@@ -945,10 +945,10 @@
   /* Versement / retrait d'épargne : un vrai formulaire, parce qu'il y a un
      choix à faire (l'argent est déjà sur le compte, ou il vient d'ailleurs) —
      un prompt() ne pouvait plus suffire. */
-  #savingsDialog, #caisseDialog { border: 0; border-radius: 18px; padding: 22px; width: min(94vw, 470px); max-height: 90vh; overflow-y: auto; background: var(--surface-1); color: var(--text-primary); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); }
-  #savingsDialog::backdrop, #caisseDialog::backdrop { background: rgba(8,18,34,.55); }
-  #caisseDialog .field { margin-top: 12px; }
-  #caisseDialog .field input, #caisseDialog .field select { width: 100%; }
+  #savingsDialog, #caisseDialog, #caisseProjetDialog { border: 0; border-radius: 18px; padding: 22px; width: min(94vw, 470px); max-height: 90vh; overflow-y: auto; background: var(--surface-1); color: var(--text-primary); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); }
+  #savingsDialog::backdrop, #caisseDialog::backdrop, #caisseProjetDialog::backdrop { background: rgba(8,18,34,.55); }
+  #caisseDialog .field, #caisseProjetDialog .field { margin-top: 12px; }
+  #caisseDialog .field input, #caisseDialog .field select, #caisseProjetDialog .field input, #caisseProjetDialog .field select { width: 100%; }
   #tontineDialog { border: 0; border-radius: 18px; padding: 22px; width: min(94vw, 470px); max-height: 90vh; overflow-y: auto; background: var(--surface-1); color: var(--text-primary); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); }
   #tontineDialog::backdrop { background: rgba(8,18,34,.55); }
   #tontineDialog .field { margin-top: 12px; }
@@ -1826,6 +1826,7 @@
         </form>
       </div>
 
+      <div class="card" id="projectCaisse" style="margin-bottom:18px; border-color:var(--s1);"></div>
       <div class="project-detail-tiles" id="projectDetailTiles"></div>
       <div id="projectDetailProgress" style="margin-bottom:18px;"></div>
       <div class="project-actions" id="projectDetailActions" style="margin-bottom:18px;"></div>
@@ -2759,6 +2760,38 @@
   </form>
 </dialog>
 
+<!-- Alimenter la caisse d'un projet depuis un compte, ou rendre l'argent
+     (migrations/050_caisse_projet.sql). -->
+<dialog id="caisseProjetDialog" aria-labelledby="caisseProjetTitle">
+  <form id="caisseProjetForm" method="dialog">
+    <h3 id="caisseProjetTitle" style="margin:0 0 4px;"></h3>
+    <p class="sub" id="caisseProjetSub" style="margin:0;"></p>
+    <div class="field">
+      <label for="caisseProjetAccount" id="caisseProjetAccountLabel"></label>
+      <select id="caisseProjetAccount"></select>
+    </div>
+    <div class="field">
+      <label for="caisseProjetAmount">Montant (<span id="caisseProjetUnit">FCFA</span>)</label>
+      <input type="text" inputmode="decimal" id="caisseProjetAmount" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="caisseProjetFee">Frais (facultatif)</label>
+      <input type="text" inputmode="decimal" id="caisseProjetFee" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="caisseProjetDate">Date</label>
+      <input type="date" id="caisseProjetDate">
+    </div>
+    <div id="caisseProjetEffet" style="border-top:1px solid var(--grid); margin-top:12px; padding-top:6px;"></div>
+    <p class="sub" style="margin:6px 0 0;">Ce n'est pas une dépense : l'argent change seulement de place.</p>
+    <div id="caisseProjetMsg" class="amt-neg" role="status" style="margin:10px 0 0; min-height:1em; font-size:13px;"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+      <button type="button" class="btn btn-ghost" id="caisseProjetCancel">Annuler</button>
+      <button type="submit" class="btn btn-primary" id="caisseProjetSubmit"></button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Versement vers un objectif d'épargne, ou retrait. Le choix du mode est le
      cœur du formulaire : réserver une part d'un compte sans rien déplacer
      (l'épargne informelle : espèces à la maison, argent laissé sur MoMo), ou
@@ -3145,6 +3178,10 @@ async function apiFetch(path, opts = {}){
 }
 
 const AUTH_ERROR_MESSAGES = {
+  ACCOUNT_IS_PROJECT_CAISSE: "La caisse d'un projet ne sert qu'à payer les dépenses de ce projet. Elle se gère depuis la page du projet.",
+  PROJECT_FUND_EXCEEDS_ACCOUNT: "Ce compte n'a pas assez d'argent libre pour alimenter le projet de ce montant.",
+  PROJECT_CAISSE_INSUFFICIENT: "Il n'y a pas assez d'argent dans la caisse du projet. Alimentez-la d'abord, ou choisissez un autre compte.",
+  PROJECT_CAISSE_NOT_EMPTY: "Il reste de l'argent dans la caisse de ce projet. Rendez-le d'abord à un compte.",
   NETWORK_ERROR: "Impossible de joindre le serveur POOSSER. Vérifiez l'adresse du serveur (réglages avancés) et que le back-end est démarré.",
   VALIDATION_ERROR: "Certaines informations ne sont pas valides. Vérifiez le formulaire.",
   INVALID_CREDENTIALS: "Numéro de téléphone ou PIN incorrect.",
@@ -3231,8 +3268,14 @@ function mapProjectFromApi(p){
     // aucun mouvement ; sans elle l'avancement dans le temps partait
     // d'aujourd'hui et affichait 0 % sur un projet créé il y a six mois.
     createdAt: p.created_at ? String(p.created_at).slice(0, 10) : null,
+    // Compte qui porte la caisse du projet (migration 050) ; null tant qu'elle
+    // n'a jamais été alimentée.
+    caisseAccountId: p.caisse_account_id || null,
   };
 }
+
+/** Argent encore dans la caisse d'un projet. */
+function projectCaisse(p){ return p.caisseAccountId ? accountBalance(p.caisseAccountId) : 0; }
 
 /**
  * Parité fixe du franc CFA d'Afrique centrale : 1 € = 655,957 FCFA. Ce n'est
@@ -4265,7 +4308,7 @@ function monthLabel(offset){
 function ownTx(){
   return state.transactions.filter(t => {
     const a = accountById(t.accountId);
-    return !a || !OFF_BUDGET_TYPES.includes(a.type);
+    return !a || !GROUP_ACCOUNT_TYPES.includes(a.type);
   });
 }
 
@@ -5418,14 +5461,24 @@ function renderDashboard(){
   const fees = monthTransferFees();
   const firstOfMonth = new Date(); firstOfMonth.setDate(1);
   const since = '1er ' + firstOfMonth.toLocaleDateString('fr-FR', { month: 'long' });
-  const trendIcon = solde >= 0
+  // Ce qui est entré dans les caisses de projet ce mois-ci a quitté le
+  // disponible sans être une dépense : l'écart doit le dire.
+  const caisses = totalProjectCaisses();
+  const estCaisse = id => accountById(id)?.type === 'projet';
+  const ym = todayISO(0).slice(0, 7);
+  const versCaisses = state.transfers.filter(tr=>tr.date.slice(0,7) === ym)
+      .reduce((a,tr)=> a + (estCaisse(tr.toAccountId) ? tr.amount : 0) - (estCaisse(tr.fromAccountId) ? tr.amount : 0), 0)
+    - currentMonthTx().filter(t=>estCaisse(t.accountId)).reduce((a,t)=> a + t.amount, 0);
+  const ecart = solde - versCaisses;
+  const trendIcon = ecart >= 0
     ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l6-6 4 4 6-6"/></svg>'
     : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l6 6 4-4 6 6"/></svg>';
   document.getElementById('dashTiles').innerHTML = `
     <div class="lbl">Disponible · ${activeAccounts().length} compte(s)</div>
     <div class="big${dispo < 0 ? ' neg' : ''}">${fmt(dispo)}</div>
-    <div class="trend">${trendIcon}${solde >= 0 ? '+' : '−'} ${fmt(Math.abs(solde))} depuis le ${since}</div>
+    <div class="trend">${trendIcon}${ecart >= 0 ? '+' : '−'} ${fmt(Math.abs(ecart))} depuis le ${since}</div>
     ${ep > 0 ? `<div class="trend" style="opacity:.8;">${fmt(comptes)} sur vos comptes − ${fmt(ep)} réservé(s) pour vos objectifs</div>` : ''}
+    ${caisses > 0 ? `<div class="trend" style="opacity:.8;">👛 ${fmt(caisses)} en plus dans les caisses de vos projets</div>` : ''}
     ${tontineLine}
     <div class="stats">
       <div><small>Entrées du mois</small><b>+ ${fmt(rev)}</b><small>${nbIn} mouvement(s)</small></div>
@@ -6073,7 +6126,15 @@ function wireAddRubriqueOption(sel){
 }
 document.getElementById('txProject').addEventListener('change', (e)=>{
   populateRubriqueSelectForProject(e.target.value);
+  refreshTxAccounts();
 });
+document.getElementById('txType').addEventListener('change', refreshTxAccounts);
+/** La caisse d'un projet n'est proposée que pour une dépense de ce projet. */
+function refreshTxAccounts(){
+  const avant = document.getElementById('txAccount').value;
+  populateAccountSelects(avant);
+  if(document.getElementById('txAccount').value !== avant) syncTxMethodWithAccount();
+}
 
 function projectById(id){ return state.projects.find(p=>p.id===id); }
 function projectTag(projectId){
@@ -6132,12 +6193,13 @@ function prefillTxFormFields(t){
   // Frais : ceux de l'opération reprise (un favori n'en a pas).
   const prefillFee = t.id ? feeOf(t.id) : 0;
   document.getElementById('txFee').value = prefillFee > 0 ? prefillFee : '';
-  // Un favori n'a pas de compte : on garde alors le compte déjà sélectionné.
-  if(t.accountId) populateAccountSelects(t.accountId);
-  document.getElementById('txMethod').value = t.method;
-  document.getElementById('txNote').value = t.note || '';
+  // Le projet d'abord : la liste des comptes en dépend (caisse du projet).
   const projSel = document.getElementById('txProject');
   if([...projSel.options].some(o=>o.value===(t.projectId||''))) projSel.value = t.projectId || '';
+  // Un favori n'a pas de compte : on garde alors le compte déjà sélectionné.
+  populateAccountSelects(t.accountId || document.getElementById('txAccount').value);
+  document.getElementById('txMethod').value = t.method;
+  document.getElementById('txNote').value = t.note || '';
   populateRubriqueSelectForProject(projSel.value);
   const rubSel = document.getElementById('txRubrique');
   if([...rubSel.options].some(o=>o.value===(t.rubriqueId||''))) rubSel.value = t.rubriqueId || '';
@@ -7497,11 +7559,11 @@ function escapeHtml(value){
   return String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 }
 
-const ACCOUNT_TYPE_LABELS = { especes: 'Espèces', mobile_money: 'Mobile Money', banque: 'Banque', epargne: 'Épargne', tontine: 'Tontine', caisse: 'Caisse de secours', autre: 'Autre' };
-const ACCOUNT_TYPE_ICONS = { especes: '💵', mobile_money: '📱', banque: '🏦', epargne: '🐷', tontine: '🤝', caisse: '🛟', autre: '📁' };
+const ACCOUNT_TYPE_LABELS = { especes: 'Espèces', mobile_money: 'Mobile Money', banque: 'Banque', epargne: 'Épargne', tontine: 'Tontine', caisse: 'Caisse de secours', projet: 'Caisse de projet', autre: 'Autre' };
+const ACCOUNT_TYPE_ICONS = { especes: '💵', mobile_money: '📱', banque: '🏦', epargne: '🐷', tontine: '🤝', caisse: '🛟', projet: '👛', autre: '📁' };
 // Moyen de paiement proposé par défaut selon le type du compte choisi
 // (reste modifiable dans le formulaire) — même table que le serveur.
-const METHOD_BY_ACCOUNT_TYPE = { especes: 'Espèces', mobile_money: 'Mobile Money', banque: 'Virement bancaire', epargne: 'Autre', tontine: 'Espèces', caisse: 'Espèces', autre: 'Autre' };
+const METHOD_BY_ACCOUNT_TYPE = { especes: 'Espèces', mobile_money: 'Mobile Money', banque: 'Virement bancaire', epargne: 'Autre', tontine: 'Espèces', caisse: 'Espèces', projet: 'Espèces', autre: 'Autre' };
 const TRANSFER_FEE_CATEGORY = 'Frais Mobile Money';
 
 let lastUsedAccountId = null;
@@ -7524,7 +7586,12 @@ function accountName(id){ const a = accountById(id); return a ? a.name : '—'; 
  * une cagnotte est une créance qu'on ne peut pas dépenser, une caisse ne peut
  * sortir que vers un membre (voir OFF_BUDGET_ACCOUNT_TYPES côté serveur).
  */
-const OFF_BUDGET_TYPES = ['tontine', 'caisse'];
+const GROUP_ACCOUNT_TYPES = ['tontine', 'caisse'];
+// La caisse d'un projet (migration 050) est bien à l'utilisateur, mais elle est
+// promise au projet : hors du disponible, alors que ses dépenses comptent
+// comme les autres (voir ownTx).
+const OFF_BUDGET_TYPES = [...GROUP_ACCOUNT_TYPES, 'projet'];
+function totalProjectCaisses(){ return state.projects.reduce((s,p)=> s + projectCaisse(p), 0); }
 function activeAccounts(){ return state.accounts.filter(a=>!a.archived && !OFF_BUDGET_TYPES.includes(a.type)); }
 
 /** Cagnottes de tontine actives, affichées à part. */
@@ -7629,6 +7696,11 @@ function populateAccountSelects(preferredId){
   if(txSel){
     const list = activeAccounts();
     const preferred = preferredId ? accountById(preferredId) : null;
+    // La caisse du projet choisi, seulement pour une dépense de ce projet.
+    const projet = projectById(document.getElementById('txProject').value);
+    const caisse = projet && accountById(projet.caisseAccountId);
+    if(caisse && document.getElementById('txType').value === 'depense'
+       && (accountBalance(caisse.id) > 0 || preferredId === caisse.id)) list.unshift(caisse);
     if(preferred && preferred.archived) list.push(preferred);
     txSel.innerHTML = accountOptionsHtml(list);
     const candidates = [preferredId, lastUsedAccountId, defaultAccountId()];
@@ -7746,6 +7818,8 @@ function syncTxChips(id){
     if(options.length > TX_CHIPS_MAX[id] + 1){
       const top = txTopValues(id, options.map(o=>o.value));
       shown = top.map(v => options.find(o=>o.value===v));
+      const caisse = id === 'txAccount' && options.find(o => accountById(o.value)?.type === 'projet');
+      if(caisse && !shown.includes(caisse)) shown.unshift(caisse);
       const current = options.find(o=>o.value===sel.value);
       if(current && !shown.includes(current)) shown.push(current);
     }
@@ -7852,6 +7926,7 @@ function renderAccounts(){
     // de bord : l'argent mis de côté est encore sur les comptes, mais il n'est
     // plus disponible pour autre chose.
     { label: 'Disponible au total', value: fmt(totalFree()), delta: totalEpargne() > 0 ? `${fmt(totalAvailable())} sur ${list.length} compte(s) − ${fmt(totalEpargne())} réservé(s)` : `${list.length} compte(s) actif(s)`, cls: totalFree() >= 0 ? 'good' : 'bad' },
+    ...(totalProjectCaisses() > 0 ? [{ label: 'Dans les caisses de projet', value: fmt(totalProjectCaisses()), delta: 'Mis de côté, pas encore dépensé', cls: '' }] : []),
     { label: 'Sur Mobile Money', value: fmt(mobile), delta: `${list.filter(a=>a.type==='mobile_money').length} compte(s)`, cls: '' },
     { label: 'Frais payés ce mois', value: fmt(monthTransferFees()), delta: 'Mobile Money, banque et virements', cls: monthTransferFees() > 0 ? 'bad' : '' },
     { label: 'Virements ce mois', value: String(monthTransfers.length), delta: `${fmt(monthTransfers.reduce((s, tr) => s + tr.amount, 0))} déplacés`, cls: '' },
@@ -9669,6 +9744,7 @@ function renderProjects(){
         <span>${stats.count} mouvement(s)</span>
         <span>Entrées ${fmt(stats.totalIn)} · Sorties ${fmt(stats.totalOut)}</span>
       </div>
+      ${projectCaisse(p) > 0 ? `<div class="project-stats-row"><span>👛 Caisse du projet</span><span><b>${fmt(projectCaisse(p))}</b></span></div>` : ''}
       <div class="project-card-actions">
         <button type="button" class="btn btn-ghost" data-quick="depense" data-pid="${p.id}">+ Dépense</button>
         <button type="button" class="btn btn-ghost" data-quick="revenu" data-pid="${p.id}">+ Encaissement</button>
@@ -9939,6 +10015,11 @@ function goToTransactionForm(type, projectId){
   if(typeSel.value !== type){ typeSel.value = type; typeSel.dispatchEvent(new Event('change')); }
   const projSel = document.getElementById('txProject');
   if([...projSel.options].some(o=>o.value===projectId)) projSel.value = projectId;
+  populateRubriqueSelectForProject(projSel.value);
+  // Une caisse garnie sert d'abord : c'est pour cela qu'on l'a alimentée.
+  const p = projectById(projectId);
+  populateAccountSelects(p && type === 'depense' && projectCaisse(p) > 0 ? p.caisseAccountId : undefined);
+  syncTxMethodWithAccount();
   document.getElementById('txForm').scrollIntoView({ behavior:'smooth', block:'start' });
   document.getElementById('txAmount').focus();
 }
@@ -9958,6 +10039,20 @@ function renderProjectDetail(){
       <button type="button" class="btn-danger" id="projDelete">🗑 Supprimer</button>
     </div>
   `;
+
+  const caisse = projectCaisse(p);
+  document.getElementById('projectCaisse').innerHTML = `
+    <div class="sub">👛 Caisse du projet</div>
+    <div class="num" style="font-size:26px; font-weight:700; margin:4px 0 2px;">${fmt(caisse)}</div>
+    <div class="sub" style="margin-bottom:12px;">${caisse > 0
+      ? 'Argent mis de côté, prêt à être dépensé pour ce projet.'
+      : "Rien n'est mis de côté pour ce projet en ce moment."}</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary" id="projAlimenter">+ Alimenter depuis un compte</button>
+      ${caisse > 0 ? '<button type="button" class="btn btn-ghost" id="projRendre">Rendre au compte</button>' : ''}
+    </div>`;
+  document.getElementById('projAlimenter').addEventListener('click', ()=> openCaisseProjet(p.id, 'alimenter'));
+  document.getElementById('projRendre')?.addEventListener('click', ()=> openCaisseProjet(p.id, 'rendre'));
 
   const stats = projectStats(p.id);
   document.getElementById('projectDetailTiles').innerHTML = `
@@ -10107,6 +10202,8 @@ function renderProjectInsights(p){
 // mapProjectFromApi ici les remettrait à zéro par erreur.
 function applyProjectPatch(p, apiRow){
   p.name = apiRow.name;
+  const caisse = accountById(p.caisseAccountId);
+  if(caisse) caisse.name = 'Caisse · ' + p.name;
   p.icon = apiRow.icon || p.icon;
   p.target = apiRow.target_amount != null ? Number(apiRow.target_amount) : null;
   p.targetDate = apiRow.target_date;
@@ -10503,6 +10600,95 @@ function renderProjectRubriques(p){
   });
 }
 
+/* ----- Caisse du projet (migration 050) -----
+ * Alimenter ou rendre : un virement neutre entre un compte et la caisse.
+ * L'effet sur les deux soldes est montré avant de valider. */
+let caisseProjetCtx = null;
+
+function openCaisseProjet(projectId, action){
+  const p = projectById(projectId);
+  if(!p) return;
+  caisseProjetCtx = { projectId, action };
+  const alimenter = action === 'alimenter';
+  document.getElementById('caisseProjetTitle').textContent = alimenter ? 'Alimenter le projet' : "Rendre l'argent au compte";
+  document.getElementById('caisseProjetSub').textContent = p.name;
+  document.getElementById('caisseProjetAccountLabel').textContent = alimenter ? "Prendre l'argent sur" : "Rendre l'argent à";
+  document.getElementById('caisseProjetUnit').textContent = currencyUnitLabel();
+  const libre = a => accountBalance(a.id) - reservedOnAccount(a.id);
+  const list = activeAccounts();
+  const sel = document.getElementById('caisseProjetAccount');
+  sel.innerHTML = list.map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(a.name)} (${fmt(libre(a))} libres)</option>`).join('');
+  if(list.length) sel.value = (alimenter ? [...list].sort((a,b)=> libre(b) - libre(a))[0] : list[0]).id;
+  // Rendre : le plus souvent, tout ce qui reste.
+  document.getElementById('caisseProjetAmount').value = alimenter ? '' : String(DEVISES_SANS_CENTIMES.includes(currencyCode()) ? Math.floor(projectCaisse(p)) : projectCaisse(p));
+  document.getElementById('caisseProjetFee').value = '';
+  document.getElementById('caisseProjetDate').value = todayISO(0);
+  document.getElementById('caisseProjetSubmit').textContent = alimenter ? 'Alimenter' : 'Rendre';
+  document.getElementById('caisseProjetMsg').textContent = '';
+  syncCaisseProjet();
+  document.getElementById('caisseProjetDialog').showModal();
+  document.getElementById('caisseProjetAmount').focus();
+}
+
+function syncCaisseProjet(){
+  const p = caisseProjetCtx && projectById(caisseProjetCtx.projectId);
+  const a = accountById(document.getElementById('caisseProjetAccount').value);
+  if(!p || !a) return;
+  const montant = parseMontantSaisi(document.getElementById('caisseProjetAmount').value) || 0;
+  const frais = parseMontantSaisi(document.getElementById('caisseProjetFee').value) || 0;
+  const alimenter = caisseProjetCtx.action === 'alimenter';
+  const ligne = (nom, avant, ecart) => `<div style="display:flex; justify-content:space-between; gap:10px; padding:5px 0; font-size:13.5px;"><span>${escapeHtml(nom)}</span><b class="num">${fmt(avant)} → ${fmt(avant + ecart)}</b></div>`;
+  document.getElementById('caisseProjetEffet').innerHTML =
+    ligne(a.name, accountBalance(a.id), alimenter ? -montant - frais : montant)
+    + ligne('Caisse du projet', projectCaisse(p), alimenter ? montant : -montant - frais);
+}
+['caisseProjetAccount','caisseProjetAmount','caisseProjetFee'].forEach(id=>
+  document.getElementById(id).addEventListener('input', syncCaisseProjet));
+document.getElementById('caisseProjetCancel').addEventListener('click', ()=> document.getElementById('caisseProjetDialog').close());
+
+document.getElementById('caisseProjetForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const p = caisseProjetCtx && projectById(caisseProjetCtx.projectId);
+  if(!p) return;
+  const { action } = caisseProjetCtx;
+  const msg = document.getElementById('caisseProjetMsg');
+  const amount = parseMontantSaisi(document.getElementById('caisseProjetAmount').value);
+  const feeRaw = document.getElementById('caisseProjetFee').value.trim();
+  const fee = feeRaw === '' || Number(feeRaw) === 0 ? 0 : parseMontantSaisi(feeRaw);
+  if(!(amount > 0)){ msg.textContent = 'Indiquez un montant.'; return; }
+  if(fee === null){ msg.textContent = 'Frais non compris : tapez des chiffres, ou laissez vide.'; return; }
+  const submit = document.getElementById('caisseProjetSubmit');
+  submit.disabled = true;
+  msg.textContent = '';
+  try {
+    const res = await apiFetch(`/api/projects/${p.id}/caisse/${action}`, { method:'POST', auth:true, body:{
+      accountId: document.getElementById('caisseProjetAccount').value,
+      amount, fee: fee || undefined,
+      occurredOn: document.getElementById('caisseProjetDate').value || todayISO(0),
+    }});
+    p.caisseAccountId = res.project.caisse_account_id;
+    if(!state.transfers.some(tr=>tr.id === res.transfer.id)) state.transfers.push(mapTransferFromApi(res.transfer));
+    if(res.feeTransaction) state.transactions.push(mapTxFromApi(res.feeTransaction));
+    // La toute première fois, le compte de la caisse vient d'être créé.
+    if(!accountById(p.caisseAccountId)) await refreshAccountsFromServer();
+    renderAll();
+    document.getElementById('caisseProjetDialog').close();
+    showToast({
+      title: action === 'alimenter' ? 'Projet alimenté' : 'Argent rendu au compte',
+      body: `${fmtExact(amount)} · il y a maintenant ${fmtExact(projectCaisse(p))} dans la caisse du projet.`, timeout: 5000,
+    });
+  } catch(err){
+    const d = err && err.details;
+    msg.textContent = d && d.available !== undefined
+      ? (action === 'alimenter'
+          ? `Pas assez d'argent libre sur ce compte : ${fmtExact(Number(d.available))} au maximum, frais compris.`
+          : `La caisse ne contient que ${fmtExact(Number(d.available))}, frais compris.`)
+      : estPanneReseau(err) ? 'Pas de réseau : rien n\'a été déplacé. Réessayez dans un instant.' : authErrorMessage(err);
+  } finally {
+    submit.disabled = false;
+  }
+});
+
 async function toggleProjectDone(id){
   const p = projectById(id);
   if(!p) return;
@@ -10519,6 +10705,10 @@ async function toggleProjectDone(id){
 async function deleteProjectWithConfirm(id){
   const p = projectById(id);
   if(!p) return;
+  if(projectCaisse(p) > 0){
+    showToast({ title: "Il reste de l'argent dans la caisse", body: `Rendez d'abord les ${fmtExact(projectCaisse(p))} à un compte, puis supprimez le projet.`, tone: 'alerte' });
+    return;
+  }
   const ok = await demanderConfirmation({
     titre: `Supprimer le projet « ${p.name} » ?`,
     corps: "Les mouvements déjà enregistrés restent dans votre historique général : seule l'étiquette « Projet » leur est retirée. Ses rubriques, en revanche, disparaissent avec lui.",
@@ -10529,6 +10719,8 @@ async function deleteProjectWithConfirm(id){
   try {
     await apiFetch('/api/projects/' + id, { method:'DELETE', auth:true });
     state.projects = state.projects.filter(x=>x.id!==id);
+    const caisse = accountById(p.caisseAccountId);
+    if(caisse) caisse.archived = true;
     state.transactions.forEach(t=>{ if(t.projectId===id) t.projectId = null; });
     populateProjectSelect();
     backToProjectList();
@@ -12334,6 +12526,8 @@ function buildAssistantContext(){
     epargneReserveeTotal: totalEpargne(),
     // Ce qui est réellement libre : soldeTousComptes − epargneReserveeTotal.
     disponibleTotal: totalFree(),
+    // En plus du disponible : argent sorti des comptes, promis à un projet.
+    caissesDeProjet: state.projects.filter(p => projectCaisse(p) > 0).map(p => ({ projet: p.name, montant: projectCaisse(p) })),
     plannerAVenir: state.plannerEvents.filter(e=>e.status!=='realise').length,
     plannerEnRetard: state.plannerEvents.filter(e=>e.status!=='realise' && e.date<todayISO(0)).length,
   };

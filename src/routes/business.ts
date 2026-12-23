@@ -16,7 +16,8 @@ import {
   createPlannerEventSchema, updatePlannerEventSchema, setPlannerEventStatusSchema,
   askAssistantSchema,
   decideBudgetProposalSchema,
-  createAccountSchema, updateAccountSchema, createTransferSchema,
+  createAccountSchema, updateAccountSchema, projectCaisseMovementSchema,
+  createTransferSchema,
   parseSmsSchema,
 } from "../validators/businessSchemas.js";
 
@@ -26,6 +27,7 @@ import * as categories from "../services/categoryService.js";
 import * as budgets from "../services/budgetService.js";
 import * as savingsGoals from "../services/savingsGoalService.js";
 import * as projects from "../services/projectService.js";
+import { moveProjectCaisse } from "../services/projectCaisseService.js";
 import * as rubriques from "../services/rubriqueService.js";
 import * as tontines from "../services/tontineService.js";
 import * as plannerEvents from "../services/plannerEventService.js";
@@ -320,6 +322,15 @@ businessRouter.delete("/projects/:id", async (req, res) => {
   const id = requireParamId(req.params.id);
   await projects.deleteProject(req.auth!.userId, id);
   res.status(204).send();
+});
+// Caisse du projet (migrations/050) : virement neutre depuis ou vers un compte.
+businessRouter.post("/projects/:id/caisse/alimenter", validateBody(projectCaisseMovementSchema), async (req, res) => {
+  const id = requireParamId(req.params.id);
+  res.status(201).json(await moveProjectCaisse(req.auth!.userId, id, "alimenter", req.body));
+});
+businessRouter.post("/projects/:id/caisse/rendre", validateBody(projectCaisseMovementSchema), async (req, res) => {
+  const id = requireParamId(req.params.id);
+  res.status(201).json(await moveProjectCaisse(req.auth!.userId, id, "rendre", req.body));
 });
 
 // ---------------------------------------------------------------------------
