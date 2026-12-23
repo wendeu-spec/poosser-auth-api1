@@ -1,4 +1,5 @@
 import { logger } from "../../lib/logger.js";
+import type { Locale } from "../../i18n/index.js";
 import type { EmailOtpPurpose, EmailProvider } from "./EmailProvider.js";
 
 /**
@@ -8,9 +9,9 @@ import type { EmailOtpPurpose, EmailProvider } from "./EmailProvider.js";
  * est identique à un envoi réel.
  */
 export class ConsoleEmailProvider implements EmailProvider {
-  async sendOtp(email: string, code: string, purpose: EmailOtpPurpose): Promise<void> {
+  async sendOtp(email: string, code: string, purpose: EmailOtpPurpose, locale: Locale = "fr"): Promise<void> {
     logger.warn(
-      { email, purpose, otpDevOnly: code },
+      { email, purpose, locale, otpDevOnly: code },
       "[ConsoleEmailProvider] EMAIL_PROVIDER=console — aucun e-mail réel envoyé, code affiché ici uniquement pour le développement",
     );
   }
@@ -22,9 +23,9 @@ export class ConsoleEmailProvider implements EmailProvider {
     );
   }
 
-  async sendPinResetLink(email: string, link: string, minutes: number): Promise<void> {
+  async sendPinResetLink(email: string, link: string, minutes: number, locale: Locale = "fr"): Promise<void> {
     logger.warn(
-      { email, minutes, linkDevOnly: link },
+      { email, minutes, locale, linkDevOnly: link },
       "[ConsoleEmailProvider] EMAIL_PROVIDER=console — aucun e-mail réel envoyé, lien de nouveau PIN affiché ici uniquement pour le développement",
     );
   }

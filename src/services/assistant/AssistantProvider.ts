@@ -1,3 +1,5 @@
+import type { Locale } from "../../i18n/index.js";
+
 /**
  * Abstraction du fournisseur de modèle de langage pour l'Assistant IA. Toute la
  * logique métier (assistantService, routes) ne connaît que cette interface —
@@ -19,5 +21,5 @@ export interface AssistantProvider {
    * (answerQuestion() dans public/app/index.html). Ne lève jamais : un souci
    * côté LLM ne doit jamais empêcher l'utilisateur d'obtenir une réponse.
    */
-  ask(question: string, context: unknown): Promise<AssistantAnswer | null>;
+  ask(question: string, context: unknown, locale: Locale): Promise<AssistantAnswer | null>;
 }

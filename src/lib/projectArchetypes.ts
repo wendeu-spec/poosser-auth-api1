@@ -37,6 +37,8 @@ export interface ProjectArchetype {
    * normalise le nom saisi, pour que « dépendance » trouve « dependance » et
    * « ÉLEVAGE » trouve « elevage ».
    */
+  // Mots français, puis quelques mots anglais assez longs pour ne pas tomber
+  // par hasard dans un nom français (la recherche est un « contient »).
   keywords: readonly string[];
 }
 
@@ -50,6 +52,7 @@ export const PROJECT_ARCHETYPES: readonly ProjectArchetype[] = [
       "construction", "chantier", "batiment", "maison", "villa", "immeuble",
       "dependance", "fondation", "toiture", "renovation", "refection",
       "cloture", "forage", "puits", "terrain", "parcelle", "carrelage",
+      "house", "building", "borehole",
     ],
   },
   {
@@ -62,6 +65,7 @@ export const PROJECT_ARCHETYPES: readonly ProjectArchetype[] = [
       "boutique", "commerce", "vente", "magasin", "shop", "revente", "kiosque",
       "quincaillerie", "pharmacie", "alimentation generale", "superette",
       "telephone", "informatique", "produits it", "friperie", "pret a porter",
+      "business",
     ],
   },
   {
@@ -75,6 +79,7 @@ export const PROJECT_ARCHETYPES: readonly ProjectArchetype[] = [
       "arachide", "manioc", "huile", "savon", "jus", "farine", "pates",
       "beignets", "patisserie", "boulangerie", "couture", "menuiserie bois",
       "export", "conditionnement",
+      "bakery", "tailoring",
     ],
   },
   {
@@ -86,6 +91,7 @@ export const PROJECT_ARCHETYPES: readonly ProjectArchetype[] = [
     keywords: [
       "agriculture", "champ", "plantation", "culture", "mais", "cacao", "cafe",
       "palmier", "bananeraie", "marachage", "tomate", "piment", "recolte", "ferme",
+      "farm",
     ],
   },
   {
@@ -96,6 +102,7 @@ export const PROJECT_ARCHETYPES: readonly ProjectArchetype[] = [
     keywords: [
       "elevage", "poulet", "poule", "poussin", "porc", "porcherie", "cheptel",
       "chevre", "mouton", "boeuf", "lapin", "poisson", "pisciculture", "etang", "aviculture",
+      "poultry", "chicken", "piggery", "livestock",
     ],
   },
   {
@@ -106,6 +113,7 @@ export const PROJECT_ARCHETYPES: readonly ProjectArchetype[] = [
     keywords: [
       "mariage", "dot", "fete", "anniversaire", "bapteme", "funerailles",
       "deuil", "ceremonie", "reception", "soiree", "communion",
+      "wedding", "funeral", "birthday",
     ],
   },
   {
@@ -113,7 +121,7 @@ export const PROJECT_ARCHETYPES: readonly ProjectArchetype[] = [
     label: "un voyage",
     kind: "depense",
     rubriques: ["Billet d'avion", "Hébergement", "Visa", "Restauration", "Transport sur place", "Assurance"],
-    keywords: ["voyage", "vacances", "sejour", "billet", "visa", "pelerinage", "tourisme", "deplacement"],
+    keywords: ["voyage", "vacances", "sejour", "billet", "visa", "pelerinage", "tourisme", "deplacement", "travel", "holiday"],
   },
   {
     code: "etudes",
@@ -123,6 +131,7 @@ export const PROJECT_ARCHETYPES: readonly ProjectArchetype[] = [
     keywords: [
       "etudes", "scolarite", "ecole", "universite", "formation", "inscription",
       "rentree", "concours", "faculte", "lycee", "college", "stage",
+      "school", "university", "tuition", "training",
     ],
   },
   {
@@ -130,7 +139,7 @@ export const PROJECT_ARCHETYPES: readonly ProjectArchetype[] = [
     label: "des soins de santé",
     kind: "depense",
     rubriques: ["Consultations", "Médicaments", "Examens", "Hospitalisation", "Transport"],
-    keywords: ["sante", "hopital", "soins", "maladie", "operation", "chirurgie", "traitement", "clinique", "accouchement"],
+    keywords: ["sante", "hopital", "soins", "maladie", "operation", "chirurgie", "traitement", "clinique", "accouchement", "hospital", "surgery"],
   },
   {
     code: "vehicule",
@@ -138,7 +147,7 @@ export const PROJECT_ARCHETYPES: readonly ProjectArchetype[] = [
     kind: "depense",
     rubriques: ["Achat", "Douane", "Transport", "Assurance", "Réparations", "Carburant"],
     landedCost: ["Douane", "Transport"],
-    keywords: ["voiture", "vehicule", "moto", "taxi", "camion", "bus", "achat auto", "importation vehicule"],
+    keywords: ["voiture", "vehicule", "moto", "taxi", "camion", "bus", "achat auto", "importation vehicule", "vehicle", "truck"],
   },
 ];
 

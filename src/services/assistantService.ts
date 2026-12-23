@@ -3,6 +3,7 @@ import { consumeQuota } from "./entitlementService.js";
 import { checkRateLimit } from "./rateLimiter.js";
 import { assistantProvider } from "./assistant/index.js";
 import { Errors } from "../lib/errors.js";
+import type { Locale } from "../i18n/index.js";
 
 export interface AskAssistantResult {
   // "llm" : réponse produite par le fournisseur configuré (ex: Claude).
@@ -24,6 +25,7 @@ export async function askAssistant(
   userId: string,
   question: string,
   context: unknown,
+  locale: Locale = "fr",
 ): Promise<AskAssistantResult> {
   const limit = await checkRateLimit(
     `assistant:user:${userId}`,
@@ -39,7 +41,7 @@ export async function askAssistant(
   // Consommé AVANT l'appel au fournisseur : c'est lui qui coûte de l'argent.
   await consumeQuota(userId, "assistant");
 
-  const result = await assistantProvider.ask(question, context);
+  const result = await assistantProvider.ask(question, context, locale);
   if (!result) {
     return { source: "fallback", answer: null };
   }

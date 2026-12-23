@@ -7,6 +7,7 @@ import { signOtpTicket, verifyOtpTicket, type OtpTicketClaims } from "../lib/jwt
 import { checkRateLimit, reserveCodeAttempt } from "./rateLimiter.js";
 import { smsProvider } from "./sms/index.js";
 import { emailProvider } from "./email/index.js";
+import { asLocale, type Locale } from "../i18n/index.js";
 import { logSecurityEvent } from "./securityEventService.js";
 import { Errors } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
@@ -48,6 +49,8 @@ export async function requestOtp(
   ip: string | null,
   userAgent: string | null,
   email?: string | null,
+  // Langue de l'écran d'où part la demande ; pour une récupération, celle du compte.
+  locale: Locale = "fr",
 ): Promise<RequestOtpResult> {
   // Canal e-mail (maj42) : à l'inscription, l'adresse est obligatoire ; elle
   // est fournie par le formulaire. Pour la récupération, on prend celle du
@@ -99,14 +102,16 @@ export async function requestOtp(
   let shouldActuallySend = true;
   // Adresse à laquelle le code partira ; null = par SMS.
   let targetEmail: string | null = registrationEmail;
+  let targetLocale = locale;
   if (purpose === "account_recovery") {
-    const { rows } = await pool.query<{ id: string; email: string | null }>(
-      `SELECT u.id, p.email FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.phone_e164 = $1`,
+    const { rows } = await pool.query<{ id: string; email: string | null; locale: string | null }>(
+      `SELECT u.id, p.email, p.locale FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.phone_e164 = $1`,
       [phoneE164],
     );
     shouldActuallySend = rows.length > 0;
     // Compte sans e-mail (créé avant maj42) : repli sur le SMS.
     if (viaEmail && rows[0]?.email) targetEmail = rows[0].email;
+    if (rows[0]) targetLocale = asLocale(rows[0].locale);
     // Si le compte n'existe pas, on ne fait RIEN d'observable de plus : pas de SMS,
     // pas de ligne otp_challenges, mais une réponse strictement identique plus bas.
   }
@@ -141,7 +146,7 @@ export async function requestOtp(
     // d'envoi, quels numéros ont un compte chez POOSSER. On journalise, et
     // l'utilisateur redemande un code.
     try {
-      if (targetEmail) await emailProvider.sendOtp(targetEmail, code, purpose);
+      if (targetEmail) await emailProvider.sendOtp(targetEmail, code, purpose, targetLocale);
       else await smsProvider.sendOtp(phoneE164, code, purpose);
       recordSmsSent();
     } catch (err) {

@@ -6,6 +6,7 @@ import { Errors } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
 import { checkRateLimit } from "./rateLimiter.js";
 import { emailProvider } from "./email/index.js";
+import { asLocale } from "../i18n/index.js";
 import { logSecurityEvent } from "./securityEventService.js";
 import { recordSmsFailed, recordSmsSent } from "../lib/healthMonitor.js";
 
@@ -57,8 +58,8 @@ export async function requestPinResetLink(phoneE164: string, ip: string | null):
     retryAfterSeconds: env.RATE_LIMIT_OTP_RESEND_COOLDOWN_SECONDS,
   };
 
-  const { rows } = await pool.query<{ id: string; status: string; email: string | null }>(
-    `SELECT u.id, u.status, p.email FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.phone_e164 = $1`,
+  const { rows } = await pool.query<{ id: string; status: string; email: string | null; locale: string | null }>(
+    `SELECT u.id, u.status, p.email, p.locale FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.phone_e164 = $1`,
     [phoneE164],
   );
   const user = rows[0];
@@ -79,7 +80,7 @@ export async function requestPinResetLink(phoneE164: string, ip: string | null):
 
   const minutes = Math.max(1, Math.round(env.PIN_RESET_LINK_TTL_SECONDS / 60));
   try {
-    await emailProvider.sendPinResetLink(user.email, buildPinResetLink(token), minutes);
+    await emailProvider.sendPinResetLink(user.email, buildPinResetLink(token), minutes, asLocale(user.locale));
     recordSmsSent();
     await logSecurityEvent({ userId: user.id, type: "otp_requested", ip, metadata: { via: "pin_reset_link" } });
   } catch (err) {

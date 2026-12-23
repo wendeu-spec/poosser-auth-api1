@@ -555,7 +555,7 @@
   .event-title { font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .event-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
   .event-amount { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .event-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+  .event-actions { display: flex; gap: 6px; flex-wrap: wrap; }
   .event-actions .btn { white-space: nowrap; }
   .status-neutral { color: var(--s1); background: color-mix(in srgb, var(--s1) 14%, transparent); }
 
@@ -981,9 +981,6 @@
         <button type="button" data-lang-choice="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
       </div>
     </div>
-    <!-- Traduction en cours : on prévient AVANT l'inscription, pour que
-         personne ne découvre après coup une application encore en français. -->
-    <div class="auth-msg info" id="langNotice" lang="en" style="margin-bottom:14px;" hidden>The English version is in progress. Projects, the Assistant and emails are still in French.</div>
 
     <div class="auth-tabs">
       <button type="button" class="auth-tab active" id="authTabLogin">Connexion</button>
@@ -1946,9 +1943,9 @@
               <label>Méthode</label>
               <select id="projTxAdvMethod">
                 <option value="">Toutes</option>
-                <option>Mobile Money</option>
-                <option>Espèces</option>
-                <option>Virement bancaire</option>
+                <option value="Mobile Money">Mobile Money</option>
+                <option value="Espèces">Espèces</option>
+                <option value="Virement bancaire">Virement bancaire</option>
               </select>
             </div>
             <div class="field">
@@ -2075,9 +2072,9 @@
         <div class="field">
           <label>Fréquence</label>
           <select id="tonFreq">
-            <option>Mensuelle</option>
-            <option>Hebdomadaire</option>
-            <option>Trimestrielle</option>
+            <option value="Mensuelle">Mensuelle</option>
+            <option value="Hebdomadaire">Hebdomadaire</option>
+            <option value="Trimestrielle">Trimestrielle</option>
           </select>
         </div>
         <div class="field">
@@ -3140,7 +3137,8 @@ class ApiError extends Error {
 }
 
 async function rawApiFetch(path, opts = {}){
-  const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+  // Accept-Language : le serveur écrit ses e-mails et l'assistant répond dans la langue de l'écran.
+  const headers = Object.assign({ 'Content-Type': 'application/json', 'Accept-Language': langue }, opts.headers || {});
   if(opts.auth) headers['Authorization'] = 'Bearer ' + session.accessToken;
   let res;
   try {
@@ -3252,10 +3250,9 @@ function authErrorMessage(err){
  * renvoie 'Last name' en anglais, 'Nom' en français, et le français quand la
  * traduction manque (jamais une clé technique à l'écran).
  *
- * Traduit pour l'instant : #authScreen, le menu, l'accueil, « Mes opérations »,
- * Comptes, Budget, « Où va mon argent », Épargne, Échéances, Abonnement,
- * Paramètres et les fenêtres communes. Restent Projets, Tontine et Assistant. Pour ajouter un module : compléter TEXTES_EN,
- * passer ses textes JS par trad(), puis ajouter son conteneur à ZONES_APPLI.
+ * Tous les écrans sont couverts. Pour un nouveau texte : le mettre dans
+ * TEXTES_EN et passer par trad() ; pour un nouvel écran, ajouter en plus son
+ * conteneur à ZONES_APPLI.
  *
  * Le choix est gardé sur l'appareil (l'écran de connexion n'a pas encore de
  * profil) ET dans le profil (PATCH /auth/me { locale }). À la connexion, le
@@ -3267,7 +3264,8 @@ const ZONES_TRADUITES = ['authScreen'];
 // qu'aux textes FIXES relevés au démarrage, avant toute donnée. Une note
 // « Transport » écrite par la personne ne doit jamais être traduite.
 const ZONES_APPLI = ['appSidebar', 'mobileTabbar', 'budgetProposalBanner', 'view-dashboard', 'view-transactions', 'view-comptes', 'view-budget', 'view-stats',
-  'view-epargne', 'view-planner', 'view-abonnement', 'view-parametres', 'planDialog', 'catDialog', 'savingsDialog', 'pinDialog', 'delAccDialog'];
+  'view-epargne', 'view-planner', 'view-abonnement', 'view-parametres',
+  'view-projets', 'view-tontine', 'view-assistant', 'tontineDialog', 'caisseDialog', 'caisseProjetDialog', 'planDialog', 'catDialog', 'savingsDialog', 'pinDialog', 'delAccDialog'];
 const TEXTES_EN = {
   "Où va votre argent": "Where your money goes",
   "Connexion": "Sign in",
@@ -4003,7 +4001,6 @@ const TEXTES_EN = {
   "En attente — {n} j écoulés": "Waiting: {n} day(s) so far",
   "Aucune rubrique avec un budget prévisionnel défini pour le moment.": "No sections with a planned budget yet.",
   // Épargne, Échéances, Abonnement, Paramètres
-  "Enregistrée dans votre profil. L'anglais est en cours : Projets, l'Assistant et les e-mails sont encore en français.": "Saved to your profile. English is in progress: Projects, the Assistant and emails are still in French.",
   "Définissez vos objectifs — POOSSER calcule le versement mensuel nécessaire.": "Set your goals. POOSSER works out how much to put aside each month.",
   "+ Nouvel objectif": "+ New goal",
   "Nouvel objectif d'épargne": "New savings goal",
@@ -4389,6 +4386,450 @@ const TEXTES_EN = {
   "Il protégera bientôt vos comptes masqués.": "It will soon protect your hidden accounts.",
   "Le code actuel est incorrect.": "The current code is wrong.",
   "Vous avez déjà un code de transaction : saisissez-le dans « Code actuel ».": "You already have a transaction code: enter it under “Current code”.",
+  // Projets, Tontine, Assistant
+  "Enregistrée dans votre profil. Les e-mails et l'assistant suivent cette langue.": "Saved to your profile. Emails and the assistant follow this language.",
+  "Suivez les entrées et les dépenses liées à un projet précis — construction, voyage, mariage, activité...": "Follow the money in and out of one project: a building site, a trip, a wedding, a business...",
+  "+ Nouveau projet": "+ New project",
+  "Nouveau projet": "New project",
+  "Nom du projet": "Project name",
+  "Ex: Construction maison": "E.g. Building a house",
+  "Icône": "Icon",
+  "📁 Général": "📁 General",
+  "🏠 Construction / logement": "🏠 Building / housing",
+  "✈️ Voyage": "✈️ Travel",
+  "💍 Mariage / événement": "💍 Wedding / event",
+  "🎓 Études": "🎓 Studies",
+  "🛠️ Activité / commerce": "🛠️ Business / trade",
+  "🚗 Véhicule": "🚗 Vehicle",
+  "❤️ Santé / famille": "❤️ Health / family",
+  "Objectif (FCFA, optionnel)": "Target (FCFA, optional)",
+  "Objectif ({u}, optionnel)": "Target ({u}, optional)",
+  "Ex: 5000000": "E.g. 5000000",
+  "Date cible (optionnel)": "Target date (optional)",
+  "Rubriques suggérées (optionnel)": "Suggested sections (optional)",
+  "Ou ajoutez une rubrique personnalisée": "Or add a section of your own",
+  "Cliquez une suggestion pour l'ajouter au projet — vous pourrez en créer, modifier ou supprimer à tout moment depuis la page du projet.": "Tap a suggestion to add it to the project. You can create, edit or delete sections at any time from the project page.",
+  "Créer le projet": "Create the project",
+  "Filtrer les projets": "Filter projects",
+  "Affinez l'affichage par statut, recherchez par nom ou changez le tri.": "Filter by status, search by name or change the order.",
+  "Rechercher un projet": "Search for a project",
+  "Rechercher par nom…": "Search by name…",
+  "Trier par": "Sort by",
+  "Plus récents": "Newest",
+  "Nom (A → Z)": "Name (A → Z)",
+  "Solde (décroissant)": "Balance (highest first)",
+  "Progression (décroissant)": "Progress (highest first)",
+  "Rubriques, tous projets confondus": "Sections across all projects",
+  "Les rubriques qui portent le même nom sont regroupées — « Main d'œuvre » de trois chantiers compte pour une seule ligne.": "Sections with the same name are added together: “Labour” on three sites counts as one line.",
+  "Dépensé": "Spent",
+  "Encaissé": "Received",
+  "← Tous les projets": "← All projects",
+  "Modifier le projet": "Edit the project",
+  "Nature du projet": "Kind of project",
+  "Reconnue automatiquement": "Recognised automatically",
+  "Dépenses seules — l'objectif est un budget": "Spending only: the target is a budget",
+  "Activité — j'achète, je transforme, je vends": "Business: I buy, make and sell",
+  "POOSSER reconnaît la nature au nom du projet et à ses mouvements. Ne la fixez ici que pour corriger.": "POOSSER works this out from the project's name and transactions. Set it here only to correct it.",
+  "Vente et marge (optionnel)": "Sales and margin (optional)",
+  "Deux nombres suffisent : POOSSER connaît déjà vos coûts par les rubriques. Ni stock, ni facturation, ni TVA — ce reste une application de finances personnelles.": "Two numbers are enough: POOSSER already knows your costs from the sections. No stock, invoices or VAT: this is still a personal finance app.",
+  "Quantité produite (optionnel)": "Quantity produced (optional)",
+  "Ex: 500": "E.g. 500",
+  "Prix de vente unitaire (optionnel)": "Selling price per unit (optional)",
+  "Ex: 4.5": "E.g. 4.5",
+  "Devise de vente": "Selling currency",
+  "Euro (EUR)": "Euro (EUR)",
+  "Dollar (USD)": "Dollar (USD)",
+  "Livre (GBP)": "Pound (GBP)",
+  "Dollar canadien (CAD)": "Canadian dollar (CAD)",
+  "Taux de conversion": "Exchange rate",
+  "Mon taux est différent (changeur, bureau de change)": "My rate is different (money changer, exchange office)",
+  "Ex: 640": "E.g. 640",
+  "Répartition par rubrique": "Spending by section",
+  "Le coût total du projet = la somme des rubriques ci-dessous": "The project's total cost = the sum of the sections below",
+  "+ Nouvelle rubrique": "+ New section",
+  "Ex: Fondation": "E.g. Foundation",
+  "C'est un frais d'approche (transport, emballage, douane, manutention)": "This is a landing cost (transport, packing, customs, handling)",
+  "Ce qui amène la marchandise à destination sans être la marchandise. Séparé du coût d'achat dans le calcul du prix de revient.": "What it costs to bring the goods to you, apart from the goods themselves. Kept separate from the purchase cost when working out the cost price.",
+  "Enveloppe (FCFA, optionnel)": "Planned amount (FCFA, optional)",
+  "Enveloppe ({u}, optionnel)": "Planned amount ({u}, optional)",
+  "Ex: 2000000": "E.g. 2000000",
+  "Sous-rubrique de (optionnel)": "Sub-section of (optional)",
+  "Mouvements du projet": "Project transactions",
+  "Comptabilisés dans l'historique général, mais exclus du Budget par catégorie (étiquette \"Projet\" — suivi séparément ici)": "Included in your general history, but not in the category Budget (they carry a “Project” label and are followed here)",
+  "Date (plus récent)": "Date (newest first)",
+  "Date (plus ancien)": "Date (oldest first)",
+  "Montant (décroissant)": "Amount (highest first)",
+  "Montant (croissant)": "Amount (lowest first)",
+  "Rubrique (A → Z)": "Section (A → Z)",
+  "Actions": "Actions",
+  "Terminé": "Finished",
+  "{n} projet(s)": "{n} project(s)",
+  "une activité : POOSSER suivra son prix de revient et sa marge": "a business: POOSSER will follow its cost price and margin",
+  "un projet de dépenses : son objectif se lira comme un budget à ne pas dépasser": "a spending project: its target will be read as a budget not to exceed",
+  "POOSSER reconnaît {quoi}": "POOSSER recognises {quoi}",
+  "au mot « {mot} »": "from the word “{mot}”",
+  "C'est {nature}.": "This is {nature}.",
+  "Rubriques proposées": "Suggested sections",
+  "Utiliser cette proposition": "Use this suggestion",
+  "Ignorer": "Ignore",
+  "un chantier de construction": "a building site",
+  "un commerce ou une boutique": "a shop or trade",
+  "une production à transformer et vendre": "something made to be sold",
+  "une activité agricole": "a farming business",
+  "un élevage": "livestock farming",
+  "un événement familial": "a family event",
+  "un voyage": "a trip",
+  "des études ou une formation": "studies or training",
+  "des soins de santé": "health care",
+  "un véhicule": "a vehicle",
+  "✓ Proposition appliquée — {n} rubrique(s) cochée(s) ci-dessous. Décochez celles qui ne vous servent pas.": "✓ Suggestion applied: {n} section(s) ticked below. Untick the ones you do not need.",
+  "Aucune suggestion pour cette icône — ajoutez vos propres rubriques ci-dessous si besoin.": "No suggestions for this icon. Add your own sections below if you need to.",
+  "Fondation": "Foundation",
+  "Élévation": "Walls",
+  "Toiture": "Roofing",
+  "Plomberie": "Plumbing",
+  "Électricité": "Electricity",
+  "Finitions": "Finishing",
+  "Menuiserie": "Carpentry",
+  "Main d’œuvre": "Labour",
+  "Main d'œuvre": "Labour",
+  "Hébergement": "Accommodation",
+  "Repas": "Meals",
+  "Activités": "Activities",
+  "Visa / documents": "Visa / documents",
+  "Assurance voyage": "Travel insurance",
+  "Lieu de réception": "Venue",
+  "Traiteur": "Catering",
+  "Tenues": "Outfits",
+  "Décoration": "Decoration",
+  "Photo / vidéo": "Photo / video",
+  "Invitations": "Invitations",
+  "Animation": "Entertainment",
+  "Frais de scolarité": "School fees",
+  "Logement étudiant": "Student housing",
+  "Fournitures": "Supplies",
+  "Stock initial": "Starting stock",
+  "Équipement": "Equipment",
+  "Local / loyer": "Premises / rent",
+  "Marketing": "Marketing",
+  "Achat du véhicule": "Buying the vehicle",
+  "Papiers / assurance": "Papers / insurance",
+  "Entretien": "Maintenance",
+  "Carburant": "Fuel",
+  "Consultations": "Doctor visits",
+  "Médicaments": "Medicine",
+  "Hospitalisation": "Hospital stay",
+  "Transport médical": "Medical transport",
+  "Matière première": "Raw materials",
+  "Emballage": "Packing",
+  "Énergie": "Energy",
+  "Semences": "Seeds",
+  "Engrais": "Fertiliser",
+  "Traitement": "Treatment",
+  "Outillage": "Tools",
+  "Achat des bêtes": "Buying the animals",
+  "Soins vétérinaires": "Vet care",
+  "Bâtiment / enclos": "Building / pen",
+  "Salle": "Hall",
+  "Sonorisation": "Sound system",
+  "Imprévus": "Unexpected",
+  "Billet d'avion": "Plane ticket",
+  "Visa": "Visa",
+  "Restauration": "Meals out",
+  "Transport sur place": "Local transport",
+  "Assurance": "Insurance",
+  "Examens": "Tests",
+  "Achat": "Purchase",
+  "Douane": "Customs",
+  "Réparations": "Repairs",
+  "Impossible de créer le projet : ": "Could not create the project: ",
+  "Aucun projet pour le moment. Créez-en un pour suivre à part le budget d'une construction, d'un voyage, d'un événement, d'une activité...": "No projects yet. Create one to follow a building site, a trip, an event or a business on its own...",
+  "Aucun projet ne correspond à ces filtres.": "No projects match these filters.",
+  "✕ Réinitialiser les filtres": "✕ Reset the filters",
+  "Budget consommé": "Budget used",
+  "Progression": "Progress",
+  "Objectif": "Target",
+  "Entrées {entrees} · Sorties {sorties}": "In {entrees} · Out {sorties}",
+  "Caisse du projet": "Project fund",
+  "+ Dépense": "+ Expense",
+  "+ Encaissement": "+ Money in",
+  "Non classé": "Unsorted",
+  "Saisir le même mouvement à la date du jour": "Record the same transaction with today's date",
+  "Aucun mouvement ne correspond à ces filtres.": "No transactions match these filters.",
+  "Aucun mouvement rattaché à ce projet pour le moment.": "No transactions on this project yet.",
+  "Date cible : {date}": "Target date: {date}",
+  "date cible : {date}": "target date: {date}",
+  "Pas de date cible définie": "No target date set",
+  "✓ Marquer terminé": "✓ Mark as finished",
+  "🗑 Supprimer": "🗑 Delete",
+  "Argent mis de côté, prêt à être dépensé pour ce projet.": "Money set aside, ready to spend on this project.",
+  "Rien n'est mis de côté pour ce projet en ce moment.": "Nothing is set aside for this project right now.",
+  "+ Alimenter depuis un compte": "+ Add money from an account",
+  "Rendre au compte": "Return to an account",
+  "Total encaissé": "Total received",
+  "Total dépensé": "Total spent",
+  "Dépassement": "Over by",
+  "Reste à engager": "Left to spend",
+  "Dépensé : {montant}": "Spent: {montant}",
+  "Le budget de ce projet est dépassé.": "This project is over budget.",
+  "📄 Feuille PDF": "📄 PDF sheet",
+  "📊 Feuille Excel": "📊 Excel sheet",
+  "Où en est le projet dans le temps": "Where the project stands in time",
+  "Temps écoulé :": "Time used:",
+  "Échéance dépassée de {n} jour(s)": "{n} day(s) past the deadline",
+  "{n} jour(s) restant(s)": "{n} day(s) left",
+  "Vous avez consommé {argent} % du budget pour {temps} % du temps : le chantier avance moins vite que le calendrier.": "You have used {argent}% of the budget in {temps}% of the time: the work is behind schedule.",
+  "Vous avez consommé {argent} % du budget pour {temps} % du temps : la dépense va plus vite que le calendrier.": "You have used {argent}% of the budget in {temps}% of the time: spending is ahead of schedule.",
+  "Rythme de dépense": "Spending pace",
+  "Environ {montant} par mois": "About {montant} per month",
+  "Budget épuisé dans ~{n} mois à ce rythme": "Budget used up in ~{n} month(s) at this pace",
+  "Budget déjà épuisé": "Budget already used up",
+  "Coût d'achat :": "Purchase cost:",
+  "Frais d'approche :": "Landing costs:",
+  "Coût de revient :": "Total cost:",
+  "Prix de revient :": "Cost price:",
+  "Prix de vente :": "Selling price:",
+  "unité": "unit",
+  "Rentabilité": "Profitability",
+  "Marge :": "Margin:",
+  "du chiffre d'affaires": "of sales",
+  "Sur {montant} réellement encaissés.": "Based on {montant} actually received.",
+  "Projection : {montant} si tout est vendu au prix indiqué.": "Projection: {montant} if everything sells at the price given.",
+  "Renseignez la quantité produite et le prix de vente dans « ✏️ Modifier » pour voir le prix de revient et la marge.": "Enter the quantity produced and the selling price under “✏️ Edit” to see the cost price and margin.",
+  "Poids de chaque poste dans le coût de revient": "Share of each item in the total cost",
+  "Même devise que vos comptes — aucune conversion.": "Same currency as your accounts: nothing to convert.",
+  "Parité fixe : 1 {devise} = {valeur} {u}.": "Fixed rate: 1 {devise} = {valeur} {u}.",
+  "Pas de parité fixe pour {devise} — indiquez votre taux ci-dessous.": "No fixed rate for {devise}: enter your rate below.",
+  "Indiquez votre taux de conversion : POOSSER ne connaît pas de parité fixe pour {devise}.": "Enter your exchange rate: POOSSER has no fixed rate for {devise}.",
+  "Impossible d'enregistrer les modifications : ": "Could not save your changes: ",
+  " Ses {n} sous-rubrique(s) ({noms}) remonteront d'un niveau au lieu d'être supprimées.": " Its {n} sub-section(s) ({noms}) will move up one level instead of being deleted.",
+  "Supprimer la rubrique « {nom} » ?": "Delete the section “{nom}”?",
+  "Les dépenses déjà enregistrées restent dans le projet : seule l'étiquette de rubrique leur est retirée, elles deviennent « Non classé ».": "Expenses already recorded stay in the project: they only lose their section and become “Unsorted”.",
+  "Supprimer la rubrique": "Delete the section",
+  "La rubrique elle-même ne se récupère pas, mais aucune dépense n'est perdue.": "The section itself cannot be recovered, but no expense is lost.",
+  "Masquer les {n} sous-rubrique de « {nom} »": "Hide the {n} sub-section of “{nom}”",
+  "Masquer les {n} sous-rubriques de « {nom} »": "Hide the {n} sub-sections of “{nom}”",
+  "Afficher les {n} sous-rubrique de « {nom} »": "Show the {n} sub-section of “{nom}”",
+  "Afficher les {n} sous-rubriques de « {nom} »": "Show the {n} sub-sections of “{nom}”",
+  "dont {montant} directement sur \"{nom}\"": "of which {montant} directly on “{nom}”",
+  "Ajouter une sous-rubrique": "Add a sub-section",
+  "+ Sous-rub.": "+ Sub",
+  "Aucune dépense enregistrée pour ce projet pour le moment.": "No expenses recorded for this project yet.",
+  "Aucune rubrique créée pour ce projet pour le moment.": "No sections created for this project yet.",
+  "Aucune rubrique créée — toutes les dépenses ({montant}) sont pour l'instant \"Non classées\". Créez une rubrique pour commencer à les ventiler.": "No sections yet: all the expenses ({montant}) are “Unsorted”. Create a section to start sorting them.",
+  "Coût total": "Total cost",
+  "Alimenter le projet": "Add money to the project",
+  "Rendre l'argent au compte": "Return the money to an account",
+  "Prendre l'argent sur": "Take the money from",
+  "Rendre l'argent à": "Return the money to",
+  "({montant} libres)": "({montant} free)",
+  "Alimenter": "Add money",
+  "Rendre": "Return it",
+  "Frais (facultatif)": "Fee (optional)",
+  "Ce n'est pas une dépense : l'argent change seulement de place.": "This is not an expense: the money only changes place.",
+  "Frais non compris : tapez des chiffres, ou laissez vide.": "Fee not understood: use digits, or leave it empty.",
+  "Projet alimenté": "Money added to the project",
+  "Argent rendu au compte": "Money returned to the account",
+  "il y a maintenant {montant} dans la caisse du projet.": "there is now {montant} in the project fund.",
+  "Pas assez d'argent libre sur ce compte : {montant} au maximum, frais compris.": "Not enough free money in this account: {montant} at most, fee included.",
+  "La caisse ne contient que {montant}, frais compris.": "The fund holds only {montant}, fee included.",
+  "Pas de réseau : rien n'a été déplacé. Réessayez dans un instant.": "No network: nothing was moved. Try again in a moment.",
+  "Impossible de mettre à jour le statut : ": "Could not update the status: ",
+  "Il reste de l'argent dans la caisse": "There is still money in the fund",
+  "Rendez d'abord les {montant} à un compte, puis supprimez le projet.": "First return the {montant} to an account, then delete the project.",
+  "Supprimer le projet « {nom} » ?": "Delete the project “{nom}”?",
+  "Les mouvements déjà enregistrés restent dans votre historique général : seule l'étiquette « Projet » leur est retirée. Ses rubriques, en revanche, disparaissent avec lui.": "Transactions already recorded stay in your general history: they only lose the “Project” label. Its sections, however, are deleted with it.",
+  "Supprimer le projet": "Delete the project",
+  "Le projet et ses rubriques ne se récupèrent pas, mais aucun mouvement n'est perdu.": "The project and its sections cannot be recovered, but no transaction is lost.",
+  "Encaissement": "Money in",
+  "% du total": "% of total",
+  "Enveloppe": "Planned",
+  "Feuille de projet": "Project sheet",
+  "Solde du projet": "Project balance",
+  "Généré le {date}": "Created on {date}",
+  "feuille": "sheet",
+  "Caisse · {nom}": "Fund · {nom}",
+  "Gérez vos groupes, cotisations et tours de versement.": "Manage your groups, contributions and payout rounds.",
+  "+ Nouvelle tontine": "+ New njangi",
+  "Nouveau groupe de tontine": "New njangi group",
+  "✏️ Modification du groupe sélectionné.": "✏️ Editing the selected group.",
+  "Nom du groupe": "Group name",
+  "Ex: Tontine des Enseignantes": "E.g. Teachers' njangi",
+  "Cotisation (FCFA / tour)": "Contribution (FCFA / round)",
+  "Cotisation ({u} / tour)": "Contribution ({u} / round)",
+  "Fréquence": "How often",
+  "Membres (séparés par une virgule)": "Members (separated by commas)",
+  "Ex: Awa, Bella, Cyrille, Djamila": "E.g. Awa, Bella, Cyril, Djamila",
+  "Lequel de ces membres êtes-vous ?": "Which of these members are you?",
+  "Votre rôle": "Your role",
+  "Participant — je cotise et j'attends mon tour": "Member: I contribute and wait for my turn",
+  "Collecteur — je récolte l'argent de tous": "Collector: I collect everyone's money",
+  "Caisse de solidarité par tour (0 si aucune)": "Solidarity fund per round (0 if none)",
+  "Pénalité de retard (0 si aucune)": "Late fee (0 if none)",
+  "Motifs de secours (séparés par une virgule)": "Reasons for help (separated by commas)",
+  "Décès, Maladie, Naissance, Mariage, Scolarité, Incendie, Autre": "Death, Illness, Birth, Wedding, School fees, Fire, Other",
+  "Laissez vide pour la liste par défaut.": "Leave empty to use the default list.",
+  "Cotiser et encaisser sont des": "Contributing and collecting are",
+  "virements": "transfers",
+  "entre vos comptes et la cagnotte du groupe : ni revenu, ni dépense, puisque cet argent vous revient. La caisse de solidarité et les pénalités partent, elles, dans la": "between your accounts and the group's pot: neither income nor expense, since this money comes back to you. The solidarity fund and late fees go into the group's",
+  "caisse de secours": "emergency fund",
+  "du groupe — vous ne les récupérez pas, mais vous voyez ce que la caisse détient et ce que vous y avez versé.": "instead. You do not get them back, but you can see what the fund holds and what you have paid into it.",
+  "Créer le groupe": "Create the group",
+  "Modifier le groupe de tontine": "Edit the njangi group",
+  "Membres (renommer uniquement — garder {n} noms séparés par une virgule)": "Members (rename only: keep {n} names separated by commas)",
+  "Je ne suis pas membre de ce groupe": "I am not a member of this group",
+  "Il manque quelque chose": "Something is missing",
+  "Un groupe a besoin d'un nom, d'un montant de cotisation et d'au moins deux membres séparés par des virgules.": "A group needs a name, a contribution amount and at least two members separated by commas.",
+  "Impossible d'enregistrer la tontine : ": "Could not save the njangi: ",
+  "Décès": "Death",
+  "Maladie": "Illness",
+  "Naissance": "Birth",
+  "Mariage": "Wedding",
+  "Scolarité": "School fees",
+  "Incendie": "Fire",
+  "Cotisation": "Contribution",
+  "Compte à débiter": "Account to pay from",
+  "Frais du transfert (optionnel)": "Transfer fee (optional)",
+  "Cotisation payée en retard": "Contribution paid late",
+  "Caisse": "Fund",
+  "Bénéficiaire": "Who receives it",
+  "Motif": "Reason",
+  "Secours — {nom}": "Help: {nom}",
+  "Verser à la caisse — {nom}": "Pay into the fund: {nom}",
+  "La caisse détient {montant}. Ce don ne sera pas remboursé : une caisse de secours est à fonds perdus.": "The fund holds {montant}. This is a gift and is not paid back.",
+  "Cet argent part dans la caisse du groupe. Il n'en sortira que vers un membre, lors d'un événement.": "This money goes into the group's fund. It only comes out to help a member when something happens.",
+  "Verser le secours": "Pay the help",
+  "Verser": "Pay in",
+  "(moi)": "(me)",
+  "Qui verse ?": "Who is paying?",
+  "— sans motif —": "— no reason —",
+  "Compte à créditer": "Account to receive it",
+  "La caisse ne détient que {montant}.": "The fund holds only {montant}.",
+  "Choisissez un motif.": "Choose a reason.",
+  "Votre cotisation — {nom}": "Your contribution: {nom}",
+  "Cotisation de {membre} — {nom}": "{membre}'s contribution: {nom}",
+  "{montant} partent de votre compte vers la cagnotte du groupe. C'est un virement : cet argent vous reviendra à votre tour, ce n'est pas une dépense.": "{montant} goes from your account to the group's pot. It is a transfer: this money comes back when it is your turn, so it is not an expense.",
+  "Vous êtes collecteur : les {montant} de {membre} entrent dans la cagnotte que vous détenez. Aucun de vos comptes n'est débité.": "You are the collector: {membre}'s {montant} goes into the pot you hold. None of your accounts is charged.",
+  "Ajoute une pénalité de {montant}, enregistrée comme une vraie dépense.": "Adds a late fee of {montant}, recorded as a real expense.",
+  "Ajoute une pénalité de {montant}, encaissée avec sa cotisation.": "Adds a late fee of {montant}, collected with the contribution.",
+  "S'y ajoute la caisse de solidarité de {montant}, enregistrée comme une vraie dépense.": "Plus {montant} for the solidarity fund, recorded as a real expense.",
+  "Encaissement — {nom}": "Payout: {nom}",
+  "C'est votre tour : {total} quittent la cagnotte pour votre compte. C'est un virement, pas un revenu — c'est votre propre argent qui revient, versé {montant} à la fois.": "It is your turn: {total} goes from the pot to your account. It is a transfer, not income: this is your own money coming back, paid in {montant} at a time.",
+  "Encaisser": "Collect",
+  "Le tour passera ensuite à la personne suivante.": "The turn then goes to the next person.",
+  "Le tour passera ensuite à la suite.": "The turn then moves on.",
+  "Choisissez le compte à créditer.": "Choose the account to receive it.",
+  "Aucune tontine créée pour le moment.": "No njangi created yet.",
+  "Bénéficiaire du tour": "Receives this round",
+  "Moi": "Me",
+  "Payé": "Paid",
+  "En attente": "Waiting",
+  "Tour {n} — {nom}": "Round {n}: {nom}",
+  "Aucun tour clôturé pour l'instant.": "No rounds closed yet.",
+  "Pointage seul —": "Tracking only:",
+  "désignez-vous": "say which one you are",
+  "Reste à cotiser :": "Left to contribute:",
+  "Cycle soldé :": "Cycle complete:",
+  "plus rien à cotiser": "nothing left to contribute",
+  "Votre tour est passé · prochain au tour {n}": "Your turn has passed · next at round {n}",
+  "C'est votre tour": "It is your turn",
+  "Votre tour : tour {n} (dans {reste} tour(s))": "Your turn: round {n} (in {reste} round(s))",
+  "Votre position dans le cycle": "Your position in the cycle",
+  "Versé :": "Paid in:",
+  "Reçu :": "Received:",
+  "Reste à verser :": "Left to pay:",
+  "Contrôle de caisse (vous êtes collecteur)": "Cash check (you are the collector)",
+  "Vous détenez :": "You hold:",
+  "Attendu :": "Expected:",
+  "✓ les comptes tombent juste": "✓ the accounts balance",
+  "Écart de {montant}": "Off by {montant}",
+  "Cet argent appartient au groupe : il revient au bénéficiaire du tour.": "This money belongs to the group: it goes to whoever receives this round.",
+  "Le groupe détient :": "The group holds:",
+  "Vous y avez versé :": "You have paid in:",
+  "Secours": "Help",
+  "✓ Tour complet — prêt à clôturer": "✓ Round complete: ready to close",
+  "Cotisation :": "Contribution:",
+  "Fréquence :": "How often:",
+  "Membres :": "Members:",
+  "Tour actuel :": "Current round:",
+  "Collecté :": "Collected:",
+  "Bénéficiaire de ce tour": "Receives this round",
+  "Modifier ce groupe": "Edit this group",
+  "Supprimer définitivement ce groupe": "Delete this group for good",
+  "🗑️ Supprimer": "🗑️ Delete",
+  "{n} membres ont cotisé ce tour": "{n} members have contributed this round",
+  "Clôturer le tour &amp; verser à {nom}": "Close the round &amp; pay {nom}",
+  "Historique des tours": "Past rounds",
+  "Mise à jour impossible : ": "Could not update: ",
+  "Encaissement impossible : ": "Could not collect: ",
+  "vous n'avez aucun autre compte pour recevoir la cagnotte.": "you have no other account to receive the pot.",
+  "Clôture impossible : ": "Could not close the round: ",
+  "Supprimer définitivement le groupe « {nom} » ?": "Delete the group “{nom}” for good?",
+  "Les membres, les cotisations et tout l'historique des tours seront effacés. Contrairement à la suppression d'un projet, celle-ci ne détache pas des données : elle les supprime.": "The members, contributions and all past rounds will be erased. Unlike deleting a project, this does not keep the data: it deletes it.",
+  "Supprimer le groupe": "Delete the group",
+  "Rien de ce groupe ne pourra être retrouvé.": "Nothing from this group can be recovered.",
+  "Analyse de vos habitudes financières et recommandations personnalisées.": "A look at your money habits, with suggestions for you.",
+  "Poser une question": "Ask a question",
+  "💡 Les réponses s'appuient sur les données de votre compte. Si un assistant IA est activé sur ce serveur, votre question et un résumé de vos finances (jamais le détail de vos transactions) lui sont transmis ; sinon, tout reste calculé localement.": "💡 Answers are based on your account's data. If an AI assistant is active on this server, your question and a summary of your finances (never the details of your transactions) are sent to it; otherwise everything is worked out on your device.",
+  "Ex: Comment se porte mon budget Alimentation ?": "E.g. How is my Food budget doing?",
+  "Budget {nom} dépassé": "{nom} budget exceeded",
+  "Vous avez dépensé {montant} sur une limite de {limite} ({pct}%). Ajustez vos dépenses ou révisez la limite pour le mois prochain.": "You have spent {montant} out of a limit of {limite} ({pct}%). Adjust your spending, or change the limit for next month.",
+  "Budget {nom} atteint": "{nom} budget reached",
+  "Vous avez utilisé exactement la limite prévue ({limite}). Toute nouvelle dépense ce mois-ci la dépasserait.": "You have used exactly the limit you set ({limite}). Any new expense this month would go over it.",
+  "Budget {nom} presque atteint": "{nom} budget almost reached",
+  "{pct}% de la limite ({limite}) déjà utilisée. Il vous reste {reste} pour ce mois.": "{pct}% of the limit ({limite}) is already used. You have {reste} left for this month.",
+  "Solde du mois négatif": "Negative balance this month",
+  "Vos dépenses dépassent vos revenus de {montant}. Identifiez les postes à réduire en priorité (voir le module Budget).": "Your expenses are {montant} more than your income. Look for what to cut first (see Budget).",
+  "Marge de manœuvre faible": "Little room left",
+  "Il ne vous reste que {montant} après dépenses, soit {pct}% de vos revenus. Une marge de sécurité plus large est recommandée.": "You have only {montant} left after expenses, or {pct}% of your income. A larger safety margin is recommended.",
+  "Solde positif ce mois-ci": "Positive balance this month",
+  "Vous dégagez {montant} de marge ({pct}% des revenus). C'est le bon moment pour renforcer votre épargne.": "You have {montant} left over ({pct}% of your income). This is a good time to add to your savings.",
+  "{nom} concentre vos dépenses": "{nom} takes most of your spending",
+  "{pct}% de vos dépenses du mois passent dans \"{nom}\" ({montant}). Vérifiez si cette part reste soutenable sur la durée.": "{pct}% of this month's spending goes to “{nom}” ({montant}). Check whether you can keep that up over time.",
+  "Objectif \"{nom}\" ambitieux": "“{nom}” is an ambitious goal",
+  "Pour tenir l'échéance du {date}, il faudrait épargner {montant}/mois, soit plus de 30% de vos revenus actuels. Envisagez de repousser la date cible.": "To make it by {date}, you would need to save {montant}/month, more than 30% of your current income. Consider moving the target date.",
+  "Objectif \"{nom}\" sur la bonne voie": "“{nom}” is on track",
+  "Un versement de {montant}/mois vous permettra d'atteindre {cible} avant le {date}.": "Putting aside {montant}/month will get you to {cible} by {date}.",
+  "Tontine \"{nom}\" — cotisations en attente": "Njangi “{nom}”: contributions pending",
+  "{n} membre(s) n'ont pas encore cotisé pour le tour {tour} : {noms}.": "{n} member(s) have not contributed to round {tour} yet: {noms}.",
+  "Pas encore assez de données pour générer des recommandations.": "Not enough data yet to make suggestions.",
+  "Bonjour ! Je suis votre assistant financier POOSSER. Posez-moi une question sur votre budget, votre épargne ou votre solde — je réponds à partir des données de votre compte.": "Hello! I am your POOSSER money assistant. Ask me about your budget, your savings or your balance. I answer from your account's data.",
+  "Quel est mon solde ?": "What is my balance?",
+  "Comment se porte mon budget Alimentation ?": "How is my Food budget doing?",
+  "Dois-je m'inquiéter pour mes tontines ?": "Should I worry about my njangi groups?",
+  "Combien dois-je épargner pour mon fonds d'urgence ?": "How much should I save for my emergency fund?",
+  "Votre solde du mois est de {solde} (revenus : {revenus}, dépenses : {depenses}).": "Your balance this month is {solde} (income: {revenus}, expenses: {depenses}).",
+  "Vous êtes dans le positif, bravo !": "You are in the positive, well done!",
+  "Attention, vos dépenses dépassent vos revenus ce mois-ci.": "Careful, you are spending more than you earn this month.",
+  "Pour \"{nom}\", vous avez dépensé {montant} sur une limite de {limite} ({pct}%).": "For “{nom}”, you have spent {montant} out of a limit of {limite} ({pct}%).",
+  "C'est proche ou au-delà de la limite, soyez vigilant.": "That is close to the limit or over it, so be careful.",
+  "Vous êtes dans les clous.": "You are within the limit.",
+  "Vous avez dépensé {montant} en \"{nom}\" ce mois-ci. Aucune limite de budget n'est encore définie pour cette catégorie — vous pouvez en créer une dans le module Budget.": "You have spent {montant} on “{nom}” this month. This category has no budget limit yet; you can set one under Budget.",
+  "La tontine est en pause et reviendra plus tard, plus complète. En attendant, notez vos cotisations comme des dépenses, dans la catégorie Tontine.": "The njangi feature is paused and will come back later with more in it. For now, record your contributions as expenses, in the Njangi category.",
+  "Vous n'avez pas encore de groupe de tontine enregistré. Créez-en un dans le module Tontine.": "You have no njangi group yet. Create one under Njangi.",
+  "tour {n}, cotisation {montant}.": "round {n}, contribution {montant}.",
+  "{n} membre(s) n'ont pas encore cotisé ({noms}).": "{n} member(s) have not contributed yet ({noms}).",
+  "Tout le monde a cotisé pour ce tour, vous pouvez clôturer et verser le bénéficiaire.": "Everyone has contributed to this round: you can close it and pay the person receiving it.",
+  "Vous n'avez pas encore défini d'objectif d'épargne. Rendez-vous dans le module Épargne pour en créer un.": "You have no savings goal yet. Go to Savings to create one.",
+  "Cet argent est réservé sur {compte}.": "This money is set aside in {compte}.",
+  "{montant} sur {cible}": "{montant} of {cible}",
+  "Versement suggéré : {montant}/mois jusqu'au {date}.": "Suggested: {montant}/month until {date}.",
+  "Objectif atteint.": "Goal reached.",
+  "Aucun événement financier à venir dans votre agenda.": "Nothing coming up in your due dates.",
+  "Vous avez {n} événement(s) à venir dans votre planner.": "You have {n} due date(s) coming up.",
+  "{n} sont en retard, pensez à les traiter.": "{n} late: remember to deal with them.",
+  "Aucun retard, tout est à jour.": "Nothing is late, everything is up to date.",
+  "Vos revenus du mois s'élèvent à {montant}, répartis sur {n} mouvement(s).": "Your income this month is {montant}, from {n} transaction(s).",
+  "Vos dépenses du mois totalisent {montant}.": "Your expenses this month come to {montant}.",
+  "Le principal poste est \"{nom}\" avec {montant}.": "The biggest is “{nom}” with {montant}.",
+  "Je peux vous renseigner sur votre solde, vos budgets par catégorie, votre épargne ou vos échéances. Essayez par exemple : \"Comment se porte mon budget Transport ?\"": "I can tell you about your balance, your budgets by category, your savings or your due dates. Try for example: “How is my Transport budget doing?”",
+  "La Tontine est en pause": "Njangi is paused",
+  "Elle reviendra plus tard, plus complète. Vos groupes sont gardés et vos soldes ne changent pas. En attendant, notez vos cotisations comme des dépenses, dans la catégorie Tontine.": "It will come back later with more in it. Your groups are kept and your balances do not change. For now, record your contributions as expenses, in the Njangi category.",
+  "⏳ {n} saisie(s) hors réseau reprise(s)": "⏳ {n} offline entry(ies) picked up",
+  "{montant} au total, notée(s) sur ce téléphone avant connexion. POOSSER les envoie maintenant.": "{montant} in total, recorded on this phone before you signed in. POOSSER is sending them now.",
+  "Ce téléphone a servi à quelqu'un d'autre avant vous : vérifiez qu'elles sont bien à vous.": "Someone else used this phone before you: check that these entries are yours.",
+  "Ce sont les miennes": "They are mine",
+  "Les retirer": "Remove them",
 };
 let langue = storageGet(LANGUE_KEY) === 'en' ? 'en' : 'fr';
 // Texte affiché -> sa source, pour retraduire ce qui est déjà à l'écran
@@ -4458,6 +4899,10 @@ function redessinerDansLaLangue(){
   document.getElementById('txBudgetAlert').style.display = 'none';
   populateAccountSelects(document.getElementById('txAccount').value);
   applyCurrencyLabels();
+  // L'assistant n'a encore que son message d'accueil : on le redit dans la nouvelle langue.
+  if(state.chatMessages.length <= 1){ state.chatMessages = []; chatInitialized = false; }
+  else renderChatSuggestions();
+  renderProjRubriqueChips();
   renderPlanBadge();
   renderSubscription();
   renderParametresProfil();
@@ -4487,11 +4932,10 @@ function appliquerLangue(){
   document.querySelectorAll('[data-lang-choice]').forEach((b)=>{
     b.setAttribute('aria-pressed', String(b.dataset.langChoice === langue));
   });
-  document.getElementById('langNotice').hidden = langue !== 'en';
   document.getElementById('langSelect').value = langue;
   const hint = document.getElementById('langHint');
   hint.lang = langue;
-  hint.textContent = trad("Enregistrée dans votre profil. L'anglais est en cours : Projets, l'Assistant et les e-mails sont encore en français.");
+  hint.textContent = trad("Enregistrée dans votre profil. Les e-mails et l'assistant suivent cette langue.");
 }
 function definirLangue(l){
   langue = l === 'en' ? 'en' : 'fr';
@@ -4849,7 +5293,7 @@ const RUBRIQUE_SUGGESTIONS = {
   '🚗': ['Achat du véhicule','Papiers / assurance','Entretien','Carburant'],
   '❤️': ['Consultations','Médicaments','Hospitalisation','Transport médical'],
 };
-function suggestRubriquesFor(icon){ return RUBRIQUE_SUGGESTIONS[icon] || []; }
+function suggestRubriquesFor(icon){ return (RUBRIQUE_SUGGESTIONS[icon] || []).map(r => trad(r)); }
 function mapGoalFromApi(g){
   // accountId : le compte où l'argent réservé se trouve réellement
   // (migrations/033). `current` n'est donc pas une poche séparée mais une part
@@ -4872,6 +5316,8 @@ function mapEventFromApi(e){
 }
 let subscription = null; // formule courante, renseignée par loadSubscription()
 const RECURRENCE_LABELS = { hebdomadaire: 'Hebdomadaire', mensuelle: 'Mensuelle', trimestrielle: 'Trimestrielle' };
+// Motifs de secours : la liste par défaut est enregistrée en français, seule l'étiquette change.
+function libelleMotif(m){ return DEFAULT_SECOURS_MOTIFS.includes(m) ? trad(m) : m; }
 const FREQ_LABELS = { hebdomadaire: 'Hebdomadaire', mensuelle: 'Mensuelle', trimestrielle: 'Trimestrielle' };
 const FREQ_CODES = { 'Hebdomadaire': 'hebdomadaire', 'Mensuelle': 'mensuelle', 'Trimestrielle': 'trimestrielle' };
 function mapTontineFromApi(t){
@@ -4940,9 +5386,9 @@ function setTontineOn(on, paused){
   if(on || !paused || storageGet(key)) return;
   storageSet(key, '1');
   showToast({
-    title: 'La Tontine est en pause',
-    body: "Elle reviendra plus tard, plus complète. Vos groupes sont gardés et vos soldes ne changent pas. En attendant, notez vos cotisations comme des dépenses, dans la catégorie Tontine.",
-    actions: [{ label: "J'ai compris", primary: true }],
+    title: trad('La Tontine est en pause'),
+    body: trad("Elle reviendra plus tard, plus complète. Vos groupes sont gardés et vos soldes ne changent pas. En attendant, notez vos cotisations comme des dépenses, dans la catégorie Tontine."),
+    actions: [{ label: trad("J'ai compris"), primary: true }],
   });
 }
 
@@ -4975,6 +5421,7 @@ function tontineDueInfo(t){
  */
 async function bootstrapAfterAuth(){
   guideReset();
+  renderProjRubriqueChips();   // dessinées à l'ouverture : la langue du compte a pu changer depuis
   try {
     // /api/accounts AVANT /api/transactions dans le même lot : sa lecture
     // crée au besoin le compte « Espèces » par défaut côté serveur.
@@ -5576,12 +6023,12 @@ function applyCurrencyLabels(){
   set('revDepSubLabel', trad('6 derniers mois, en {u}', { u }));
   set('txAmountUnit', u);
   set('ocAmountLabel', trad('Montant ({u})', { u }));
-  set('projTargetLabel', `Objectif (${u}, optionnel)`);
-  set('projEditTargetLabel', `Objectif (${u}, optionnel)`);
-  set('rubPlannedLabel', `Enveloppe (${u}, optionnel)`);
+  set('projTargetLabel', trad('Objectif ({u}, optionnel)', { u }));
+  set('projEditTargetLabel', trad('Objectif ({u}, optionnel)', { u }));
+  set('rubPlannedLabel', trad('Enveloppe ({u}, optionnel)', { u }));
   set('budgetLimitLabel', trad('Limite mensuelle ({u})', { u }));
   set('goalTargetLabel', trad('Montant cible ({u})', { u }));
-  set('tonAmountLabel', `Cotisation (${u} / tour)`);
+  set('tonAmountLabel', trad('Cotisation ({u} / tour)', { u }));
   set('evAmountLabel', trad('Montant ({u})', { u }));
   set('accountOpeningLabel', trad('Solde actuel ({u})', { u }));
   set('transferAmountLabel', trad('Montant ({u})', { u }));
@@ -6693,8 +7140,8 @@ function renderWeeklySummary(){
     </div>
     <div style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px;">
       ${s.topCategory ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🏷️ ${trad('Top dépense :')} <b>${escapeHtml(libelleCategorie(s.topCategory.category))}</b> (${fmt(s.topCategory.amount)})</span>` : ''}
-      ${tontineOn ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🤝 ${trad('Tontine')} : <b>${s.tontinePaidCount}</b> ${trad('cotisation(s) payée(s) cette semaine')}</span>` : ''}
-      <span class="pill" style="padding:6px 12px; font-size:12.5px;">💰 ${trad('Épargne')} : <b>${fmt(s.epargneTotal)}</b> ${s.epargneTotal >= 0 ? trad('mis de côté cette semaine') : trad('de variation cette semaine')}${s.epargneRetraits > 0 ? ' ' + trad('(dont {montant} retiré(s))', { montant: fmt(s.epargneRetraits) }) : ''}${epargneLines ? ' · ' + escapeHtml(epargneLines) : ''}</span>
+      ${tontineOn ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🤝 ${trad('Tontine')}${deuxPoints()}<b>${s.tontinePaidCount}</b> ${trad('cotisation(s) payée(s) cette semaine')}</span>` : ''}
+      <span class="pill" style="padding:6px 12px; font-size:12.5px;">💰 ${trad('Épargne')}${deuxPoints()}<b>${fmt(s.epargneTotal)}</b> ${s.epargneTotal >= 0 ? trad('mis de côté cette semaine') : trad('de variation cette semaine')}${s.epargneRetraits > 0 ? ' ' + trad('(dont {montant} retiré(s))', { montant: fmt(s.epargneRetraits) }) : ''}${epargneLines ? ' · ' + escapeHtml(epargneLines) : ''}</span>
     </div>`;
 }
 
@@ -7123,7 +7570,7 @@ function renderWhere(){
         </button>
         ${open ? `<div class="wm-ops">${txs.slice(0, whereOpsShown).map(t=>`
           <button type="button" class="wm-op" data-op="${t.feeParentId || t.id}">
-            <span>${escapeHtml(txDayLabel(t.date))}<small>${escapeHtml([t.projectId && txClassement(t) !== '—' && txClassement(t), t.note, accountName(t.accountId)].filter(Boolean).join(' · '))}</small></span>
+            <span>${escapeHtml(txDayLabel(t.date))}<small>${escapeHtml([t.projectId && txClassement(t) !== '—' && txClassement(t), libelleNote(t), accountName(t.accountId)].filter(Boolean).join(' · '))}</small></span>
             <strong>${fmt(t.amount)}</strong>
           </button>`).join('')}${rest > 0 ? `<button type="button" class="wm-op" data-rest><b>${rest > 1 ? trad('Voir les {n} autres', { n: rest }) : trad("Voir l'autre opération")}</b></button>` : ''}</div>` : ''}
       </div>`;
@@ -7235,7 +7682,7 @@ function renderRecentTx(){
   const rows = [...ownTx()].sort((a,b)=> b.date.localeCompare(a.date)).slice(0,5);
   const box = document.getElementById('recentTxList');
   box.innerHTML = rows.map(t=>{
-    const infos = [txDayLabel(t.date), t.note, accountName(t.accountId)].filter(Boolean).join(' · ');
+    const infos = [txDayLabel(t.date), libelleNote(t), accountName(t.accountId)].filter(Boolean).join(' · ');
     return `<div class="tx-item"><button type="button" class="tx-line" data-op="${t.feeParentId || t.id}">
       <span class="swatch" style="background:${t.type==='revenu' ? 'var(--in)' : categoryColor(t.category)};"></span>
       <span class="what"><b>${escapeHtml(txClassement(t))}</b><small>${escapeHtml(infos)}</small></span>
@@ -8072,14 +8519,14 @@ function outboxAdopterPrelogin(user){
   outboxSync();
   const total = items.reduce((a,i)=> a + (i.body.amount || 0), 0);
   showToast({
-    title: `⏳ ${items.length} saisie(s) hors réseau reprise(s)`,
-    body: `${fmtExact(total)} au total, notée(s) sur ce téléphone avant connexion. POOSSER les envoie maintenant.`
-      + (memeQuAvant ? '' : " Ce téléphone a servi à quelqu'un d'autre avant vous : vérifiez qu'elles sont bien à vous."),
+    title: trad("⏳ {n} saisie(s) hors réseau reprise(s)", { n: items.length }),
+    body: trad("{montant} au total, notée(s) sur ce téléphone avant connexion. POOSSER les envoie maintenant.", { montant: fmtExact(total) })
+      + (memeQuAvant ? '' : ' ' + trad("Ce téléphone a servi à quelqu'un d'autre avant vous : vérifiez qu'elles sont bien à vous.")),
     tone: memeQuAvant ? 'info' : 'alerte',
     timeout: memeQuAvant ? 8000 : 0,
     actions: memeQuAvant ? [] : [
-      { label: 'Ce sont les miennes', primary: true },
-      { label: 'Les retirer', onClick: () => {
+      { label: trad('Ce sont les miennes'), primary: true },
+      { label: trad('Les retirer'), onClick: () => {
         const cles = new Set(items.map(i=>i.clientKey));
         outboxEcrire(outboxLire().filter(i => !cles.has(i.clientKey)));
         outboxSync(); renderAll();
@@ -8703,7 +9150,7 @@ function renderTxList(rows, allRows){
     const head = t.date === day ? '' : `<div class="tx-day"><span>${escapeHtml(txDayLabel(t.date))}</span><span>${signed(totals[t.date])}</span></div>`;
     day = t.date;
     const p = t.projectId ? projectById(t.projectId) : null;
-    const infos = [t.note, accountName(t.accountId), p && p.name, t.pending && trad("⏳ En attente d'envoi")].filter(Boolean).join(' · ');
+    const infos = [libelleNote(t), accountName(t.accountId), p && p.name, t.pending && trad("⏳ En attente d'envoi")].filter(Boolean).join(' · ');
     const open = txOpenRowId === t.id;
     return `${head}<div class="tx-item" data-row="${t.id}">
       <button type="button" class="tx-line" aria-expanded="${open}">
@@ -8740,7 +9187,7 @@ function renderTxTable(){
       <td>${escapeHtml(txClassement(t))}${projectTag(t.projectId)}${t.category ? rubriqueTag(t.rubriqueId) : ''}</td>
       <td>${escapeHtml(accountName(t.accountId))}</td>
       <td>${escapeHtml(libelleMethode(t.method))}</td>
-      <td>${escapeHtml(t.note)||'—'}</td>
+      <td>${escapeHtml(libelleNote(t))||'—'}</td>
       <td style="text-align:right" class="${t.type==='revenu'?'amt-pos':'amt-neg'}">${t.type==='revenu'?'+':'-'} ${fmt(t.amount)}${feeOf(t.id) ? `<div class="fee-hint">${trad('frais {montant}', { montant: fmt(feeOf(t.id)) })}</div>` : ''}</td>
       <td style="white-space:normal; min-width:260px;">${txActionsHtml(t)}
       </td>
@@ -8839,7 +9286,7 @@ function exportTransactionsPDF(){
   const body = rows.map(t=>[
     t.date,
     t.type==='revenu' ? trad('Revenu') : trad('Dépense'),
-    txClassement(t), accountName(t.accountId), libelleMethode(t.method), t.note||'',
+    txClassement(t), accountName(t.accountId), libelleMethode(t.method), libelleNote(t),
     (t.type==='revenu'?'+':'-') + ' ' + fmtPdf(t.amount),
   ]);
 
@@ -8871,7 +9318,7 @@ function exportTransactionsExcel(){
     [trad('Généré le {date} — {n} mouvement(s)', { date: new Date().toLocaleDateString(localeDate()), n: rows.length })],
     [],
     [trad('Date'),trad('Type'),trad('Catégorie'),trad('Compte'),trad('Méthode'),trad('Note'),trad('Montant')],
-    ...rows.map(t=>[t.date, t.type==='revenu'?trad('Revenu'):trad('Dépense'), txClassement(t), accountName(t.accountId), libelleMethode(t.method), t.note||'', (t.type==='revenu'?1:-1)*t.amount]),
+    ...rows.map(t=>[t.date, t.type==='revenu'?trad('Revenu'):trad('Dépense'), txClassement(t), accountName(t.accountId), libelleMethode(t.method), libelleNote(t), (t.type==='revenu'?1:-1)*t.amount]),
     [],
     ['','','','','',trad('Total revenus'), totals.totalRevenu],
     ['','','','','',trad('Total dépenses'), totals.totalDepense],
@@ -8920,7 +9367,19 @@ function accountById(id){ return state.accounts.find(a=>a.id===id); }
 // « Espèces » et « Banque » sont proposés par POOSSER : tant qu'on ne les a pas
 // renommés, ils se lisent dans la langue choisie. Le nom enregistré ne change pas.
 function libelleCompte(a){
+  if(a.type === 'projet' && a.name.startsWith('Caisse · ')) return trad('Caisse · {nom}', { nom: a.name.slice('Caisse · '.length) });
   return (a.type === 'especes' && a.name === 'Espèces') || (a.type === 'banque' && a.name === 'Banque') ? trad(a.name) : a.name;
+}
+/** « Budget : 5 000 » en français, « Budget: 5 000 » en anglais. */
+const deuxPoints = () => langue === 'en' ? ': ' : ' : ';
+// Notes écrites par le serveur (frais) : on traduit leur début, jamais ce que
+// la personne a tapé.
+function libelleNote(t){
+  const note = t.note || '';
+  if(langue !== 'en') return note;
+  if(t.transferId) return note.replace(/^Frais de virement : /, trad('Frais de virement') + ': ').replace(/(: |→ )Espèces(?= →|$)/g, (m, avant) => avant + trad('Espèces'));
+  if(t.feeParentId) return note.replace(/^Frais · /, trad('Frais') + ' · ');
+  return note;
 }
 function accountName(id){ const a = accountById(id); return a ? libelleCompte(a) : '—'; }
 /**
@@ -10743,7 +11202,7 @@ function filteredSortedProjects(){
   return rows;
 }
 function renderProjectFilters(){
-  const opts = [['all','Tous'],['actif','Actif'],['termine','Terminé'],['archive','Archivé']];
+  const opts = [['all',trad('Tous')],['actif',trad('Actif')],['termine',trad('Terminé')],['archive',trad('Archivé')]];
   document.getElementById('projectStatusFilters').innerHTML = opts.map(([v,l])=>
     `<button type="button" class="chip ${projectStatusFilter===v?'active':''}" data-f="${v}">${l}</button>`).join('');
   document.querySelectorAll('#projectStatusFilters .chip').forEach(c=>{
@@ -10772,7 +11231,7 @@ function updateProjectResetVisibility(){
   const countEl = document.getElementById('projectFilterCount');
   if(countEl){
     countEl.textContent = (state.projects.length && projectFiltersActive())
-      ? `${filteredSortedProjects().length} / ${state.projects.length} projet(s)`
+      ? trad("{n} projet(s)", { n: filteredSortedProjects().length + ' / ' + state.projects.length })
       : '';
   }
 }
@@ -10871,18 +11330,18 @@ async function lookupArchetype(){
 function renderArchetypeProposal(s){
   const wrap = document.getElementById('projArchetype');
   const nature = s.kind === 'activite'
-    ? "une activité : POOSSER suivra son prix de revient et sa marge"
-    : "un projet de dépenses : son objectif se lira comme un budget à ne pas dépasser";
+    ? trad("une activité : POOSSER suivra son prix de revient et sa marge")
+    : trad("un projet de dépenses : son objectif se lira comme un budget à ne pas dépasser");
   wrap.innerHTML = `
     <div class="card" style="margin:0; border-color:var(--s1); background:var(--surface-2);">
-      <div style="font-size:13px; margin-bottom:4px;"><b>POOSSER reconnaît ${escapeHtml(s.label)}</b> <span class="pill">au mot « ${escapeHtml(s.matchedOn)} »</span></div>
-      <div class="sub" style="margin-bottom:10px;">C'est ${nature}.</div>
-      <div class="sub" style="margin-bottom:6px;">Rubriques proposées</div>
+      <div style="font-size:13px; margin-bottom:4px;"><b>${trad("POOSSER reconnaît {quoi}", { quoi: escapeHtml(trad(s.label)) })}</b> <span class="pill">${trad("au mot « {mot} »", { mot: escapeHtml(s.matchedOn) })}</span></div>
+      <div class="sub" style="margin-bottom:10px;">${trad("C'est {nature}.", { nature: nature })}</div>
+      <div class="sub" style="margin-bottom:6px;">${trad('Rubriques proposées')}</div>
       <div class="filters" style="margin:0 0 12px;">${s.rubriques.map(r=>
-        `<span class="chip" style="cursor:default;">${escapeHtml(r.name)}${r.isLandedCost ? ' <span class="pill" style="font-size:10px;">frais d’approche</span>' : ''}</span>`).join('')}</div>
+        `<span class="chip" style="cursor:default;">${escapeHtml(trad(r.name))}${r.isLandedCost ? ` <span class="pill" style="font-size:10px;">${trad('frais d’approche')}</span>` : ''}</span>`).join('')}</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" id="projArchetypeAccept" style="padding:6px 12px; font-size:12.5px;">Utiliser cette proposition</button>
-        <button type="button" class="btn btn-ghost" id="projArchetypeDismiss" style="padding:6px 12px; font-size:12.5px;">Ignorer</button>
+        <button type="button" class="btn btn-primary" id="projArchetypeAccept" style="padding:6px 12px; font-size:12.5px;">${trad('Utiliser cette proposition')}</button>
+        <button type="button" class="btn btn-ghost" id="projArchetypeDismiss" style="padding:6px 12px; font-size:12.5px;">${trad('Ignorer')}</button>
       </div>
     </div>`;
   wrap.style.display = 'block';
@@ -10895,6 +11354,8 @@ function renderArchetypeProposal(s){
 }
 
 function acceptArchetype(s){
+  // Les rubriques proposées deviennent celles du projet : dans la langue choisie.
+  s = { ...s, rubriques: s.rubriques.map(r => ({ ...r, name: trad(r.name) })) };
   acceptedProjectKind = s.kind;
   selectedLandedCostNames = s.rubriques.filter(r=>r.isLandedCost).map(r=>r.name);
   // On AJOUTE à ce qui est déjà coché plutôt que de remplacer : l'utilisateur
@@ -10903,7 +11364,7 @@ function acceptArchetype(s){
     if(!selectedRubriqueNames.some(n=>n.toLowerCase()===r.name.toLowerCase())) selectedRubriqueNames.push(r.name);
   }
   const wrap = document.getElementById('projArchetype');
-  wrap.innerHTML = `<div class="sub" style="padding:8px 0;">✓ Proposition appliquée — ${s.rubriques.length} rubrique(s) cochée(s) ci-dessous. Décochez celles qui ne vous servent pas.</div>`;
+  wrap.innerHTML = `<div class="sub" style="padding:8px 0;">${trad("✓ Proposition appliquée — {n} rubrique(s) cochée(s) ci-dessous. Décochez celles qui ne vous servent pas.", { n: s.rubriques.length })}</div>`;
   pendingArchetype = null;
   renderProjRubriqueChips();
 }
@@ -10914,13 +11375,13 @@ function renderProjRubriqueChips(){
   const wrap = document.getElementById('projRubriqueChips');
   const allNames = Array.from(new Set([...suggestions, ...selectedRubriqueNames]));
   if(!allNames.length){
-    wrap.innerHTML = '<span style="font-size:12.5px; color:var(--text-muted);">Aucune suggestion pour cette icône — ajoutez vos propres rubriques ci-dessous si besoin.</span>';
+    wrap.innerHTML = `<span style="font-size:12.5px; color:var(--text-muted);">${trad("Aucune suggestion pour cette icône — ajoutez vos propres rubriques ci-dessous si besoin.")}</span>`;
     return;
   }
   wrap.innerHTML = allNames.map(name=>{
     const active = selectedRubriqueNames.includes(name);
     const safe = escapeHtml(name);
-    const landed = selectedLandedCostNames.includes(name) ? ' ·  frais d’approche' : '';
+    const landed = selectedLandedCostNames.includes(name) ? ' ·  ' + trad('frais d’approche') : '';
     return `<button type="button" class="chip ${active?'active':''}" data-rub-chip="${safe}">${active?'✓ ':''}${escapeHtml(name)}${landed}</button>`;
   }).join('');
   wrap.querySelectorAll('[data-rub-chip]').forEach(chipBtn=>{
@@ -11011,7 +11472,7 @@ document.getElementById('projectForm').addEventListener('submit', async (e)=>{
     renderProjectFilters();
     renderProjects();
   } catch(err){
-    reportError("Impossible de créer le projet : ", err);
+    reportError(trad("Impossible de créer le projet : "), err);
   } finally {
     if(btn) btn.disabled = false;
   }
@@ -11050,7 +11511,7 @@ function renderRubriqueRollup(){
   card.querySelector('tbody').innerHTML = lignes.map(l=>`
     <tr>
       <td>🏷️ ${escapeHtml(l.nom)}</td>
-      <td>${l.projets.size} projet${l.projets.size > 1 ? 's' : ''}</td>
+      <td>${l.projets.size} ${trad(l.projets.size > 1 ? 'projets' : 'projet')}</td>
       <td style="text-align:right" class="${l.depense ? 'amt-neg' : ''}">${l.depense ? '− ' + fmt(l.depense) : '—'}</td>
       <td style="text-align:right" class="${l.revenu ? 'amt-pos' : ''}">${l.revenu ? '+ ' + fmt(l.revenu) : '—'}</td>
     </tr>`).join('');
@@ -11063,13 +11524,13 @@ function renderProjects(){
   renderRubriqueRollup();
   if(!state.projects.length){
     if(filtersCard) filtersCard.style.display = 'none';
-    grid.innerHTML = '<div class="empty-state">Aucun projet pour le moment. Créez-en un pour suivre à part le budget d\'une construction, d\'un voyage, d\'un événement, d\'une activité...</div>';
+    grid.innerHTML = `<div class="empty-state">${trad("Aucun projet pour le moment. Créez-en un pour suivre à part le budget d'une construction, d'un voyage, d'un événement, d'une activité...")}</div>`;
     return;
   }
   if(filtersCard) filtersCard.style.display = '';
   const rows = filteredSortedProjects();
   if(!rows.length){
-    grid.innerHTML = '<div class="empty-state">Aucun projet ne correspond à ces filtres. <button type="button" class="btn btn-ghost" id="projectFiltersEmptyReset" style="margin-left:8px;">✕ Réinitialiser les filtres</button></div>';
+    grid.innerHTML = `<div class="empty-state">${trad('Aucun projet ne correspond à ces filtres.')} <button type="button" class="btn btn-ghost" id="projectFiltersEmptyReset" style="margin-left:8px;">${trad('✕ Réinitialiser les filtres')}</button></div>`;
     const resetLink = document.getElementById('projectFiltersEmptyReset');
     if(resetLink) resetLink.addEventListener('click', ()=> document.getElementById('projectResetFilters').click());
     return;
@@ -11084,7 +11545,7 @@ function renderProjects(){
           <div class="project-icon-badge">${escapeHtml(p.icon)}</div>
           <div>
             <h4 style="margin:0 0 4px;">${escapeHtml(p.name)}</h4>
-            <span class="status-pill ${p.status}">${PROJECT_STATUS_LABELS[p.status] || p.status}</span>
+            <span class="status-pill ${p.status}">${trad(PROJECT_STATUS_LABELS[p.status] || p.status)}</span>
           </div>
         </div>
       </div>
@@ -11092,18 +11553,18 @@ function renderProjects(){
       ${prog ? `
         <div class="bar-track"><div class="bar-fill" style="width:${prog.largeurBarre}%; background:${prog.depasse ? 'var(--critical)' : 'var(--s1)'};"></div></div>
         <div class="goal-amounts">
-          <span>${prog.mode === 'budget' ? 'Budget consommé' : 'Progression'} : <b${prog.depasse ? ' class="amt-neg"' : ''}>${Math.round(prog.pct)}%</b></span>
-          <span>${prog.mode === 'budget' ? 'Budget' : 'Objectif'} : ${fmt(p.target)}</span>
+          <span>${prog.mode === 'budget' ? trad('Budget consommé') : trad('Progression')}${deuxPoints()}<b${prog.depasse ? ' class="amt-neg"' : ''}>${Math.round(prog.pct)}%</b></span>
+          <span>${prog.mode === 'budget' ? trad('Budget') : trad('Objectif')}${deuxPoints()}${fmt(p.target)}</span>
         </div>
       ` : ''}
       <div class="project-stats-row">
-        <span>${stats.count} mouvement(s)</span>
-        <span>Entrées ${fmt(stats.totalIn)} · Sorties ${fmt(stats.totalOut)}</span>
+        <span>${trad("{n} mouvement(s)", { n: stats.count })}</span>
+        <span>${trad("Entrées {entrees} · Sorties {sorties}", { entrees: fmt(stats.totalIn), sorties: fmt(stats.totalOut) })}</span>
       </div>
-      ${projectCaisse(p) > 0 ? `<div class="project-stats-row"><span>👛 Caisse du projet</span><span><b>${fmt(projectCaisse(p))}</b></span></div>` : ''}
+      ${projectCaisse(p) > 0 ? `<div class="project-stats-row"><span>👛 ${trad('Caisse du projet')}</span><span><b>${fmt(projectCaisse(p))}</b></span></div>` : ''}
       <div class="project-card-actions">
-        <button type="button" class="btn btn-ghost" data-quick="depense" data-pid="${p.id}">+ Dépense</button>
-        <button type="button" class="btn btn-ghost" data-quick="revenu" data-pid="${p.id}">+ Encaissement</button>
+        <button type="button" class="btn btn-ghost" data-quick="depense" data-pid="${p.id}">${trad('+ Dépense')}</button>
+        <button type="button" class="btn btn-ghost" data-quick="revenu" data-pid="${p.id}">${trad('+ Encaissement')}</button>
       </div>
     </div>`;
   }).join('');
@@ -11193,22 +11654,22 @@ function renderProjTxSearchValueInput(){
   let html;
   if(projTxSearchField === 'type'){
     html = `<select id="projTxSearchValueCtrl">
-      <option value="">— Choisir —</option>
-      <option value="revenu">Revenu</option>
-      <option value="depense">Dépense</option>
+      <option value="">${trad('— Choisir —')}</option>
+      <option value="revenu">${trad('Revenu')}</option>
+      <option value="depense">${trad('Dépense')}</option>
     </select>`;
   } else if(projTxSearchField === 'rubrique'){
     const rubs = rubriquesForProject(selectedProjectId);
-    html = `<select id="projTxSearchValueCtrl"><option value="">— Choisir —</option><option value="non classé">Non classé</option>${rubs.map(r=>`<option value="${escapeHtml(r.name)}">${r.parentId?'— ':''}${escapeHtml(r.name)}</option>`).join('')}</select>`;
+    html = `<select id="projTxSearchValueCtrl"><option value="">${trad('— Choisir —')}</option><option value="non classé">${trad('Non classé')}</option>${rubs.map(r=>`<option value="${escapeHtml(r.name)}">${r.parentId?'— ':''}${escapeHtml(r.name)}</option>`).join('')}</select>`;
   } else if(projTxSearchField === 'method'){
     const methods = ['Mobile Money','Espèces','Virement bancaire'];
-    html = `<select id="projTxSearchValueCtrl"><option value="">— Choisir —</option>${methods.map(m=>`<option value="${m}">${m}</option>`).join('')}</select>`;
+    html = `<select id="projTxSearchValueCtrl"><option value="">${trad('— Choisir —')}</option>${methods.map(m=>`<option value="${m}">${libelleMethode(m)}</option>`).join('')}</select>`;
   } else if(projTxSearchField === 'date'){
     html = `<input type="date" id="projTxSearchValueCtrl">`;
   } else if(projTxSearchField === 'amount'){
-    html = `<input type="number" id="projTxSearchValueCtrl" min="0" step="1" placeholder="Ex: 15000">`;
+    html = `<input type="number" id="projTxSearchValueCtrl" min="0" step="1" placeholder="${trad('Ex: 15000')}">`;
   } else { // note
-    html = `<input type="text" id="projTxSearchValueCtrl" placeholder="Rechercher dans les notes…">`;
+    html = `<input type="text" id="projTxSearchValueCtrl" placeholder="${trad('Rechercher dans les notes…')}">`;
   }
   wrap.innerHTML = html;
   const ctrl = document.getElementById('projTxSearchValueCtrl');
@@ -11217,7 +11678,7 @@ function renderProjTxSearchValueInput(){
   ctrl.addEventListener(evt, () => { projTxSearchValue = ctrl.value; renderProjectDetailTxTable(); updateProjTxResetVisibility(); });
 }
 function renderProjTxFilters(projectId){
-  const opts = [['all','Tous'],['revenu','Revenus'],['depense','Dépenses']];
+  const opts = [['all',trad('Tous')],['revenu',trad('Revenus')],['depense',trad('Dépenses')]];
   document.getElementById('projTxFilters').innerHTML = opts.map(([v,l])=>
     `<button type="button" class="chip ${projTxTypeFilter===v?'active':''}" data-f="${v}">${l}</button>`).join('');
   document.querySelectorAll('#projTxFilters .chip').forEach(c=>{
@@ -11235,7 +11696,7 @@ function renderProjTxFilters(projectId){
 
   const advRubrique = document.getElementById('projTxAdvRubrique');
   const rubs = rubriquesForProject(projectId);
-  advRubrique.innerHTML = '<option value="">Toutes</option>' + rubs.map(r=>`<option value="${r.id}">${r.parentId?'— ':''}${escapeHtml(r.name)}</option>`).join('');
+  advRubrique.innerHTML = `<option value="">${trad('Toutes')}</option>` + rubs.map(r=>`<option value="${r.id}">${r.parentId?'— ':''}${escapeHtml(r.name)}</option>`).join('');
   document.getElementById('projTxAdvDateFrom').value = projTxAdvFilters.dateFrom;
   document.getElementById('projTxAdvDateTo').value = projTxAdvFilters.dateTo;
   advRubrique.value = projTxAdvFilters.rubriqueId;
@@ -11254,7 +11715,7 @@ function renderProjTxFilters(projectId){
     const panel = document.getElementById('projTxAdvancedPanel');
     const open = panel.style.display !== 'none';
     panel.style.display = open ? 'none' : '';
-    document.getElementById('projTxToggleAdvanced').textContent = open ? 'Filtres avancés ▾' : 'Filtres avancés ▴';
+    document.getElementById('projTxToggleAdvanced').textContent = open ? trad('Filtres avancés ▾') : trad('Filtres avancés ▴');
   };
 
   document.getElementById('projTxResetFilters').onclick = () => {
@@ -11272,7 +11733,7 @@ function updateProjTxResetVisibility(){
   if(countEl && selectedProjectId){
     const total = state.transactions.filter(t=>t.projectId===selectedProjectId).length;
     countEl.textContent = (total && projTxFiltersActive())
-      ? `${filteredSortedProjectTxRows(selectedProjectId).length} / ${total} mouvement(s)`
+      ? trad("{n} mouvement(s)", { n: filteredSortedProjectTxRows(selectedProjectId).length + ' / ' + total })
       : '';
   }
 }
@@ -11287,24 +11748,24 @@ function renderProjectDetailTxTable(){
     return `
     <tr>
       <td>${escapeHtml(t.date)}</td>
-      <td><span class="pill">${t.type==='revenu'?'Revenu':'Dépense'}</span></td>
-      <td>${r ? escapeHtml(r.name) : '<span class="empty-state" style="padding:0; display:inline;">Non classé</span>'}</td>
-      <td>${escapeHtml(t.method)}</td>
-      <td>${escapeHtml(t.note)||'—'}</td>
-      <td style="text-align:right" class="${t.type==='revenu'?'amt-pos':'amt-neg'}">${t.type==='revenu'?'+':'-'} ${fmt(t.amount)}${feeOf(t.id) ? `<div class="fee-hint">frais ${fmt(feeOf(t.id))}</div>` : ''}</td>
+      <td><span class="pill">${t.type==='revenu'?trad('Revenu'):trad('Dépense')}</span></td>
+      <td>${r ? escapeHtml(r.name) : `<span class="empty-state" style="padding:0; display:inline;">${trad('Non classé')}</span>`}</td>
+      <td>${escapeHtml(libelleMethode(t.method))}</td>
+      <td>${escapeHtml(libelleNote(t))||'—'}</td>
+      <td style="text-align:right" class="${t.type==='revenu'?'amt-pos':'amt-neg'}">${t.type==='revenu'?'+':'-'} ${fmt(t.amount)}${feeOf(t.id) ? `<div class="fee-hint">${trad('frais {montant}', { montant: fmt(feeOf(t.id)) })}</div>` : ''}</td>
       <td style="white-space:normal; min-width:200px;">${t.pending
-        ? `<span class="pill" title="Enregistrée sur ce téléphone, pas encore envoyée au serveur">⏳ En attente d'envoi</span>`
-        : t.feeParentId ? `<span class="pill" title="Frais payés pour une opération : ils se modifient avec elle">⤷ Frais de l'opération</span>`
-        : t.transferId ? `<span class="pill" title="Ces frais suivent leur virement : gérez-les depuis l'onglet Comptes">↔ Frais de virement</span>`
+        ? `<span class="pill" title="${trad('Enregistrée sur ce téléphone, pas encore envoyée au serveur')}">${trad('⏳ En attente d\'envoi')}</span>`
+        : t.feeParentId ? `<span class="pill" title="${trad('Frais payés pour une opération : ils se modifient avec elle')}">${trad('⤷ Frais de l\'opération')}</span>`
+        : t.transferId ? `<span class="pill" title="${trad('Ces frais suivent leur virement : gérez-les depuis l\'onglet Comptes')}">${trad('↔ Frais de virement')}</span>`
         : `
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-proj-edit="${t.id}" title="Modifier ce mouvement">✏️ Modifier</button>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-proj-repeat="${t.id}" title="Saisir le même mouvement à la date du jour">↻ Répéter</button>
-        <button class="btn-danger" style="margin:0 0 4px 0;" data-proj-del="${t.id}">Supprimer</button>`}
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-proj-edit="${t.id}" title="${trad('Modifier ce mouvement')}">${trad('✏️ Modifier')}</button>
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-proj-repeat="${t.id}" title="${trad('Saisir le même mouvement à la date du jour')}">${trad('↻ Répéter')}</button>
+        <button class="btn-danger" style="margin:0 0 4px 0;" data-proj-del="${t.id}">${trad('Supprimer')}</button>`}
       </td>
     </tr>`;
   }).join('') || (projTxFiltersActive()
-    ? `<tr><td colspan="7" class="empty-state">Aucun mouvement ne correspond à ces filtres. <button type="button" class="btn btn-ghost" id="projTxEmptyReset" style="margin-left:8px;">✕ Réinitialiser les filtres</button></td></tr>`
-    : '<tr><td colspan="7" class="empty-state">Aucun mouvement rattaché à ce projet pour le moment.</td></tr>');
+    ? `<tr><td colspan="7" class="empty-state">${trad('Aucun mouvement ne correspond à ces filtres.')} <button type="button" class="btn btn-ghost" id="projTxEmptyReset" style="margin-left:8px;">${trad('✕ Réinitialiser les filtres')}</button></td></tr>`
+    : `<tr><td colspan="7" class="empty-state">${trad("Aucun mouvement rattaché à ce projet pour le moment.")}</td></tr>`);
   updateProjTxResetVisibility();
   const emptyResetBtn = document.getElementById('projTxEmptyReset');
   if(emptyResetBtn) emptyResetBtn.addEventListener('click', ()=> document.getElementById('projTxResetFilters').click());
@@ -11386,35 +11847,35 @@ function renderProjectDetail(){
 
   document.getElementById('projectDetailHead').innerHTML = `
     <div>
-      <h1><span class="project-icon-badge" style="width:34px; height:34px; font-size:17px;">${escapeHtml(p.icon)}</span> ${escapeHtml(p.name)} <span class="status-pill ${p.status}">${PROJECT_STATUS_LABELS[p.status] || p.status}</span></h1>
-      <p style="margin:0; color:var(--text-secondary); font-size:13px;">${p.targetDate ? 'Date cible : ' + escapeHtml(p.targetDate) : "Pas de date cible définie"}</p>
+      <h1><span class="project-icon-badge" style="width:34px; height:34px; font-size:17px;">${escapeHtml(p.icon)}</span> ${escapeHtml(p.name)} <span class="status-pill ${p.status}">${trad(PROJECT_STATUS_LABELS[p.status] || p.status)}</span></h1>
+      <p style="margin:0; color:var(--text-secondary); font-size:13px;">${p.targetDate ? trad('Date cible : {date}', { date: escapeHtml(p.targetDate) }) : trad("Pas de date cible définie")}</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button type="button" class="btn btn-ghost" id="projEditBtn">✏️ Modifier</button>
-      <button type="button" class="btn btn-ghost" id="projMarkDone">${p.status==='termine' ? '↺ Réactiver' : '✓ Marquer terminé'}</button>
-      <button type="button" class="btn-danger" id="projDelete">🗑 Supprimer</button>
+      <button type="button" class="btn btn-ghost" id="projEditBtn">${trad('✏️ Modifier')}</button>
+      <button type="button" class="btn btn-ghost" id="projMarkDone">${p.status==='termine' ? trad('↺ Réactiver') : trad('✓ Marquer terminé')}</button>
+      <button type="button" class="btn-danger" id="projDelete">${trad('🗑 Supprimer')}</button>
     </div>
   `;
 
   const caisse = projectCaisse(p);
   document.getElementById('projectCaisse').innerHTML = `
-    <div class="sub">👛 Caisse du projet</div>
+    <div class="sub">👛 ${trad('Caisse du projet')}</div>
     <div class="num" style="font-size:26px; font-weight:700; margin:4px 0 2px;">${fmt(caisse)}</div>
     <div class="sub" style="margin-bottom:12px;">${caisse > 0
-      ? 'Argent mis de côté, prêt à être dépensé pour ce projet.'
-      : "Rien n'est mis de côté pour ce projet en ce moment."}</div>
+      ? trad('Argent mis de côté, prêt à être dépensé pour ce projet.')
+      : trad("Rien n'est mis de côté pour ce projet en ce moment.")}</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button type="button" class="btn btn-primary" id="projAlimenter">+ Alimenter depuis un compte</button>
-      ${caisse > 0 ? '<button type="button" class="btn btn-ghost" id="projRendre">Rendre au compte</button>' : ''}
+      <button type="button" class="btn btn-primary" id="projAlimenter">${trad('+ Alimenter depuis un compte')}</button>
+      ${caisse > 0 ? `<button type="button" class="btn btn-ghost" id="projRendre">${trad("Rendre au compte")}</button>` : ''}
     </div>`;
   document.getElementById('projAlimenter').addEventListener('click', ()=> openCaisseProjet(p.id, 'alimenter'));
   document.getElementById('projRendre')?.addEventListener('click', ()=> openCaisseProjet(p.id, 'rendre'));
 
   const stats = projectStats(p.id);
   document.getElementById('projectDetailTiles').innerHTML = `
-    <div class="tile"><div class="label">Total encaissé</div><div class="value amt-pos">${fmt(stats.totalIn)}</div></div>
-    <div class="tile"><div class="label">Total dépensé</div><div class="value amt-neg">${fmt(stats.totalOut)}</div></div>
-    <div class="tile"><div class="label">Solde</div><div class="value ${stats.balance>=0?'amt-pos':'amt-neg'}">${fmt(stats.balance)}</div></div>
+    <div class="tile"><div class="label">${trad('Total encaissé')}</div><div class="value amt-pos">${fmt(stats.totalIn)}</div></div>
+    <div class="tile"><div class="label">${trad('Total dépensé')}</div><div class="value amt-neg">${fmt(stats.totalOut)}</div></div>
+    <div class="tile"><div class="label">${trad('Solde')}</div><div class="value ${stats.balance>=0?'amt-pos':'amt-neg'}">${fmt(stats.balance)}</div></div>
   `;
 
   const progressEl = document.getElementById('projectDetailProgress');
@@ -11425,25 +11886,25 @@ function renderProjectDetail(){
     progressEl.innerHTML = `
       <div class="card">
         <div class="goal-amounts">
-          <span>${prog.mode === 'budget' ? 'Budget consommé' : 'Progression'} : <b${prog.depasse ? ' class="amt-neg"' : ''}>${Math.round(prog.pct)}%</b></span>
-          <span>${prog.mode === 'budget' ? 'Budget' : 'Objectif'} : ${fmt(p.target)}</span>
+          <span>${prog.mode === 'budget' ? trad('Budget consommé') : trad('Progression')}${deuxPoints()}<b${prog.depasse ? ' class="amt-neg"' : ''}>${Math.round(prog.pct)}%</b></span>
+          <span>${prog.mode === 'budget' ? trad('Budget') : trad('Objectif')}${deuxPoints()}${fmt(p.target)}</span>
         </div>
         <div class="bar-track"><div class="bar-fill" style="width:${prog.largeurBarre}%; background:${prog.depasse ? 'var(--critical)' : 'var(--s1)'};"></div></div>
         ${prog.mode === 'budget' ? `<div class="goal-amounts" style="margin-top:6px;">
-          <span>${prog.depasse ? 'Dépassement' : 'Reste à engager'} : <b class="${prog.depasse ? 'amt-neg' : 'amt-pos'}">${fmt(Math.abs(prog.reste))}</b></span>
-          <span>Dépensé : ${fmt(stats.totalOut)}</span>
+          <span>${prog.depasse ? trad('Dépassement') : trad('Reste à engager')}${deuxPoints()}<b class="${prog.depasse ? 'amt-neg' : 'amt-pos'}">${fmt(Math.abs(prog.reste))}</b></span>
+          <span>${trad("Dépensé : {montant}", { montant: fmt(stats.totalOut) })}</span>
         </div>` : ''}
-        ${prog.depasse ? '<div class="alert-banner" style="margin-top:10px;">⚠️ <div>Le budget de ce projet est dépassé.</div></div>' : ''}
+        ${prog.depasse ? `<div class="alert-banner" style="margin-top:10px;">⚠️ <div>${trad("Le budget de ce projet est dépassé.")}</div></div>` : ''}
       </div>`;
   } else {
     progressEl.innerHTML = '';
   }
 
   document.getElementById('projectDetailActions').innerHTML = `
-    <button type="button" class="btn btn-primary" id="projQuickDepense">+ Dépense</button>
-    <button type="button" class="btn btn-primary" id="projQuickRevenu">+ Encaissement</button>
-    <button type="button" class="btn btn-ghost" id="projExportPdf">📄 Feuille PDF</button>
-    <button type="button" class="btn btn-ghost" id="projExportExcel">📊 Feuille Excel</button>
+    <button type="button" class="btn btn-primary" id="projQuickDepense">${trad('+ Dépense')}</button>
+    <button type="button" class="btn btn-primary" id="projQuickRevenu">${trad('+ Encaissement')}</button>
+    <button type="button" class="btn btn-ghost" id="projExportPdf">${trad('📄 Feuille PDF')}</button>
+    <button type="button" class="btn btn-ghost" id="projExportExcel">${trad('📊 Feuille Excel')}</button>
   `;
 
   document.getElementById('projQuickDepense').addEventListener('click', ()=> goToTransactionForm('depense', p.id));
@@ -11482,17 +11943,17 @@ function renderProjectInsights(p){
     const ecart = (argent !== null && nature === 'depense') ? Math.round(temps.pct) - argent : null;
     blocs.push(`
       <div class="card">
-        <h3 style="margin:0 0 10px;">🗓️ Où en est le projet dans le temps</h3>
+        <h3 style="margin:0 0 10px;">🗓️ ${trad('Où en est le projet dans le temps')}</h3>
         <div class="goal-amounts">
-          <span>Temps écoulé : <b${temps.depassee ? ' class="amt-neg"' : ''}>${Math.round(temps.pct)}%</b></span>
+          <span>${trad('Temps écoulé :')} <b${temps.depassee ? ' class="amt-neg"' : ''}>${Math.round(temps.pct)}%</b></span>
           <span>${temps.depassee
-            ? `<b class="amt-neg">Échéance dépassée de ${Math.abs(temps.joursRestants)} jour(s)</b>`
-            : `${temps.joursRestants} jour(s) restant(s)`}</span>
+            ? `<b class="amt-neg">${trad("Échéance dépassée de {n} jour(s)", { n: Math.abs(temps.joursRestants) })}</b>`
+            : trad("{n} jour(s) restant(s)", { n: temps.joursRestants })}</span>
         </div>
         <div class="bar-track" style="margin-top:6px;"><div class="bar-fill" style="width:${Math.min(temps.pct,100)}%; background:${temps.depassee ? 'var(--critical)' : 'var(--s2, var(--s1))'};"></div></div>
         ${ecart !== null && Math.abs(ecart) >= 15 ? `<div class="sub" style="margin-top:8px;">${ecart > 0
-          ? `Vous avez consommé ${argent} % du budget pour ${Math.round(temps.pct)} % du temps : le chantier avance moins vite que le calendrier.`
-          : `Vous avez consommé ${argent} % du budget pour ${Math.round(temps.pct)} % du temps : la dépense va plus vite que le calendrier.`}</div>` : ''}
+          ? trad("Vous avez consommé {argent} % du budget pour {temps} % du temps : le chantier avance moins vite que le calendrier.", { argent: argent, temps: Math.round(temps.pct) })
+          : trad("Vous avez consommé {argent} % du budget pour {temps} % du temps : la dépense va plus vite que le calendrier.", { argent: argent, temps: Math.round(temps.pct) })}</div>` : ''}
       </div>`);
   }
 
@@ -11501,49 +11962,49 @@ function renderProjectInsights(p){
     if(burn){
       blocs.push(`
         <div class="card">
-          <h3 style="margin:0 0 10px;">🔥 Rythme de dépense</h3>
+          <h3 style="margin:0 0 10px;">🔥 ${trad('Rythme de dépense')}</h3>
           <div class="goal-amounts">
-            <span>Environ <b>${fmt(burn.parMois)}</b> par mois</span>
+            <span>${trad("Environ {montant} par mois", { montant: `<b>${fmt(burn.parMois)}</b>` })}</span>
             <span>${burn.moisRestants !== null
-              ? `Budget épuisé dans ~<b>${burn.moisRestants.toFixed(1)}</b> mois à ce rythme`
-              : 'Budget déjà épuisé'}</span>
+              ? trad("Budget épuisé dans ~{n} mois à ce rythme", { n: `<b>${burn.moisRestants.toFixed(1)}</b>` })
+              : trad('Budget déjà épuisé')}</span>
           </div>
         </div>`);
     }
   } else {
     const eco = projectEconomics(p);
     const lignes = [];
-    lignes.push(`<span>Coût d'achat : <b>${fmt(eco.coutAchat)}</b></span>`);
-    if(eco.fraisApproche > 0) lignes.push(`<span>Frais d'approche : <b>${fmt(eco.fraisApproche)}</b></span>`);
-    lignes.push(`<span>Coût de revient : <b>${fmt(eco.coutTotal)}</b></span>`);
+    lignes.push(`<span>${trad("Coût d'achat :")} <b>${fmt(eco.coutAchat)}</b></span>`);
+    if(eco.fraisApproche > 0) lignes.push(`<span>${trad("Frais d'approche :")} <b>${fmt(eco.fraisApproche)}</b></span>`);
+    lignes.push(`<span>${trad('Coût de revient :')} <b>${fmt(eco.coutTotal)}</b></span>`);
 
     const unitaires = [];
     if(eco.prixRevientUnitaire !== null){
-      unitaires.push(`<span>Prix de revient : <b>${fmt(eco.prixRevientUnitaire)}</b> / unité</span>`);
+      unitaires.push(`<span>${trad('Prix de revient :')} <b>${fmt(eco.prixRevientUnitaire)}</b> / ${trad('unité')}</span>`);
       if(eco.prixVenteConverti !== null){
-        unitaires.push(`<span>Prix de vente : <b>${fmt(eco.prixVenteConverti)}</b>${eco.devise !== currencyCode() ? ` (${eco.prixVenteUnitaire} ${eco.devise})` : ''} / unité</span>`);
+        unitaires.push(`<span>${trad('Prix de vente :')} <b>${fmt(eco.prixVenteConverti)}</b>${eco.devise !== currencyCode() ? ` (${eco.prixVenteUnitaire} ${eco.devise})` : ''} / ${trad('unité')}</span>`);
       }
     }
 
     blocs.push(`
       <div class="card">
-        <h3 style="margin:0 0 10px;">💰 Rentabilité</h3>
+        <h3 style="margin:0 0 10px;">💰 ${trad('Rentabilité')}</h3>
         <div class="goal-amounts" style="flex-wrap:wrap; gap:14px;">${lignes.join('')}</div>
         ${unitaires.length ? `<div class="goal-amounts" style="flex-wrap:wrap; gap:14px; margin-top:6px;">${unitaires.join('')}</div>` : ''}
         ${eco.marge !== null ? `
           <div class="goal-amounts" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--grid);">
-            <span>Marge : <b class="${eco.marge >= 0 ? 'amt-pos' : 'amt-neg'}">${fmt(eco.marge)}</b></span>
-            <span>${eco.margePct !== null ? `<b class="${eco.margePct >= 0 ? 'amt-pos' : 'amt-neg'}">${eco.margePct.toFixed(1)} %</b> du chiffre d'affaires` : ''}</span>
+            <span>${trad('Marge :')} <b class="${eco.marge >= 0 ? 'amt-pos' : 'amt-neg'}">${fmt(eco.marge)}</b></span>
+            <span>${eco.margePct !== null ? `<b class="${eco.margePct >= 0 ? 'amt-pos' : 'amt-neg'}">${eco.margePct.toFixed(1)} %</b> ${trad("du chiffre d'affaires")}` : ''}</span>
           </div>
           <div class="sub" style="margin-top:4px;">${eco.caReel > 0
-            ? `Sur ${fmt(eco.caReel)} réellement encaissés.`
-            : `Projection : ${fmt(eco.caProjete)} si tout est vendu au prix indiqué.`}</div>
-        ` : `<div class="sub" style="margin-top:8px;">Renseignez la quantité produite et le prix de vente dans « ✏️ Modifier » pour voir le prix de revient et la marge.</div>`}
+            ? trad("Sur {montant} réellement encaissés.", { montant: fmt(eco.caReel) })
+            : trad("Projection : {montant} si tout est vendu au prix indiqué.", { montant: fmt(eco.caProjete) })}</div>
+        ` : `<div class="sub" style="margin-top:8px;">${trad('Renseignez la quantité produite et le prix de vente dans « ✏️ Modifier » pour voir le prix de revient et la marge.')}</div>`}
         ${eco.postes.length ? `
-          <div class="sub" style="margin:12px 0 6px;">Poids de chaque poste dans le coût de revient</div>
+          <div class="sub" style="margin:12px 0 6px;">${trad('Poids de chaque poste dans le coût de revient')}</div>
           <div class="legend">${eco.postes.map(x=>`
             <div class="legend-row">
-              <span class="lname">${escapeHtml(x.nom)}${x.fraisApproche ? ' <span class="pill" style="font-size:10.5px;">frais d&rsquo;approche</span>' : ''}</span>
+              <span class="lname">${escapeHtml(x.nom)}${x.fraisApproche ? ` <span class="pill" style="font-size:10.5px;">${trad('frais d’approche')}</span>` : ''}</span>
               <span class="lval">${fmt(x.montant)} · ${x.part.toFixed(0)} %${x.unitaire !== null ? ` · ${fmt(x.unitaire)}/u` : ''}</span>
             </div>`).join('')}</div>` : ''}
       </div>`);
@@ -11619,12 +12080,12 @@ function syncProjEditRate(){
   const parite = PARITE_FIXE[devise];
   const meme = devise === currencyCode();
   if(meme){
-    fixe.textContent = 'Même devise que vos comptes — aucune conversion.';
+    fixe.textContent = trad('Même devise que vos comptes — aucune conversion.');
   } else if(parite){
     // Virgule décimale : on écrit « 655,957 » comme au Cameroun, pas « 655.957 ».
-    fixe.textContent = `Parité fixe : 1 ${devise} = ${String(parite).replace('.', ',')} ${currencyUnitLabel()}.`;
+    fixe.textContent = trad("Parité fixe : 1 {devise} = {valeur} {u}.", { devise: devise, valeur: langue === 'en' ? parite : String(parite).replace('.', ','), u: currencyUnitLabel() });
   } else {
-    fixe.textContent = `Pas de parité fixe pour ${devise} — indiquez votre taux ci-dessous.`;
+    fixe.textContent = trad("Pas de parité fixe pour {devise} — indiquez votre taux ci-dessous.", { devise: devise });
   }
   // Sans parité connue, le taux n'est pas une option : on le réclame.
   const obligatoire = !meme && !parite;
@@ -11664,7 +12125,7 @@ document.getElementById('projectEditForm').addEventListener('submit', async (e)=
     exchangeRate: tauxPerso ? num('projEditExchangeRate') : null,
   };
   if(body.exchangeRate === null && tauxPerso && !PARITE_FIXE[saleCurrency] && saleCurrency !== currencyCode()){
-    reportError('', new Error(`Indiquez votre taux de conversion : POOSSER ne connaît pas de parité fixe pour ${saleCurrency}.`));
+    reportError('', new Error(trad("Indiquez votre taux de conversion : POOSSER ne connaît pas de parité fixe pour {devise}.", { devise: saleCurrency })));
     return;
   }
   const btn = e.target.querySelector('button[type="submit"]');
@@ -11676,7 +12137,7 @@ document.getElementById('projectEditForm').addEventListener('submit', async (e)=
     populateProjectSelect(); // le nom/icône apparaissent aussi dans la liste déroulante "Projet" du formulaire de transaction
     renderProjectDetail();
   } catch(err){
-    reportError("Impossible d'enregistrer les modifications : ", err);
+    reportError(trad("Impossible d'enregistrer les modifications : "), err);
   } finally {
     if(btn) btn.disabled = false;
   }
@@ -11697,7 +12158,7 @@ let editingRubriqueId = null;
 function populateRubParentSelect(projectId, excludeId){
   const sel = document.getElementById('rubParent');
   const excluded = new Set(excludeId ? [excludeId, ...rubriqueDescendantIds(excludeId)] : []);
-  const options = ['<option value="">Aucune (rubrique principale)</option>'];
+  const options = [`<option value="">${trad("Aucune (rubrique principale)")}</option>`];
   (function walk(parentId, depth){
     rubriquesSous(projectId, parentId).forEach(r=>{
       if(excluded.has(r.id)) return; // ne descend pas non plus dans sa propre sous-arborescence exclue
@@ -11715,7 +12176,7 @@ document.getElementById('openRubriqueForm').addEventListener('click', ()=>{
   const willShow = card.style.display === 'none';
   if(willShow && p){
     document.getElementById('rubriqueForm').reset();
-    document.getElementById('rubriqueFormSubmit').textContent = 'Ajouter';
+    document.getElementById('rubriqueFormSubmit').textContent = trad('Ajouter');
     populateRubParentSelect(p.id, null);
     document.getElementById('rubParent').disabled = false;
   }
@@ -11731,7 +12192,7 @@ function openRubriqueEditForm(r){
   populateRubParentSelect(p.id, r.id);
   document.getElementById('rubParent').value = r.parentId || '';
   document.getElementById('rubParent').disabled = false;
-  document.getElementById('rubriqueFormSubmit').textContent = 'Enregistrer';
+  document.getElementById('rubriqueFormSubmit').textContent = trad('Enregistrer');
   document.getElementById('rubriqueFormCard').style.display = 'block';
   document.getElementById('rubriqueFormCard').scrollIntoView({ behavior:'smooth', block:'center' });
 }
@@ -11751,7 +12212,7 @@ function openAddSubRubriqueForm(parentId){
   const sel = document.getElementById('rubParent');
   sel.value = parentId;
   sel.disabled = true;
-  document.getElementById('rubriqueFormSubmit').textContent = 'Ajouter';
+  document.getElementById('rubriqueFormSubmit').textContent = trad('Ajouter');
   document.getElementById('rubriqueFormCard').style.display = 'block';
   document.getElementById('rubriqueFormCard').scrollIntoView({ behavior:'smooth', block:'center' });
   document.getElementById('rubName').focus();
@@ -11788,7 +12249,7 @@ document.getElementById('rubriqueForm').addEventListener('submit', async (e)=>{
     e.target.reset();
     document.getElementById('rubParent').disabled = false;
     document.getElementById('rubriqueFormCard').style.display = 'none';
-    document.getElementById('rubriqueFormSubmit').textContent = 'Ajouter';
+    document.getElementById('rubriqueFormSubmit').textContent = trad('Ajouter');
     populateRubriqueSelectForProject(document.getElementById('txProject').value, true);
     // Déplie automatiquement la rubrique parente : sans ça, la sous-rubrique
     // qu'on vient de créer (ou de déplacer via "Sous-rubrique de") serait
@@ -11797,7 +12258,7 @@ document.getElementById('rubriqueForm').addEventListener('submit', async (e)=>{
     if(parentRubriqueId) state.expandedRubriqueIds.add(parentRubriqueId);
     renderProjectDetail();
   } catch(err){
-    reportError("Impossible d'enregistrer la rubrique : ", err);
+    reportError(trad("Impossible d'enregistrer la rubrique : "), err);
   } finally {
     if(btn) btn.disabled = false;
   }
@@ -11809,14 +12270,14 @@ async function deleteRubriqueWithConfirm(id, projectId = selectedProjectId){
   if(!p || !r) return;
   const children = rubriqueChildren(id);
   const childNote = children.length
-    ? ` Ses ${children.length} sous-rubrique(s) (${children.map(c=>c.name).join(', ')}) remonteront d'un niveau au lieu d'être supprimées.`
+    ? trad(" Ses {n} sous-rubrique(s) ({noms}) remonteront d'un niveau au lieu d'être supprimées.", { n: children.length, noms: children.map(c=>c.name).join(', ') })
     : '';
   const ok = await demanderConfirmation({
-    titre: `Supprimer la rubrique « ${r.name} » ?`,
-    corps: "Les dépenses déjà enregistrées restent dans le projet : seule l'étiquette de rubrique leur est retirée, elles deviennent « Non classé »."
+    titre: trad("Supprimer la rubrique « {nom} » ?", { nom: r.name }),
+    corps: trad("Les dépenses déjà enregistrées restent dans le projet : seule l'étiquette de rubrique leur est retirée, elles deviennent « Non classé ».")
       + (childNote ? '\n' + childNote.trim() : ''),
-    confirmer: 'Supprimer la rubrique', danger: true,
-    avertissement: "La rubrique elle-même ne se récupère pas, mais aucune dépense n'est perdue.",
+    confirmer: trad('Supprimer la rubrique'), danger: true,
+    avertissement: trad("La rubrique elle-même ne se récupère pas, mais aucune dépense n'est perdue."),
   });
   if(!ok) return;
   try {
@@ -11832,7 +12293,7 @@ async function deleteRubriqueWithConfirm(id, projectId = selectedProjectId){
     populateRubriqueSelectForProject(document.getElementById('txProject').value, true);
     renderAll(); // fiche du projet, historique et Paramètres montrent tous les rubriques
   } catch(err){
-    reportError('Suppression impossible : ', err);
+    reportError(trad('Suppression impossible : '), err);
   }
 }
 
@@ -11857,20 +12318,20 @@ function renderRubriqueRow(r, depth, topColor){
   const prefix = depth>0 ? '<span style="opacity:.45; margin-right:4px;">↳</span>' : '';
   const swatch = depth===0 ? `<span class="swatch" style="background:${topColor}"></span>` : '';
   const toggle = hasChildren
-    ? `<button type="button" class="btn btn-ghost" data-toggle-rubrique="${r.id}" style="padding:1px 7px; font-size:12px; line-height:1.3; min-width:0; margin-right:6px;" title="${expanded ? 'Masquer' : 'Afficher'} les ${children.length} sous-rubrique${children.length>1?'s':''} de « ${escapeHtml(r.name)} »">${expanded ? '−' : '+'}</button>`
+    ? `<button type="button" class="btn btn-ghost" data-toggle-rubrique="${r.id}" style="padding:1px 7px; font-size:12px; line-height:1.3; min-width:0; margin-right:6px;" title="${trad((expanded ? 'Masquer' : 'Afficher') + ' les {n} sous-rubrique' + (children.length>1?'s':'') + ' de « {nom} »', { n: children.length, nom: escapeHtml(r.name) })}">${expanded ? '−' : '+'}</button>`
     : '';
   const directNote = (hasChildren && ownSpent>0)
-    ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">dont ${fmt(ownSpent)} directement sur "${escapeHtml(r.name)}"</div>`
+    ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${trad("dont {montant} directement sur \"{nom}\"", { montant: fmt(ownSpent), nom: escapeHtml(r.name) })}</div>`
     : '';
   const row = `
     <div class="budget-item" style="padding-left:${depth*22}px;">
       <div class="budget-top">
-        <div class="cat">${prefix}${toggle}${swatch}${escapeHtml(r.name)}${r.isLandedCost ? ' <span class="pill" style="font-size:10.5px;">frais d’approche</span>' : ''}${st ? ` <span class="status-tag status-${st.cls}">${st.label}</span>` : ''}</div>
+        <div class="cat">${prefix}${toggle}${swatch}${escapeHtml(r.name)}${r.isLandedCost ? ` <span class="pill" style="font-size:10.5px;">${trad('frais d’approche')}</span>` : ''}${st ? ` <span class="status-tag status-${st.cls}">${st.label}</span>` : ''}</div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <div class="nums">${fmt(rollupSpent)}${r.plannedAmount ? ' / ' + fmt(r.plannedAmount) : ''}</div>
-          <button type="button" class="btn btn-ghost" data-add-sub-rubrique="${r.id}" style="padding:3px 8px; font-size:11px;" title="Ajouter une sous-rubrique">+ Sous-rub.</button>
+          <button type="button" class="btn btn-ghost" data-add-sub-rubrique="${r.id}" style="padding:3px 8px; font-size:11px;" title="${trad('Ajouter une sous-rubrique')}">${trad('+ Sous-rub.')}</button>
           <button type="button" class="btn btn-ghost" data-edit-rubrique="${r.id}" style="padding:3px 8px; font-size:11px;">✎</button>
-          <button type="button" class="btn-danger" data-del-rubrique="${r.id}" style="padding:3px 8px; font-size:11px;">Suppr.</button>
+          <button type="button" class="btn-danger" data-del-rubrique="${r.id}" style="padding:3px 8px; font-size:11px;">${trad('Suppr.')}</button>
         </div>
       </div>
       ${pct!==null ? `<div class="bar-track"><div class="bar-fill" style="width:${Math.min(pct*100,100)}%; background:${st.color};"></div></div>` : ''}
@@ -11894,11 +12355,11 @@ function renderProjectRubriques(p){
 
   const donutWrap = document.getElementById('rubriqueDonutWrap');
   if(stats.totalOut <= 0){
-    donutWrap.innerHTML = '<div class="empty-state">Aucune dépense enregistrée pour ce projet pour le moment.</div>';
+    donutWrap.innerHTML = `<div class="empty-state">${trad("Aucune dépense enregistrée pour ce projet pour le moment.")}</div>`;
   } else {
     const segments = topLevel.map((r,i)=>({ label: r.name, val: rubriqueRollupStats(r.id).total, color: rubriqueColor(i) }))
       .filter(s=>s.val>0);
-    if(unclassified>0) segments.push({ label:'Non classé', val: unclassified, color: RUBRIQUE_UNCLASSIFIED_COLOR });
+    if(unclassified>0) segments.push({ label:trad('Non classé'), val: unclassified, color: RUBRIQUE_UNCLASSIFIED_COLOR });
 
     let acc = 0;
     const stops = segments.map(s=>{
@@ -11916,7 +12377,7 @@ function renderProjectRubriques(p){
       </div>`).join('');
     donutWrap.innerHTML = `
       <div class="donut" style="background: conic-gradient(${stops});">
-        <div class="donut-center"><div class="t">Coût total</div><div class="v">${fmt(stats.totalOut)}</div></div>
+        <div class="donut-center"><div class="t">${trad('Coût total')}</div><div class="v">${fmt(stats.totalOut)}</div></div>
       </div>
       <div class="legend">${legend}</div>
     `;
@@ -11925,14 +12386,14 @@ function renderProjectRubriques(p){
   const listEl = document.getElementById('rubriqueList');
   if(!topLevel.length){
     listEl.innerHTML = unclassified>0
-      ? `<div class="empty-state">Aucune rubrique créée — toutes les dépenses (${fmt(unclassified)}) sont pour l'instant "Non classées". Créez une rubrique pour commencer à les ventiler.</div>`
-      : '<div class="empty-state">Aucune rubrique créée pour ce projet pour le moment.</div>';
+      ? `<div class="empty-state">${trad("Aucune rubrique créée — toutes les dépenses ({montant}) sont pour l'instant \"Non classées\". Créez une rubrique pour commencer à les ventiler.", { montant: fmt(unclassified) })}</div>`
+      : `<div class="empty-state">${trad("Aucune rubrique créée pour ce projet pour le moment.")}</div>`;
     return;
   }
   listEl.innerHTML = topLevel.map((r,i)=> renderRubriqueRow(r, 0, rubriqueColor(i))).join('') + (unclassified>0 ? `
     <div class="budget-item">
       <div class="budget-top">
-        <div class="cat"><span class="swatch" style="background:${RUBRIQUE_UNCLASSIFIED_COLOR}"></span>Non classé</div>
+        <div class="cat"><span class="swatch" style="background:${RUBRIQUE_UNCLASSIFIED_COLOR}"></span>${trad('Non classé')}</div>
         <div class="nums">${fmt(unclassified)}</div>
       </div>
     </div>` : '');
@@ -11966,20 +12427,20 @@ function openCaisseProjet(projectId, action){
   if(!p) return;
   caisseProjetCtx = { projectId, action };
   const alimenter = action === 'alimenter';
-  document.getElementById('caisseProjetTitle').textContent = alimenter ? 'Alimenter le projet' : "Rendre l'argent au compte";
+  document.getElementById('caisseProjetTitle').textContent = alimenter ? trad('Alimenter le projet') : trad("Rendre l'argent au compte");
   document.getElementById('caisseProjetSub').textContent = p.name;
-  document.getElementById('caisseProjetAccountLabel').textContent = alimenter ? "Prendre l'argent sur" : "Rendre l'argent à";
+  document.getElementById('caisseProjetAccountLabel').textContent = alimenter ? trad("Prendre l'argent sur") : trad("Rendre l'argent à");
   document.getElementById('caisseProjetUnit').textContent = currencyUnitLabel();
   const libre = a => accountBalance(a.id) - reservedOnAccount(a.id);
   const list = activeAccounts();
   const sel = document.getElementById('caisseProjetAccount');
-  sel.innerHTML = list.map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(a.name)} (${fmt(libre(a))} libres)</option>`).join('');
+  sel.innerHTML = list.map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(libelleCompte(a))} ${trad("({montant} libres)", { montant: fmt(libre(a)) })}</option>`).join('');
   if(list.length) sel.value = (alimenter ? [...list].sort((a,b)=> libre(b) - libre(a))[0] : list[0]).id;
   // Rendre : le plus souvent, tout ce qui reste.
   document.getElementById('caisseProjetAmount').value = alimenter ? '' : String(DEVISES_SANS_CENTIMES.includes(currencyCode()) ? Math.floor(projectCaisse(p)) : projectCaisse(p));
   document.getElementById('caisseProjetFee').value = '';
   document.getElementById('caisseProjetDate').value = todayISO(0);
-  document.getElementById('caisseProjetSubmit').textContent = alimenter ? 'Alimenter' : 'Rendre';
+  document.getElementById('caisseProjetSubmit').textContent = alimenter ? trad('Alimenter') : trad('Rendre');
   document.getElementById('caisseProjetMsg').textContent = '';
   syncCaisseProjet();
   document.getElementById('caisseProjetDialog').showModal();
@@ -11995,8 +12456,8 @@ function syncCaisseProjet(){
   const alimenter = caisseProjetCtx.action === 'alimenter';
   const ligne = (nom, avant, ecart) => `<div style="display:flex; justify-content:space-between; gap:10px; padding:5px 0; font-size:13.5px;"><span>${escapeHtml(nom)}</span><b class="num">${fmt(avant)} → ${fmt(avant + ecart)}</b></div>`;
   document.getElementById('caisseProjetEffet').innerHTML =
-    ligne(a.name, accountBalance(a.id), alimenter ? -montant - frais : montant)
-    + ligne('Caisse du projet', projectCaisse(p), alimenter ? montant : -montant - frais);
+    ligne(libelleCompte(a), accountBalance(a.id), alimenter ? -montant - frais : montant)
+    + ligne(trad('Caisse du projet'), projectCaisse(p), alimenter ? montant : -montant - frais);
 }
 ['caisseProjetAccount','caisseProjetAmount','caisseProjetFee'].forEach(id=>
   document.getElementById(id).addEventListener('input', syncCaisseProjet));
@@ -12011,8 +12472,8 @@ document.getElementById('caisseProjetForm').addEventListener('submit', async (e)
   const amount = parseMontantSaisi(document.getElementById('caisseProjetAmount').value);
   const feeRaw = document.getElementById('caisseProjetFee').value.trim();
   const fee = feeRaw === '' || Number(feeRaw) === 0 ? 0 : parseMontantSaisi(feeRaw);
-  if(!(amount > 0)){ msg.textContent = 'Indiquez un montant.'; return; }
-  if(fee === null){ msg.textContent = 'Frais non compris : tapez des chiffres, ou laissez vide.'; return; }
+  if(!(amount > 0)){ msg.textContent = trad('Indiquez un montant.'); return; }
+  if(fee === null){ msg.textContent = trad('Frais non compris : tapez des chiffres, ou laissez vide.'); return; }
   const submit = document.getElementById('caisseProjetSubmit');
   submit.disabled = true;
   msg.textContent = '';
@@ -12030,16 +12491,16 @@ document.getElementById('caisseProjetForm').addEventListener('submit', async (e)
     renderAll();
     document.getElementById('caisseProjetDialog').close();
     showToast({
-      title: action === 'alimenter' ? 'Projet alimenté' : 'Argent rendu au compte',
-      body: `${fmtExact(amount)} · il y a maintenant ${fmtExact(projectCaisse(p))} dans la caisse du projet.`, timeout: 5000,
+      title: action === 'alimenter' ? trad('Projet alimenté') : trad('Argent rendu au compte'),
+      body: `${fmtExact(amount)} · ${trad('il y a maintenant {montant} dans la caisse du projet.', { montant: fmtExact(projectCaisse(p)) })}`, timeout: 5000,
     });
   } catch(err){
     const d = err && err.details;
     msg.textContent = d && d.available !== undefined
       ? (action === 'alimenter'
-          ? `Pas assez d'argent libre sur ce compte : ${fmtExact(Number(d.available))} au maximum, frais compris.`
-          : `La caisse ne contient que ${fmtExact(Number(d.available))}, frais compris.`)
-      : estPanneReseau(err) ? 'Pas de réseau : rien n\'a été déplacé. Réessayez dans un instant.' : authErrorMessage(err);
+          ? trad("Pas assez d'argent libre sur ce compte : {montant} au maximum, frais compris.", { montant: fmtExact(Number(d.available)) })
+          : trad("La caisse ne contient que {montant}, frais compris.", { montant: fmtExact(Number(d.available)) }))
+      : estPanneReseau(err) ? trad('Pas de réseau : rien n\'a été déplacé. Réessayez dans un instant.') : authErrorMessage(err);
   } finally {
     submit.disabled = false;
   }
@@ -12054,7 +12515,7 @@ async function toggleProjectDone(id){
     applyProjectPatch(p, project);
     renderProjectDetail();
   } catch(err){
-    reportError('Impossible de mettre à jour le statut : ', err);
+    reportError(trad('Impossible de mettre à jour le statut : '), err);
   }
 }
 
@@ -12062,14 +12523,14 @@ async function deleteProjectWithConfirm(id){
   const p = projectById(id);
   if(!p) return;
   if(projectCaisse(p) > 0){
-    showToast({ title: "Il reste de l'argent dans la caisse", body: `Rendez d'abord les ${fmtExact(projectCaisse(p))} à un compte, puis supprimez le projet.`, tone: 'alerte' });
+    showToast({ title: trad("Il reste de l'argent dans la caisse"), body: trad("Rendez d'abord les {montant} à un compte, puis supprimez le projet.", { montant: fmtExact(projectCaisse(p)) }), tone: 'alerte' });
     return;
   }
   const ok = await demanderConfirmation({
-    titre: `Supprimer le projet « ${p.name} » ?`,
-    corps: "Les mouvements déjà enregistrés restent dans votre historique général : seule l'étiquette « Projet » leur est retirée. Ses rubriques, en revanche, disparaissent avec lui.",
-    confirmer: 'Supprimer le projet', danger: true,
-    avertissement: "Le projet et ses rubriques ne se récupèrent pas, mais aucun mouvement n'est perdu.",
+    titre: trad("Supprimer le projet « {nom} » ?", { nom: p.name }),
+    corps: trad("Les mouvements déjà enregistrés restent dans votre historique général : seule l'étiquette « Projet » leur est retirée. Ses rubriques, en revanche, disparaissent avec lui."),
+    confirmer: trad('Supprimer le projet'), danger: true,
+    avertissement: trad("Le projet et ses rubriques ne se récupèrent pas, mais aucun mouvement n'est perdu."),
   });
   if(!ok) return;
   try {
@@ -12082,7 +12543,7 @@ async function deleteProjectWithConfirm(id){
     backToProjectList();
     renderAll();
   } catch(err){
-    reportError('Suppression impossible : ', err);
+    reportError(trad('Suppression impossible : '), err);
   }
 }
 
@@ -12114,45 +12575,45 @@ function buildRubriqueBreakdownRows(p, totalOut){
   })(null, 0);
   const classifiedTotal = topLevelRubriquesForProject(p.id).reduce((sum,r)=> sum + rubriqueRollupStats(r.id).total, 0);
   const unclassified = Math.max(totalOut - classifiedTotal, 0);
-  if(unclassified>0) rows.push({ name: 'Non classé', depth: 0, spent: unclassified, planned: null });
+  if(unclassified>0) rows.push({ name: trad('Non classé'), depth: 0, spent: unclassified, planned: null });
   return rows;
 }
 
 function exportProjectPDF(p, rows){
-  if(!window.jspdf){ showToast({ title: "L'export PDF n'est pas disponible", body: "Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.", tone: 'alerte' }); return; }
+  if(!window.jspdf){ showToast({ title: trad("L'export PDF n'est pas disponible"), body: trad("Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté."), tone: 'alerte' }); return; }
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
-  const today = new Date().toLocaleDateString('fr-FR');
+  const today = new Date().toLocaleDateString(localeDate());
   const stats = projectStats(p.id);
 
   // Pas d'emoji ici : les polices standard de jsPDF (WinAnsi) ne les
   // affichent pas correctement (voir fmtPdf plus haut pour le même souci
   // avec le séparateur de milliers).
   doc.setFontSize(16);
-  doc.text('POOSSER — Feuille de projet', 14, 18);
+  doc.text('POOSSER — ' + trad('Feuille de projet'), 14, 18);
   doc.setFontSize(12);
   doc.text(p.name, 14, 27);
   doc.setFontSize(9);
   doc.setTextColor(100);
-  doc.text(`Généré le ${today}${p.targetDate ? ' — date cible : ' + p.targetDate : ''}`, 14, 33);
+  doc.text(trad('Généré le {date}', { date: today }) + (p.targetDate ? ' — ' + trad('date cible : {date}', { date: p.targetDate }) : ''), 14, 33);
 
   const body = rows.map(t=>[
     t.date,
-    t.type==='revenu' ? 'Encaissement' : 'Dépense',
-    txClassement(t), t.method, t.note||'',
+    t.type==='revenu' ? trad('Encaissement') : trad('Dépense'),
+    txClassement(t), libelleMethode(t.method), libelleNote(t),
     (t.type==='revenu'?'+':'-') + ' ' + fmtPdf(t.amount),
   ]);
 
   doc.autoTable({
     startY: 40,
-    head: [['Date','Type','Catégorie','Méthode','Note','Montant']],
+    head: [[trad('Date'),trad('Type'),trad('Catégorie'),trad('Méthode'),trad('Note'),trad('Montant')]],
     body,
     styles: { fontSize: 9 },
     headStyles: { fillColor: [42, 120, 214] },
     foot: [
-      ['', '', '', '', 'Total encaissé', fmtPdf(stats.totalIn)],
-      ['', '', '', '', 'Total dépensé', fmtPdf(stats.totalOut)],
-      ['', '', '', '', 'Solde du projet', fmtPdf(stats.balance)],
+      ['', '', '', '', trad('Total encaissé'), fmtPdf(stats.totalIn)],
+      ['', '', '', '', trad('Total dépensé'), fmtPdf(stats.totalOut)],
+      ['', '', '', '', trad('Solde du projet'), fmtPdf(stats.balance)],
     ],
     footStyles: { fillColor: [245,245,245], textColor: 20, fontStyle: 'bold' },
   });
@@ -12175,21 +12636,21 @@ function exportProjectPDF(p, rows){
     const afterY = doc.lastAutoTable.finalY + 10;
     doc.setFontSize(11);
     doc.setTextColor(20);
-    doc.text('Répartition par rubrique', 14, afterY);
+    doc.text(trad('Répartition par rubrique'), 14, afterY);
     doc.autoTable({
       startY: afterY + 4,
-      head: [['Rubrique','Dépensé','% du total','Enveloppe']],
+      head: [[trad('Rubrique'),trad('Dépensé'),trad('% du total'),trad('Enveloppe')]],
       body: rubBody,
       styles: { fontSize: 9 },
       headStyles: { fillColor: [42, 120, 214] },
     });
   }
 
-  doc.save(`POOSSER - ${p.name} - feuille.pdf`);
+  doc.save(`POOSSER - ${p.name} - ${trad('feuille')}.pdf`);
 }
 
 function exportProjectExcel(p, rows){
-  if(!window.XLSX){ showToast({ title: "L'export Excel n'est pas disponible", body: "Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.", tone: 'alerte' }); return; }
+  if(!window.XLSX){ showToast({ title: trad("L'export Excel n'est pas disponible"), body: trad("Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté."), tone: 'alerte' }); return; }
   const stats = projectStats(p.id);
 
   // Même logique (arborescence indentée, montants roulés) que
@@ -12197,8 +12658,8 @@ function exportProjectExcel(p, rows){
   // premier niveau + "Non classé" correspond toujours exactement au total dépensé.
   const rubriqueRows = stats.totalOut > 0 ? [
     [],
-    ['Répartition par rubrique'],
-    ['Rubrique','Dépensé','% du total','Enveloppe'],
+    [trad('Répartition par rubrique')],
+    [trad('Rubrique'),trad('Dépensé'),trad('% du total'),trad('Enveloppe')],
     ...buildRubriqueBreakdownRows(p, stats.totalOut).map(r=>[
       '　'.repeat(r.depth) + (r.depth>0?'↳ ':'') + r.name, // Excel gère l'unicode sans problème, contrairement à jsPDF
       r.spent, Math.round(r.spent/stats.totalOut*100)+'%', r.planned || '',
@@ -12206,23 +12667,23 @@ function exportProjectExcel(p, rows){
   ] : [];
 
   const aoa = [
-    ['POOSSER — Feuille de projet'],
+    ['POOSSER — ' + trad('Feuille de projet')],
     [`${p.icon} ${p.name}`],
-    [p.targetDate ? `Date cible : ${p.targetDate}` : ''],
+    [p.targetDate ? trad("Date cible : {date}", { date: p.targetDate }) : ''],
     [],
-    ['Date','Type','Catégorie','Méthode','Note','Montant'],
-    ...rows.map(t=>[t.date, t.type==='revenu'?'Encaissement':'Dépense', t.category, t.method, t.note||'', (t.type==='revenu'?1:-1)*t.amount]),
+    [trad('Date'),trad('Type'),trad('Catégorie'),trad('Méthode'),trad('Note'),trad('Montant')],
+    ...rows.map(t=>[t.date, t.type==='revenu'?trad('Encaissement'):trad('Dépense'), libelleCategorie(t.category), libelleMethode(t.method), libelleNote(t), (t.type==='revenu'?1:-1)*t.amount]),
     [],
-    ['','','','','Total encaissé', stats.totalIn],
-    ['','','','','Total dépensé', stats.totalOut],
-    ['','','','','Solde', stats.balance],
+    ['','','','',trad('Total encaissé'), stats.totalIn],
+    ['','','','',trad('Total dépensé'), stats.totalOut],
+    ['','','','',trad('Solde'), stats.balance],
     ...rubriqueRows,
   ];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = [{wch:12},{wch:14},{wch:16},{wch:18},{wch:28},{wch:14}];
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Projet');
-  XLSX.writeFile(wb, `POOSSER - ${p.name} - feuille.xlsx`);
+  XLSX.utils.book_append_sheet(wb, ws, trad('Projet'));
+  XLSX.writeFile(wb, `POOSSER - ${p.name} - ${trad('feuille')}.xlsx`);
 }
 
 /* ===================== TONTINE VIEW ===================== */
@@ -12261,10 +12722,10 @@ function enterTontineEditMode(t){
   document.getElementById('tonMotifs').value = motifsDuGroupe === motifsParDefaut ? '' : motifsDuGroupe;
   syncTontineMemberSelect(t.myMemberName ? t.members.indexOf(t.myMemberName) + 1 : '');
 
-  document.getElementById('tontineFormTitle').textContent = 'Modifier le groupe de tontine';
+  document.getElementById('tontineFormTitle').textContent = trad('Modifier le groupe de tontine');
   document.getElementById('tontineEditBanner').style.display = '';
-  document.getElementById('tontineSubmitBtn').textContent = 'Enregistrer les modifications';
-  document.getElementById('tonMembersLabel').textContent = `Membres (renommer uniquement — garder ${t.members.length} noms séparés par une virgule)`;
+  document.getElementById('tontineSubmitBtn').textContent = trad('Enregistrer les modifications');
+  document.getElementById('tonMembersLabel').textContent = trad("Membres (renommer uniquement — garder {n} noms séparés par une virgule)", { n: t.members.length });
   const card = document.getElementById('tontineFormCard');
   card.style.display = 'block';
   card.scrollIntoView({ behavior:'smooth', block:'start' });
@@ -12272,10 +12733,10 @@ function enterTontineEditMode(t){
 
 function exitTontineEditMode(){
   editingTontineId = null;
-  document.getElementById('tontineFormTitle').textContent = 'Nouveau groupe de tontine';
+  document.getElementById('tontineFormTitle').textContent = trad('Nouveau groupe de tontine');
   document.getElementById('tontineEditBanner').style.display = 'none';
-  document.getElementById('tontineSubmitBtn').textContent = 'Créer le groupe';
-  document.getElementById('tonMembersLabel').textContent = 'Membres (séparés par une virgule)';
+  document.getElementById('tontineSubmitBtn').textContent = trad('Créer le groupe');
+  document.getElementById('tonMembersLabel').textContent = trad('Membres (séparés par une virgule)');
   document.getElementById('tontineForm').reset();
   document.getElementById('tontineFormCard').style.display = 'none';
 }
@@ -12292,7 +12753,7 @@ function syncTontineMemberSelect(selectedPosition){
   if(!sel) return;
   const names = document.getElementById('tonMembers').value.split(',').map(s=>s.trim()).filter(Boolean);
   const prev = selectedPosition !== undefined ? selectedPosition : parseInt(sel.value, 10);
-  sel.innerHTML = '<option value="">Je ne suis pas membre de ce groupe</option>'
+  sel.innerHTML = `<option value="">${trad("Je ne suis pas membre de ce groupe")}</option>`
     + names.map((n,i)=>`<option value="${i+1}">${i+1}. ${escapeHtml(n)}</option>`).join('');
   if(prev && prev <= names.length) sel.value = String(prev);
 }
@@ -12305,7 +12766,7 @@ document.getElementById('tontineForm').addEventListener('submit', async (e)=>{
   const freqLabel = document.getElementById('tonFreq').value;
   const members = document.getElementById('tonMembers').value.split(',').map(s=>s.trim()).filter(Boolean);
   if(!name || !amount || members.length<2) {
-    showToast({ title: 'Il manque quelque chose', body: "Un groupe a besoin d'un nom, d'un montant de cotisation et d'au moins deux membres séparés par des virgules.", tone: 'alerte', timeout: 8000 });
+    showToast({ title: trad('Il manque quelque chose'), body: trad("Un groupe a besoin d'un nom, d'un montant de cotisation et d'au moins deux membres séparés par des virgules."), tone: 'alerte', timeout: 8000 });
     if(!name) flashField('tonName'); else if(!amount) flashField('tonAmount'); else flashField('tonMembers');
     return;
   }
@@ -12340,7 +12801,7 @@ document.getElementById('tontineForm').addEventListener('submit', async (e)=>{
     await refreshAccountsFromServer();
     renderAll();
   } catch(err){
-    reportError("Impossible d'enregistrer la tontine : ", err);
+    reportError(trad("Impossible d'enregistrer la tontine : "), err);
   } finally {
     if(btn) btn.disabled = false;
   }
@@ -12408,13 +12869,13 @@ function openCaisseDialog(tontineId, action){
   caisseDialogCtx = { tontineId, action };
 
   document.getElementById('caisseDialogTitle').textContent = estSecours
-    ? `Secours — ${t.name}`
-    : `Verser à la caisse — ${t.name}`;
+    ? trad("Secours — {nom}", { nom: t.name })
+    : trad("Verser à la caisse — {nom}", { nom: t.name });
   document.getElementById('caisseDialogSub').textContent = estSecours
-    ? `La caisse détient ${fmt(t.caisseBalance)}. Ce don ne sera pas remboursé : une caisse de secours est à fonds perdus.`
-    : `Cet argent part dans la caisse du groupe. Il n'en sortira que vers un membre, lors d'un événement.`;
+    ? trad("La caisse détient {montant}. Ce don ne sera pas remboursé : une caisse de secours est à fonds perdus.", { montant: fmt(t.caisseBalance) })
+    : trad("Cet argent part dans la caisse du groupe. Il n'en sortira que vers un membre, lors d'un événement.");
   document.getElementById('caisseUnit').textContent = currencyUnitLabel();
-  document.getElementById('caisseSubmit').textContent = estSecours ? 'Verser le secours' : 'Verser';
+  document.getElementById('caisseSubmit').textContent = estSecours ? trad('Verser le secours') : trad('Verser');
   document.getElementById('caisseAmount').value = '';
 
   // Bénéficiaire : uniquement pour un secours, et uniquement parmi les membres.
@@ -12426,16 +12887,16 @@ function openCaisseDialog(tontineId, action){
     // Un participant ne peut verser un secours qu'à lui-même : il ne détient
     // pas la caisse du groupe et n'a pas à saisir ce que touchent les autres.
     const choix = collecteur ? t.members : t.members.filter(m => m === t.myMemberName);
-    memberSel.innerHTML = choix.map(m=>`<option value="${escapeHtml(t._memberIdByName[m])}">${escapeHtml(m)}${m===t.myMemberName?' (moi)':''}</option>`).join('');
+    memberSel.innerHTML = choix.map(m=>`<option value="${escapeHtml(t._memberIdByName[m])}">${escapeHtml(m)}${m===t.myMemberName?' ' + trad('(moi)'):''}</option>`).join('');
     const moi = t._memberIdByName[t.myMemberName];
     if(moi && choix.includes(t.myMemberName)) memberSel.value = moi;
   } else {
     // Un collecteur peut saisir le versement d'un autre membre ; un
     // participant ne verse que pour lui.
     memberField.hidden = !collecteur;
-    document.getElementById('caisseMemberLabel').textContent = 'Qui verse ?';
+    document.getElementById('caisseMemberLabel').textContent = trad('Qui verse ?');
     if(collecteur){
-      memberSel.innerHTML = t.members.map(m=>`<option value="${escapeHtml(t._memberIdByName[m])}">${escapeHtml(m)}${m===t.myMemberName?' (moi)':''}</option>`).join('');
+      memberSel.innerHTML = t.members.map(m=>`<option value="${escapeHtml(t._memberIdByName[m])}">${escapeHtml(m)}${m===t.myMemberName?' ' + trad('(moi)'):''}</option>`).join('');
       const moi = t._memberIdByName[t.myMemberName];
       if(moi) memberSel.value = moi;
     }
@@ -12444,8 +12905,8 @@ function openCaisseDialog(tontineId, action){
   // Motif : obligatoire pour un secours, facultatif pour un versement.
   const motifSel = document.getElementById('caisseMotif');
   const motifs = t.secoursMotifs || DEFAULT_SECOURS_MOTIFS;
-  motifSel.innerHTML = (estSecours ? '' : '<option value="">— sans motif —</option>')
-    + motifs.map(m=>`<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+  motifSel.innerHTML = (estSecours ? '' : `<option value="">${trad('— sans motif —')}</option>`)
+    + motifs.map(m=>`<option value="${escapeHtml(m)}">${escapeHtml(libelleMotif(m))}</option>`).join('');
 
   syncCaisseAccountField();
   document.getElementById('caisseDate').value = todayISO(0);
@@ -12470,9 +12931,9 @@ function syncCaisseAccountField(){
   field.hidden = !estMoi;
   if(estMoi){
     document.getElementById('caisseAccountLabel').textContent =
-      caisseDialogCtx.action === 'secours' ? 'Compte à créditer' : 'Compte à débiter';
+      caisseDialogCtx.action === 'secours' ? trad('Compte à créditer') : trad('Compte à débiter');
     const sel = document.getElementById('caisseAccount');
-    sel.innerHTML = activeAccounts().map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(a.name)} — ${fmt(accountBalance(a.id))}</option>`).join('');
+    sel.innerHTML = activeAccounts().map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(libelleCompte(a))} — ${fmt(accountBalance(a.id))}</option>`).join('');
     const def = defaultAccountId();
     if(def) sel.value = def;
   }
@@ -12491,9 +12952,9 @@ document.getElementById('caisseForm').addEventListener('submit', async (e)=>{
   if(!t) return;
   const msg = document.getElementById('caisseMsg');
   const amount = parseFloat(document.getElementById('caisseAmount').value);
-  if(!(amount > 0)){ msg.textContent = 'Indiquez un montant.'; return; }
+  if(!(amount > 0)){ msg.textContent = trad('Indiquez un montant.'); return; }
   if(action === 'secours' && amount > t.caisseBalance){
-    msg.textContent = `La caisse ne détient que ${fmt(t.caisseBalance)}.`;
+    msg.textContent = trad("La caisse ne détient que {montant}.", { montant: fmt(t.caisseBalance) });
     return;
   }
 
@@ -12502,7 +12963,7 @@ document.getElementById('caisseForm').addEventListener('submit', async (e)=>{
   if(!memberField.hidden) body.memberId = document.getElementById('caisseMember').value;
   const motif = document.getElementById('caisseMotif').value;
   if(motif) body.motif = motif;
-  if(action === 'secours' && !body.motif){ msg.textContent = 'Choisissez un motif.'; return; }
+  if(action === 'secours' && !body.motif){ msg.textContent = trad('Choisissez un motif.'); return; }
   if(!document.getElementById('caisseAccountField').hidden){
     body.accountId = document.getElementById('caisseAccount').value;
   }
@@ -12530,7 +12991,7 @@ document.getElementById('caisseForm').addEventListener('submit', async (e)=>{
 function caisseErrorText(err){
   const d = err && err.details;
   if(err && err.code === 'CAISSE_INSUFFICIENT' && d && d.available !== undefined){
-    return `La caisse ne détient que ${fmt(Number(d.available))}.`;
+    return trad("La caisse ne détient que {montant}.", { montant: fmt(Number(d.available)) });
   }
   return authErrorMessage(err);
 }
@@ -12545,15 +13006,15 @@ let tontineDialogCtx = null;
 function openTontineDialog(t, memberName, memberId){
   const isMe = memberName === t.myMemberName;
   tontineDialogCtx = { mode: 'cotisation', tontineId: t.id, memberId };
-  document.getElementById('tontineSubmit').textContent = 'Valider';
-  document.getElementById('tontineAccountLabel').textContent = 'Compte à débiter';
+  document.getElementById('tontineSubmit').textContent = trad('Valider');
+  document.getElementById('tontineAccountLabel').textContent = trad('Compte à débiter');
 
   document.getElementById('tontineDialogTitle').textContent = isMe
-    ? `Votre cotisation — ${t.name}`
-    : `Cotisation de ${memberName} — ${t.name}`;
+    ? trad("Votre cotisation — {nom}", { nom: t.name })
+    : trad("Cotisation de {membre} — {nom}", { membre: memberName, nom: t.name });
   document.getElementById('tontineDialogSub').textContent = isMe
-    ? `${fmt(t.amount)} partent de votre compte vers la cagnotte du groupe. C'est un virement : cet argent vous reviendra à votre tour, ce n'est pas une dépense.`
-    : `Vous êtes collecteur : les ${fmt(t.amount)} de ${memberName} entrent dans la cagnotte que vous détenez. Aucun de vos comptes n'est débité.`;
+    ? trad("{montant} partent de votre compte vers la cagnotte du groupe. C'est un virement : cet argent vous reviendra à votre tour, ce n'est pas une dépense.", { montant: fmt(t.amount) })
+    : trad("Vous êtes collecteur : les {montant} de {membre} entrent dans la cagnotte que vous détenez. Aucun de vos comptes n'est débité.", { montant: fmt(t.amount), membre: memberName });
 
   // Le compte et les frais ne concernent que MA cotisation : l'argent d'un
   // autre membre ne sort d'aucun de mes comptes.
@@ -12561,7 +13022,7 @@ function openTontineDialog(t, memberName, memberId){
   document.getElementById('tontineFeeField').hidden = !isMe;
   if(isMe){
     const sel = document.getElementById('tontineAccount');
-    sel.innerHTML = activeAccounts().map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(a.name)} — ${fmt(accountBalance(a.id))}</option>`).join('');
+    sel.innerHTML = activeAccounts().map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(libelleCompte(a))} — ${fmt(accountBalance(a.id))}</option>`).join('');
     const def = defaultAccountId();
     if(def) sel.value = def;
     document.getElementById('tontineFee').value = '0';
@@ -12571,12 +13032,12 @@ function openTontineDialog(t, memberName, memberId){
   document.getElementById('tontineLateField').hidden = !hasPenalty;
   document.getElementById('tontineLate').checked = false;
   document.getElementById('tontineLateDesc').textContent = hasPenalty
-    ? `Ajoute une pénalité de ${fmt(t.lateFee)}${isMe ? ', enregistrée comme une vraie dépense.' : ', encaissée avec sa cotisation.'}`
+    ? trad(isMe ? 'Ajoute une pénalité de {montant}, enregistrée comme une vraie dépense.' : 'Ajoute une pénalité de {montant}, encaissée avec sa cotisation.', { montant: fmt(t.lateFee) })
     : '';
 
   document.getElementById('tontineDate').value = todayISO(0);
   document.getElementById('tontineMsg').textContent = t.solidarityAmount > 0 && isMe
-    ? `S'y ajoute la caisse de solidarité de ${fmt(t.solidarityAmount)}, enregistrée comme une vraie dépense.`
+    ? trad("S'y ajoute la caisse de solidarité de {montant}, enregistrée comme une vraie dépense.", { montant: fmt(t.solidarityAmount) })
     : '';
   document.getElementById('tontineDialog').showModal();
 }
@@ -12591,18 +13052,18 @@ function openTontinePayoutDialog(t, beneficiaryName){
   const total = t.amount * t.members.length;
   tontineDialogCtx = { mode: 'encaissement', tontineId: t.id };
 
-  document.getElementById('tontineDialogTitle').textContent = `Encaissement — ${t.name}`;
+  document.getElementById('tontineDialogTitle').textContent = trad("Encaissement — {nom}", { nom: t.name });
   document.getElementById('tontineDialogSub').textContent =
-    `C'est votre tour : ${fmt(total)} quittent la cagnotte pour votre compte. C'est un virement, pas un revenu — c'est votre propre argent qui revient, versé ${fmt(t.amount)} à la fois.`;
-  document.getElementById('tontineSubmit').textContent = 'Encaisser';
+    trad("C'est votre tour : {total} quittent la cagnotte pour votre compte. C'est un virement, pas un revenu — c'est votre propre argent qui revient, versé {montant} à la fois.", { total: fmt(total), montant: fmt(t.amount) });
+  document.getElementById('tontineSubmit').textContent = trad('Encaisser');
 
   const field = document.getElementById('tontineAccountField');
   field.hidden = false;
-  document.getElementById('tontineAccountLabel').textContent = 'Compte à créditer';
+  document.getElementById('tontineAccountLabel').textContent = trad('Compte à créditer');
   const sel = document.getElementById('tontineAccount');
   // La cagnotte elle-même n'est pas une destination possible.
   const comptes = activeAccounts().filter(a => a.id !== t.accountId);
-  sel.innerHTML = comptes.map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(a.name)} — ${fmt(accountBalance(a.id))}</option>`).join('');
+  sel.innerHTML = comptes.map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(libelleCompte(a))} — ${fmt(accountBalance(a.id))}</option>`).join('');
   const def = defaultAccountId();
   if(comptes.some(a=>a.id===def)) sel.value = def;
 
@@ -12610,7 +13071,7 @@ function openTontinePayoutDialog(t, beneficiaryName){
   document.getElementById('tontineFeeField').hidden = true;
   document.getElementById('tontineLateField').hidden = true;
   document.getElementById('tontineDate').value = todayISO(0);
-  document.getElementById('tontineMsg').textContent = `Le tour passera ensuite à ${beneficiaryName ? 'la personne suivante' : 'la suite'}.`;
+  document.getElementById('tontineMsg').textContent = trad(beneficiaryName ? 'Le tour passera ensuite à la personne suivante.' : 'Le tour passera ensuite à la suite.');
   document.getElementById('tontineDialog').showModal();
 }
 
@@ -12631,7 +13092,7 @@ document.getElementById('tontineMoneyForm').addEventListener('submit', async (e)
   if(mode === 'encaissement'){
     path = '/api/tontines/' + tontineId + '/close-round';
     body = { accountId: document.getElementById('tontineAccount').value, occurredOn };
-    if(!body.accountId){ document.getElementById('tontineMsg').textContent = 'Choisissez le compte à créditer.'; return; }
+    if(!body.accountId){ document.getElementById('tontineMsg').textContent = trad('Choisissez le compte à créditer.'); return; }
   } else {
     path = '/api/tontines/' + tontineId + '/contributions';
     body = { memberId, paid: true, occurredOn };
@@ -12660,7 +13121,7 @@ document.getElementById('tontineMoneyForm').addEventListener('submit', async (e)
 
 function renderTontines(){
   const wrap = document.getElementById('tontineList');
-  if(!state.tontines.length){ wrap.innerHTML = '<div class="empty-state">Aucune tontine créée pour le moment.</div>'; return; }
+  if(!state.tontines.length){ wrap.innerHTML = `<div class="empty-state">${trad("Aucune tontine créée pour le moment.")}</div>`; return; }
 
   wrap.innerHTML = state.tontines.map(t=>{
     const beneficiaryIdx = (t.currentRound-1) % t.members.length;
@@ -12672,12 +13133,12 @@ function renderTontines(){
     const membersHtml = t.members.map((m,i)=>`
       <div class="member-row">
         <div class="member-order">${i+1}</div>
-        <div class="member-name">${escapeHtml(m)}${m===beneficiary?' <span class="pill" style="margin-left:6px;">Bénéficiaire du tour</span>':''}${m===t.myMemberName?' <span class="pill" style="margin-left:6px;">Moi</span>':''}</div>
-        <div class="member-status">${t.paidThisRound[m] ? '<span style="color:var(--good); font-weight:600;">Payé</span>' : '<span style="color:var(--text-muted);">En attente</span>'}</div>
+        <div class="member-name">${escapeHtml(m)}${m===beneficiary?` <span class="pill" style="margin-left:6px;">${trad('Bénéficiaire du tour')}</span>`:''}${m===t.myMemberName?` <span class="pill" style="margin-left:6px;">${trad('Moi')}</span>`:''}</div>
+        <div class="member-status">${t.paidThisRound[m] ? `<span style="color:var(--good); font-weight:600;">${trad('Payé')}</span>` : `<span style="color:var(--text-muted);">${trad('En attente')}</span>`}</div>
         <button class="paid-check ${t.paidThisRound[m]?'paid':''}" data-ton="${t.id}" data-member="${escapeHtml(m)}">${t.paidThisRound[m]?'✓':''}</button>
       </div>`).join('');
 
-    const historyHtml = t.history.length ? t.history.map(h=>`<div class="legend-row"><span class="lname">Tour ${h.round} — ${escapeHtml(h.beneficiary)}</span><span class="lval">${fmt(h.total)}</span></div>`).join('') : "<div class=\"empty-state\" style=\"padding:14px 0;\">Aucun tour clôturé pour l'instant.</div>";
+    const historyHtml = t.history.length ? t.history.map(h=>`<div class="legend-row"><span class="lname">${trad("Tour {n} — {nom}", { n: h.round, nom: escapeHtml(h.beneficiary) })}</span><span class="lval">${fmt(h.total)}</span></div>`).join('') : `<div class="empty-state" style="padding:14px 0;">${trad("Aucun tour clôturé pour l'instant.")}</div>`;
     // Une fois tout le monde payé, on attend la clôture du tour — un badge
     // "cotisation due/en retard" serait trompeur puisque ce n'est plus de
     // l'argent qui manque.
@@ -12694,17 +13155,17 @@ function renderTontines(){
     // remettre au bénéficiaire du tour. On affiche donc ce qui ne dépend pas
     // du rôle — ce que J'AI versé, reçu, et ce qu'il me reste à verser.
     const positionLabel = !tontineTracksMoney(t)
-      ? `<span style="color:var(--accent);">⚠️ Pointage seul — <button type="button" class="btn btn-ghost" data-config-tontine="${t.id}" style="padding:2px 8px; font-size:11.5px;">désignez-vous</button></span>`
+      ? `<span style="color:var(--accent);">⚠️ ${trad('Pointage seul —')} <button type="button" class="btn btn-ghost" data-config-tontine="${t.id}" style="padding:2px 8px; font-size:11.5px;">${trad('désignez-vous')}</button></span>`
       : t.myRemainingToPay > 0
-        ? `<span>Reste à cotiser : <b class="amt-neg">${fmt(t.myRemainingToPay)}</b></span>`
-        : `<span>Cycle soldé : <b>plus rien à cotiser</b></span>`;
+        ? `<span>${trad('Reste à cotiser :')} <b class="amt-neg">${fmt(t.myRemainingToPay)}</b></span>`
+        : `<span>${trad('Cycle soldé :')} <b>${trad('plus rien à cotiser')}</b></span>`;
 
     const tourLabel = !tontineTracksMoney(t) || !t.myTurnRound ? '' :
       t.myTurnPassed
-        ? `<span>Votre tour est passé · prochain au tour <b>${t.myTurnRound}</b></span>`
+        ? `<span>${trad("Votre tour est passé · prochain au tour {n}", { n: `<b>${t.myTurnRound}</b>` })}</span>`
         : t.myTurnRound === t.currentRound
-          ? `<span><b>C'est votre tour</b></span>`
-          : `<span>Votre tour : tour <b>${t.myTurnRound}</b> (dans ${t.myTurnRound - t.currentRound} tour(s))</span>`;
+          ? `<span><b>${trad("C'est votre tour")}</b></span>`
+          : `<span>${trad("Votre tour : tour {n} (dans {reste} tour(s))", { n: `<b>${t.myTurnRound}</b>`, reste: t.myTurnRound - t.currentRound })}</span>`;
 
     // Caisse de secours (migrations/035). Affichée dès que le groupe est
     // configuré, même à zéro : c'est là qu'on verse, et ne rien montrer
@@ -12715,11 +13176,11 @@ function renderTontines(){
     // cycle, quel que soit mon rôle.
     const bilanBlock = !tontineTracksMoney(t) ? '' : `
       <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--grid);">
-        <div class="sub" style="margin:0 0 6px;">📊 Votre position dans le cycle</div>
+        <div class="sub" style="margin:0 0 6px;">📊 ${trad('Votre position dans le cycle')}</div>
         <div class="project-stats-row" style="gap:16px;">
-          <span>Versé : <b>${fmt(t.myContributed)}</b></span>
-          <span>Reçu : <b>${fmt(t.myReceived)}</b></span>
-          <span>Reste à verser : <b class="${t.myRemainingToPay > 0 ? 'amt-neg' : ''}">${fmt(t.myRemainingToPay)}</b></span>
+          <span>${trad('Versé :')} <b>${fmt(t.myContributed)}</b></span>
+          <span>${trad('Reçu :')} <b>${fmt(t.myReceived)}</b></span>
+          <span>${trad('Reste à verser :')} <b class="${t.myRemainingToPay > 0 ? 'amt-neg' : ''}">${fmt(t.myRemainingToPay)}</b></span>
         </div>
       </div>`;
 
@@ -12730,30 +13191,30 @@ function renderTontines(){
     const ecart = t.expectedHeld === null ? null : Math.round(t.position - t.expectedHeld);
     const controleBlock = (!tontineTracksMoney(t) || ecart === null) ? '' : `
       <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--grid);">
-        <div class="sub" style="margin:0 0 6px;">🔐 Contrôle de caisse (vous êtes collecteur)</div>
+        <div class="sub" style="margin:0 0 6px;">🔐 ${trad('Contrôle de caisse (vous êtes collecteur)')}</div>
         <div class="project-stats-row" style="gap:16px;">
-          <span>Vous détenez : <b>${fmt(t.position)}</b></span>
-          <span>Attendu : <b>${fmt(t.expectedHeld)}</b></span>
+          <span>${trad('Vous détenez :')} <b>${fmt(t.position)}</b></span>
+          <span>${trad('Attendu :')} <b>${fmt(t.expectedHeld)}</b></span>
           <span>${ecart === 0
-            ? '<b style="color:var(--good);">✓ les comptes tombent juste</b>'
-            : `<b class="amt-neg">Écart de ${fmt(Math.abs(ecart))}</b>`}</span>
+            ? `<b style="color:var(--good);">${trad('✓ les comptes tombent juste')}</b>`
+            : `<b class="amt-neg">${trad("Écart de {montant}", { montant: fmt(Math.abs(ecart)) })}</b>`}</span>
         </div>
-        <div class="sub" style="margin:4px 0 0;">Cet argent appartient au groupe : il revient au bénéficiaire du tour.</div>
+        <div class="sub" style="margin:4px 0 0;">${trad('Cet argent appartient au groupe : il revient au bénéficiaire du tour.')}</div>
       </div>`;
 
     const caisseBlock = !tontineTracksMoney(t) ? '' : `
       <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--grid);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
-            <div class="sub" style="margin:0;">🛟 Caisse de secours</div>
+            <div class="sub" style="margin:0;">🛟 ${trad('Caisse de secours')}</div>
             <div class="project-stats-row" style="gap:16px; margin-top:4px;">
-              <span>Le groupe détient : <b>${fmt(t.caisseBalance)}</b></span>
-              <span>Vous y avez versé : <b>${fmt(t.caisseContributed)}</b></span>
+              <span>${trad('Le groupe détient :')} <b>${fmt(t.caisseBalance)}</b></span>
+              <span>${trad('Vous y avez versé :')} <b>${fmt(t.caisseContributed)}</b></span>
             </div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-ghost" data-caisse-verser="${t.id}" style="padding:5px 10px; font-size:12px;">+ Verser</button>
-            ${t.caisseBalance > 0 ? `<button class="btn btn-ghost" data-caisse-secours="${t.id}" style="padding:5px 10px; font-size:12px;">Secours</button>` : ''}
+            <button class="btn btn-ghost" data-caisse-verser="${t.id}" style="padding:5px 10px; font-size:12px;">${trad('+ Verser')}</button>
+            ${t.caisseBalance > 0 ? `<button class="btn btn-ghost" data-caisse-secours="${t.id}" style="padding:5px 10px; font-size:12px;">${trad('Secours')}</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -12762,36 +13223,36 @@ function renderTontines(){
     <div class="tontine-card">
       <div class="tontine-head">
         <div>
-          <h3>${escapeHtml(t.name)} ${due ? `<span class="status-tag status-${due.cls}">${due.label}</span>` : `<span class="status-tag status-good">✓ Tour complet — prêt à clôturer</span>`}</h3>
+          <h3>${escapeHtml(t.name)} ${due ? `<span class="status-tag status-${due.cls}">${due.label}</span>` : `<span class="status-tag status-good">${trad('✓ Tour complet — prêt à clôturer')}</span>`}</h3>
           <div class="tontine-meta">
-            <span>Cotisation : <b>${fmt(t.amount)}</b></span>
-            <span>Fréquence : <b>${escapeHtml(t.freq)}</b></span>
-            <span>Membres : <b>${t.members.length}</b></span>
-            <span>Tour actuel : <b>${t.currentRound}</b></span>
-            <span>Collecté : <b>${fmt(collected)}</b> / ${fmt(total)}</span>
+            <span>${trad('Cotisation :')} <b>${fmt(t.amount)}</b></span>
+            <span>${trad('Fréquence :')} <b>${escapeHtml(trad(t.freq))}</b></span>
+            <span>${trad('Membres :')} <b>${t.members.length}</b></span>
+            <span>${trad('Tour actuel :')} <b>${t.currentRound}</b></span>
+            <span>${trad('Collecté :')} <b>${fmt(collected)}</b> / ${fmt(total)}</span>
             ${positionLabel}
             ${tourLabel}
           </div>
         </div>
         <div style="display:flex; align-items:flex-start; gap:10px;">
           <div class="beneficiary-box">
-            <div class="t">Bénéficiaire de ce tour</div>
+            <div class="t">${trad('Bénéficiaire de ce tour')}</div>
             <div class="n">${escapeHtml(beneficiary)}</div>
           </div>
-          <button class="btn btn-ghost" data-edit-tontine="${t.id}" title="Modifier ce groupe" style="padding:5px 10px; font-size:12px;">✏️ Modifier</button>
-          <button class="btn-danger" data-del-tontine="${t.id}" title="Supprimer définitivement ce groupe" style="padding:5px 10px; font-size:12px;">🗑️ Supprimer</button>
+          <button class="btn btn-ghost" data-edit-tontine="${t.id}" title="${trad('Modifier ce groupe')}" style="padding:5px 10px; font-size:12px;">${trad('✏️ Modifier')}</button>
+          <button class="btn-danger" data-del-tontine="${t.id}" title="${trad('Supprimer définitivement ce groupe')}" style="padding:5px 10px; font-size:12px;">${trad('🗑️ Supprimer')}</button>
         </div>
       </div>
       <div class="bar-track" style="margin-bottom:14px;"><div class="bar-fill" style="width:${paidCount/t.members.length*100}%; background:var(--s1);"></div></div>
       <div class="members-list">${membersHtml}</div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
-        <div style="font-size:12.5px; color:var(--text-muted);">${paidCount}/${t.members.length} membres ont cotisé ce tour</div>
-        <button class="btn btn-primary" data-close-round="${t.id}" ${paidCount<t.members.length?'disabled style="opacity:.45; cursor:not-allowed;"':''}>Clôturer le tour &amp; verser à ${escapeHtml(beneficiary)}</button>
+        <div style="font-size:12.5px; color:var(--text-muted);">${trad("{n} membres ont cotisé ce tour", { n: paidCount + '/' + t.members.length })}</div>
+        <button class="btn btn-primary" data-close-round="${t.id}" ${paidCount<t.members.length?'disabled style="opacity:.45; cursor:not-allowed;"':''}>${trad("Clôturer le tour &amp; verser à {nom}", { nom: escapeHtml(beneficiary) })}</button>
       </div>
       ${bilanBlock}
       ${controleBlock}
       ${caisseBlock}
-      ${t.history.length ? `<div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--grid);"><div class="sub" style="margin-bottom:8px;">Historique des tours</div><div class="legend">${historyHtml}</div></div>` : ''}
+      ${t.history.length ? `<div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--grid);"><div class="sub" style="margin-bottom:8px;">${trad('Historique des tours')}</div><div class="legend">${historyHtml}</div></div>` : ''}
     </div>`;
   }).join('');
 
@@ -12821,7 +13282,7 @@ function renderTontines(){
         const { tontine } = await apiFetch('/api/tontines/' + t.id + '/contributions', { method:'POST', auth:true, body:{ memberId, paid: newPaid } });
         await applyTontineUpdate(t, tontine);
       } catch(err){
-        reportError('Mise à jour impossible : ', err);
+        reportError(trad('Mise à jour impossible : '), err);
         btn.disabled = false;
       }
     });
@@ -12835,7 +13296,7 @@ function renderTontines(){
       // important, il mérite mieux qu'une boîte de dialogue du navigateur.
       if(tontineTracksMoney(t) && beneficiary === t.myMemberName){
         if(!activeAccounts().some(a => a.id !== t.accountId)){
-          reportError('Encaissement impossible : ', new Error("vous n'avez aucun autre compte pour recevoir la cagnotte."));
+          reportError(trad('Encaissement impossible : '), new Error(trad("vous n'avez aucun autre compte pour recevoir la cagnotte.")));
           return;
         }
         openTontinePayoutDialog(t, beneficiary);
@@ -12846,7 +13307,7 @@ function renderTontines(){
         const { tontine } = await apiFetch('/api/tontines/' + t.id + '/close-round', { method:'POST', auth:true, body: {} });
         await applyTontineUpdate(t, tontine);
       } catch(err){
-        reportError('Clôture impossible : ', err);
+        reportError(trad('Clôture impossible : '), err);
         btn.disabled = false;
       }
     });
@@ -12868,10 +13329,10 @@ function renderTontines(){
     btn.addEventListener('click', async ()=>{
       const t = state.tontines.find(x=>x.id===btn.dataset.delTontine);
       const ok = await demanderConfirmation({
-        titre: `Supprimer définitivement le groupe « ${t.name} » ?`,
-        corps: "Les membres, les cotisations et tout l'historique des tours seront effacés. Contrairement à la suppression d'un projet, celle-ci ne détache pas des données : elle les supprime.",
-        confirmer: 'Supprimer le groupe', danger: true,
-        avertissement: 'Rien de ce groupe ne pourra être retrouvé.',
+        titre: trad("Supprimer définitivement le groupe « {nom} » ?", { nom: t.name }),
+        corps: trad("Les membres, les cotisations et tout l'historique des tours seront effacés. Contrairement à la suppression d'un projet, celle-ci ne détache pas des données : elle les supprime."),
+        confirmer: trad('Supprimer le groupe'), danger: true,
+        avertissement: trad('Rien de ce groupe ne pourra être retrouvé.'),
       });
       if(!ok) return;
       btn.disabled = true;
@@ -12881,7 +13342,7 @@ function renderTontines(){
         if(editingTontineId === t.id) exitTontineEditMode();
         renderTontines();
       } catch(err){
-        reportError('Suppression impossible : ', err);
+        reportError(trad('Suppression impossible : '), err);
         btn.disabled = false;
       }
     });
@@ -13709,20 +14170,20 @@ function generateInsights(){
     const spent = spentByCategory(b.category);
     const pct = spent/b.limit;
     if(pct > 1){
-      insights.push({icon:'⚠️', status:'critical', title:`Budget ${b.category} dépassé`, text:`Vous avez dépensé ${fmt(spent)} sur une limite de ${fmt(b.limit)} (${Math.round(pct*100)}%). Ajustez vos dépenses ou révisez la limite pour le mois prochain.`});
+      insights.push({icon:'⚠️', status:'critical', title:trad("Budget {nom} dépassé", { nom: libelleCategorie(b.category) }), text:trad("Vous avez dépensé {montant} sur une limite de {limite} ({pct}%). Ajustez vos dépenses ou révisez la limite pour le mois prochain.", { montant: fmt(spent), limite: fmt(b.limit), pct: Math.round(pct*100) })});
     } else if(pct === 1){
-      insights.push({icon:'⚠️', status:'warning', title:`Budget ${b.category} atteint`, text:`Vous avez utilisé exactement la limite prévue (${fmt(b.limit)}). Toute nouvelle dépense ce mois-ci la dépasserait.`});
+      insights.push({icon:'⚠️', status:'warning', title:trad("Budget {nom} atteint", { nom: libelleCategorie(b.category) }), text:trad("Vous avez utilisé exactement la limite prévue ({limite}). Toute nouvelle dépense ce mois-ci la dépasserait.", { limite: fmt(b.limit) })});
     } else if(pct >= 0.9){
-      insights.push({icon:'⚠️', status:'warning', title:`Budget ${b.category} presque atteint`, text:`${Math.round(pct*100)}% de la limite (${fmt(b.limit)}) déjà utilisée. Il vous reste ${fmt(b.limit-spent)} pour ce mois.`});
+      insights.push({icon:'⚠️', status:'warning', title:trad("Budget {nom} presque atteint", { nom: libelleCategorie(b.category) }), text:trad("{pct}% de la limite ({limite}) déjà utilisée. Il vous reste {reste} pour ce mois.", { pct: Math.round(pct*100), limite: fmt(b.limit), reste: fmt(b.limit-spent) })});
     }
   });
 
   if(margin < 0){
-    insights.push({icon:'🔴', status:'critical', title:'Solde du mois négatif', text:`Vos dépenses dépassent vos revenus de ${fmt(-margin)}. Identifiez les postes à réduire en priorité (voir le module Budget).`});
+    insights.push({icon:'🔴', status:'critical', title:trad('Solde du mois négatif'), text:trad("Vos dépenses dépassent vos revenus de {montant}. Identifiez les postes à réduire en priorité (voir le module Budget).", { montant: fmt(-margin) })});
   } else if(marginPct < 0.1 && rev>0){
-    insights.push({icon:'🟡', status:'warning', title:'Marge de manœuvre faible', text:`Il ne vous reste que ${fmt(margin)} après dépenses, soit ${Math.round(marginPct*100)}% de vos revenus. Une marge de sécurité plus large est recommandée.`});
+    insights.push({icon:'🟡', status:'warning', title:trad('Marge de manœuvre faible'), text:trad("Il ne vous reste que {montant} après dépenses, soit {pct}% de vos revenus. Une marge de sécurité plus large est recommandée.", { montant: fmt(margin), pct: Math.round(marginPct*100) })});
   } else if(rev>0){
-    insights.push({icon:'✅', status:'good', title:'Solde positif ce mois-ci', text:`Vous dégagez ${fmt(margin)} de marge (${Math.round(marginPct*100)}% des revenus). C'est le bon moment pour renforcer votre épargne.`});
+    insights.push({icon:'✅', status:'good', title:trad('Solde positif ce mois-ci'), text:trad("Vous dégagez {montant} de marge ({pct}% des revenus). C'est le bon moment pour renforcer votre épargne.", { montant: fmt(margin), pct: Math.round(marginPct*100) })});
   }
 
   const sortedCats = monthCategoryTotals();
@@ -13730,7 +14191,7 @@ function generateInsights(){
     const [topCat, topVal] = sortedCats[0];
     const share = topVal/dep;
     if(share >= 0.35){
-      insights.push({icon:'📊', status:'info', title:`${topCat} concentre vos dépenses`, text:`${Math.round(share*100)}% de vos dépenses du mois passent dans "${topCat}" (${fmt(topVal)}). Vérifiez si cette part reste soutenable sur la durée.`});
+      insights.push({icon:'📊', status:'info', title:trad("{nom} concentre vos dépenses", { nom: libelleCategorie(topCat) }), text:trad("{pct}% de vos dépenses du mois passent dans \"{nom}\" ({montant}). Vérifiez si cette part reste soutenable sur la durée.", { pct: Math.round(share*100), nom: libelleCategorie(topCat), montant: fmt(topVal) })});
     }
   }
 
@@ -13739,16 +14200,16 @@ function generateInsights(){
     const months = monthsUntil(g.deadline);
     const monthly = remaining/months;
     if(rev>0 && monthly > rev*0.3){
-      insights.push({icon:'🎯', status:'warning', title:`Objectif "${g.name}" ambitieux`, text:`Pour tenir l'échéance du ${g.deadline}, il faudrait épargner ${fmt(monthly)}/mois, soit plus de 30% de vos revenus actuels. Envisagez de repousser la date cible.`});
+      insights.push({icon:'🎯', status:'warning', title:trad("Objectif \"{nom}\" ambitieux", { nom: g.name }), text:trad("Pour tenir l'échéance du {date}, il faudrait épargner {montant}/mois, soit plus de 30% de vos revenus actuels. Envisagez de repousser la date cible.", { date: g.deadline, montant: fmt(monthly) })});
     } else {
-      insights.push({icon:'🎯', status:'good', title:`Objectif "${g.name}" sur la bonne voie`, text:`Un versement de ${fmt(monthly)}/mois vous permettra d'atteindre ${fmt(g.target)} avant le ${g.deadline}.`});
+      insights.push({icon:'🎯', status:'good', title:trad("Objectif \"{nom}\" sur la bonne voie", { nom: g.name }), text:trad("Un versement de {montant}/mois vous permettra d'atteindre {cible} avant le {date}.", { montant: fmt(monthly), cible: fmt(g.target), date: g.deadline })});
     }
   });
 
   state.tontines.forEach(t=>{
     const unpaid = t.members.filter(m=>!t.paidThisRound[m]);
     if(unpaid.length){
-      insights.push({icon:'👥', status:'info', title:`Tontine "${t.name}" — cotisations en attente`, text:`${unpaid.length} membre(s) n'ont pas encore cotisé pour le tour ${t.currentRound} : ${unpaid.join(', ')}.`});
+      insights.push({icon:'👥', status:'info', title:trad("Tontine \"{nom}\" — cotisations en attente", { nom: t.name }), text:trad("{n} membre(s) n'ont pas encore cotisé pour le tour {tour} : {noms}.", { n: unpaid.length, tour: t.currentRound, noms: unpaid.join(', ') })});
     }
   });
 
@@ -13763,11 +14224,11 @@ function renderAssistant(){
     <div class="insight-card">
       <div class="insight-icon ${i.status}">${i.icon}</div>
       <div class="insight-body"><h4>${escapeHtml(i.title)}</h4><p>${escapeHtml(i.text)}</p></div>
-    </div>`).join('') : '<div class="empty-state">Pas encore assez de données pour générer des recommandations.</div>';
+    </div>`).join('') : `<div class="empty-state">${trad("Pas encore assez de données pour générer des recommandations.")}</div>`;
 
   if(!chatInitialized){
     chatInitialized = true;
-    pushChatMessage('assistant', "Bonjour ! Je suis votre assistant financier POOSSER. Posez-moi une question sur votre budget, votre épargne ou votre solde — je réponds à partir des données de votre compte.");
+    pushChatMessage('assistant', trad("Bonjour ! Je suis votre assistant financier POOSSER. Posez-moi une question sur votre budget, votre épargne ou votre solde — je réponds à partir des données de votre compte."));
     renderChatSuggestions();
   }
   renderChatMessages();
@@ -13784,7 +14245,7 @@ function renderChatMessages(){
 }
 
 function renderChatSuggestions(){
-  const suggestions = ["Quel est mon solde ?", "Comment se porte mon budget Alimentation ?", ...(tontineOn ? ["Dois-je m'inquiéter pour mes tontines ?"] : []), "Combien dois-je épargner pour mon fonds d'urgence ?"];
+  const suggestions = [trad("Quel est mon solde ?"), trad("Comment se porte mon budget Alimentation ?"), ...(tontineOn ? [trad("Dois-je m'inquiéter pour mes tontines ?")] : []), trad("Combien dois-je épargner pour mon fonds d'urgence ?")];
   document.getElementById('chatSuggestions').innerHTML = suggestions.map(s=>`<button type="button" class="chip" data-suggest="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('');
   document.querySelectorAll('[data-suggest]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
@@ -13796,55 +14257,56 @@ function renderChatSuggestions(){
 
 function answerQuestion(q){
   const lower = q.toLowerCase();
+  const en = langue === 'en';
   const rev = totalRevenu(), dep = totalDepense(), solde = rev-dep;
 
-  if(/(solde|balance|combien.*reste|situation)/.test(lower)){
-    return `Votre solde du mois est de ${fmt(solde)} (revenus : ${fmt(rev)}, dépenses : ${fmt(dep)}). ${solde>=0 ? "Vous êtes dans le positif, bravo !" : "Attention, vos dépenses dépassent vos revenus ce mois-ci."}`;
+  if((en ? /(balance|how much.*left|situation)/ : /(solde|balance|combien.*reste|situation)/).test(lower)){
+    return `${trad('Votre solde du mois est de {solde} (revenus : {revenus}, dépenses : {depenses}).', { solde: fmt(solde), revenus: fmt(rev), depenses: fmt(dep) })} ${solde>=0 ? trad("Vous êtes dans le positif, bravo !") : trad("Attention, vos dépenses dépassent vos revenus ce mois-ci.")}`;
   }
   for(const cat of depenseCategories()){
-    if(lower.includes(cat.toLowerCase())){
+    if(lower.includes(cat.toLowerCase()) || lower.includes(libelleCategorie(cat).toLowerCase())){
       const budget = state.budgets.find(b=>b.category===cat);
       const spent = spentByCategory(cat);
       if(budget){
         const pct = Math.round(spent/budget.limit*100);
-        return `Pour "${cat}", vous avez dépensé ${fmt(spent)} sur une limite de ${fmt(budget.limit)} (${pct}%). ${pct>=90 ? "C'est proche ou au-delà de la limite, soyez vigilant." : "Vous êtes dans les clous."}`;
+        return `${trad('Pour "{nom}", vous avez dépensé {montant} sur une limite de {limite} ({pct}%).', { nom: libelleCategorie(cat), montant: fmt(spent), limite: fmt(budget.limit), pct })} ${pct>=90 ? trad("C'est proche ou au-delà de la limite, soyez vigilant.") : trad("Vous êtes dans les clous.")}`;
       }
-      return `Vous avez dépensé ${fmt(spent)} en "${cat}" ce mois-ci. Aucune limite de budget n'est encore définie pour cette catégorie — vous pouvez en créer une dans le module Budget.`;
+      return trad("Vous avez dépensé {montant} en \"{nom}\" ce mois-ci. Aucune limite de budget n'est encore définie pour cette catégorie — vous pouvez en créer une dans le module Budget.", { montant: fmt(spent), nom: libelleCategorie(cat) });
     }
   }
-  if(/tontine/.test(lower)){
-    if(!tontineOn) return "La tontine est en pause et reviendra plus tard, plus complète. En attendant, notez vos cotisations comme des dépenses, dans la catégorie Tontine.";
-    if(!state.tontines.length) return "Vous n'avez pas encore de groupe de tontine enregistré. Créez-en un dans le module Tontine.";
+  if((en ? /njangi|tontine/ : /tontine/).test(lower)){
+    if(!tontineOn) return trad("La tontine est en pause et reviendra plus tard, plus complète. En attendant, notez vos cotisations comme des dépenses, dans la catégorie Tontine.");
+    if(!state.tontines.length) return trad("Vous n'avez pas encore de groupe de tontine enregistré. Créez-en un dans le module Tontine.");
     return state.tontines.map(t=>{
       const unpaid = t.members.filter(m=>!t.paidThisRound[m]);
-      return `"${t.name}" : tour ${t.currentRound}, cotisation ${fmt(t.amount)}. ${unpaid.length ? unpaid.length+" membre(s) n'ont pas encore cotisé ("+unpaid.join(', ')+")." : "Tout le monde a cotisé pour ce tour, vous pouvez clôturer et verser le bénéficiaire."}`;
+      return `"${t.name}"${deuxPoints()}${trad('tour {n}, cotisation {montant}.', { n: t.currentRound, montant: fmt(t.amount) })} ${unpaid.length ? trad("{n} membre(s) n'ont pas encore cotisé ({noms}).", { n: unpaid.length, noms: unpaid.join(', ') }) : trad("Tout le monde a cotisé pour ce tour, vous pouvez clôturer et verser le bénéficiaire.")}`;
     }).join(' ');
   }
-  if(/(épargn|objectif|fonds)/.test(lower)){
-    if(!state.goals.length) return "Vous n'avez pas encore défini d'objectif d'épargne. Rendez-vous dans le module Épargne pour en créer un.";
+  if((en ? /(sav|goal|fund)/ : /(épargn|objectif|fonds)/).test(lower)){
+    if(!state.goals.length) return trad("Vous n'avez pas encore défini d'objectif d'épargne. Rendez-vous dans le module Épargne pour en créer un.");
     return state.goals.map(g=>{
       const remaining = Math.max(g.target-g.current,0);
       const monthly = remaining/monthsUntil(g.deadline);
       const host = g.accountId ? accountById(g.accountId) : null;
-      const ou = host ? ` Cet argent est réservé sur ${host.name}.` : '';
-      return `"${g.name}" : ${fmt(g.current)} sur ${fmt(g.target)} (${Math.round(g.current/g.target*100)}%).${ou}${remaining > 0 ? ` Versement suggéré : ${fmt(monthly)}/mois jusqu'au ${g.deadline}.` : ' Objectif atteint.'}`;
+      const ou = host ? ' ' + trad('Cet argent est réservé sur {compte}.', { compte: libelleCompte(host) }) : '';
+      return `"${g.name}"${deuxPoints()}${trad('{montant} sur {cible}', { montant: fmt(g.current), cible: fmt(g.target) })} (${Math.round(g.current/g.target*100)}%).${ou}${remaining > 0 ? ' ' + trad("Versement suggéré : {montant}/mois jusqu'au {date}.", { montant: fmt(monthly), date: g.deadline }) : ' ' + trad('Objectif atteint.')}`;
     }).join(' ');
   }
-  if(/(planner|événement|rendez-vous|échéance|agenda)/.test(lower)){
+  if((en ? /(planner|event|due|upcoming|calendar)/ : /(planner|événement|rendez-vous|échéance|agenda)/).test(lower)){
     const upcoming = state.plannerEvents.filter(e=>e.status!=='realise');
-    if(!upcoming.length) return "Aucun événement financier à venir dans votre agenda.";
+    if(!upcoming.length) return trad("Aucun événement financier à venir dans votre agenda.");
     const late = upcoming.filter(e=>e.date<todayISO(0));
-    return `Vous avez ${upcoming.length} événement(s) à venir dans votre planner. ${late.length ? late.length+" sont en retard, pensez à les traiter." : "Aucun retard, tout est à jour."}`;
+    return `${trad('Vous avez {n} événement(s) à venir dans votre planner.', { n: upcoming.length })} ${late.length ? trad('{n} sont en retard, pensez à les traiter.', { n: late.length }) : trad("Aucun retard, tout est à jour.")}`;
   }
-  if(/(revenu|salaire|gagn)/.test(lower)){
-    return `Vos revenus du mois s'élèvent à ${fmt(rev)}, répartis sur ${currentMonthTx().filter(t=>t.type==='revenu').length} mouvement(s).`;
+  if((en ? /(income|salary|earn)/ : /(revenu|salaire|gagn)/).test(lower)){
+    return trad("Vos revenus du mois s'élèvent à {montant}, répartis sur {n} mouvement(s).", { montant: fmt(rev), n: currentMonthTx().filter(t=>t.type==='revenu').length });
   }
-  if(/(dépense|dépens)/.test(lower)){
+  if((en ? /(expense|spen[dt])/ : /(dépense|dépens)/).test(lower)){
     const topCat = monthCategoryTotals()[0];
-    return `Vos dépenses du mois totalisent ${fmt(dep)}. ${topCat ? "Le principal poste est \""+topCat[0]+"\" avec "+fmt(topCat[1])+"." : ""}`;
+    return `${trad('Vos dépenses du mois totalisent {montant}.', { montant: fmt(dep) })} ${topCat ? trad('Le principal poste est "{nom}" avec {montant}.', { nom: libelleCategorie(topCat[0]), montant: fmt(topCat[1]) }) : ""}`;
   }
 
-  return "Je peux vous renseigner sur votre solde, vos budgets par catégorie, votre épargne ou vos échéances. Essayez par exemple : \"Comment se porte mon budget Transport ?\"";
+  return trad("Je peux vous renseigner sur votre solde, vos budgets par catégorie, votre épargne ou vos échéances. Essayez par exemple : \"Comment se porte mon budget Transport ?\"");
 }
 
 // Résumé des finances déjà calculé côté client, envoyé tel quel à
@@ -14403,7 +14865,7 @@ function renderStatsAnomalies(){
     return `
     <div class="event-row">
       <div class="event-info">
-        <div class="event-title">${escapeHtml(a.note) || escapeHtml(libelleCategorie(a.category))} <span class="status-tag status-${cls}">${a.z>=0?'+':''}${a.z.toFixed(1)} ${trad('écart-type')}</span></div>
+        <div class="event-title">${escapeHtml(libelleNote(a)) || escapeHtml(libelleCategorie(a.category))} <span class="status-tag status-${cls}">${a.z>=0?'+':''}${a.z.toFixed(1)} ${trad('écart-type')}</span></div>
         <div class="event-meta">${escapeHtml(a.date)} · ${escapeHtml(libelleCategorie(a.category))} · ${trad('Habituellement autour de {montant} (± {ecart})', { montant: fmt(a.categoryMean), ecart: fmt(a.categoryStdDev) })}</div>
       </div>
       <div class="event-amount amt-neg">- ${fmt(a.amount)}</div>

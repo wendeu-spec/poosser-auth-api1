@@ -31,6 +31,7 @@ import { moveProjectCaisse } from "../services/projectCaisseService.js";
 import * as rubriques from "../services/rubriqueService.js";
 import * as tontines from "../services/tontineService.js";
 import * as plannerEvents from "../services/plannerEventService.js";
+import { resolveLocale } from "../i18n/index.js";
 import { askAssistant } from "../services/assistantService.js";
 import * as budgetProposals from "../services/budgetProposalService.js";
 import * as accounts from "../services/accountService.js";
@@ -497,7 +498,7 @@ businessRouter.post("/feedback", validateBody(feedbackSchema), async (req, res) 
 });
 
 businessRouter.post("/assistant/ask", validateBody(askAssistantSchema), async (req, res) => {
-  const result = await askAssistant(req.auth!.userId, req.body.question, req.body.context);
+  const result = await askAssistant(req.auth!.userId, req.body.question, req.body.context, resolveLocale(req));
   res.json(result);
 });
 

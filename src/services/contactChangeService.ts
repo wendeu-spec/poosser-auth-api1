@@ -6,6 +6,7 @@ import { logger } from "../lib/logger.js";
 import { checkRateLimit, reserveCodeAttempt } from "./rateLimiter.js";
 import { cancelPinResetLinks } from "./pinResetLinkService.js";
 import { emailProvider } from "./email/index.js";
+import { asLocale, type Locale } from "../i18n/index.js";
 import { recordSmsFailed, recordSmsSent } from "../lib/healthMonitor.js";
 
 /**
@@ -38,12 +39,12 @@ export function maskEmail(email: string): string {
   return `${visible}***@${domain}`;
 }
 
-async function accountContact(userId: string): Promise<{ email: string | null; phone: string } | null> {
-  const { rows } = await pool.query<{ email: string | null; phone_e164: string }>(
-    `SELECT p.email, u.phone_e164 FROM users u JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`,
+async function accountContact(userId: string): Promise<{ email: string | null; phone: string; locale: Locale } | null> {
+  const { rows } = await pool.query<{ email: string | null; phone_e164: string; locale: string }>(
+    `SELECT p.email, p.locale, u.phone_e164 FROM users u JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`,
     [userId],
   );
-  return rows[0] ? { email: rows[0].email, phone: rows[0].phone_e164 } : null;
+  return rows[0] ? { email: rows[0].email, phone: rows[0].phone_e164, locale: asLocale(rows[0].locale) } : null;
 }
 
 async function assertNotRateLimited(userId: string, target: string): Promise<void> {
@@ -68,6 +69,7 @@ async function createAndSendCode(
   purpose: ChangePurpose,
   sendTo: string,
   newPhone: string | null,
+  locale: Locale,
 ): Promise<ChangeCodeRequestResult> {
   const code = generateOtpCode();
   const codeHash = await hashShortSecret(code);
@@ -83,7 +85,7 @@ async function createAndSendCode(
   });
 
   try {
-    await emailProvider.sendOtp(sendTo, code, purpose);
+    await emailProvider.sendOtp(sendTo, code, purpose, locale);
     recordSmsSent();
   } catch (err) {
     recordSmsFailed((err as { code?: string }).code);
@@ -134,9 +136,42 @@ async function notify(email: string, subject: string, paragraphs: string[]): Pro
   }
 }
 
-const SI_CE_N_EST_PAS_VOUS =
-  "Si ce n'est pas vous, changez tout de suite votre code PIN dans POOSSER (Paramètres, Sécurité) " +
-  "et prévenez l'équipe POOSSER depuis Paramètres, « Votre avis ».";
+/** Avertissements envoyés après un changement, dans la langue du compte. */
+const AVERTISSEMENTS: Record<Locale, {
+  bonjour: string;
+  siCeNestPasVous: string;
+  emailSujet: string;
+  emailChange: (nouvelle: string) => string;
+  numeroSujet: string;
+  numeroChange: (fin: string) => string;
+}> = {
+  fr: {
+    bonjour: "Bonjour,",
+    siCeNestPasVous:
+      "Si ce n'est pas vous, changez tout de suite votre code PIN dans POOSSER (Paramètres, Sécurité) " +
+      "et prévenez l'équipe POOSSER depuis Paramètres, « Votre avis ».",
+    emailSujet: "L'adresse e-mail de votre compte POOSSER a changé",
+    emailChange: (nouvelle) =>
+      `L'adresse e-mail de votre compte POOSSER vient d'être remplacée par ${nouvelle}. ` +
+      "Cette adresse-ci ne recevra plus les messages de POOSSER.",
+    numeroSujet: "Le numéro de votre compte POOSSER a changé",
+    numeroChange: (fin) =>
+      `Le numéro de téléphone de votre compte POOSSER a été changé. Pour vous connecter, utilisez désormais le numéro se terminant par ${fin}.`,
+  },
+  en: {
+    bonjour: "Hello,",
+    siCeNestPasVous:
+      "If this was not you, change your PIN in POOSSER right away (Settings, Security) " +
+      "and tell the POOSSER team under Settings, “Your feedback”.",
+    emailSujet: "The email address of your POOSSER account has changed",
+    emailChange: (nouvelle) =>
+      `The email address of your POOSSER account has just been replaced by ${nouvelle}. ` +
+      "This address will no longer receive messages from POOSSER.",
+    numeroSujet: "The phone number of your POOSSER account has changed",
+    numeroChange: (fin) =>
+      `The phone number of your POOSSER account has been changed. From now on, sign in with the number ending in ${fin}.`,
+  },
+};
 
 // ---------------------------------------------------------------------------
 // Adresse e-mail
@@ -153,7 +188,7 @@ export async function requestEmailChange(userId: string, rawEmail: string): Prom
   const { rows } = await pool.query(`SELECT 1 FROM user_profiles WHERE email = $1 AND user_id <> $2`, [email, userId]);
   if (rows[0]) throw Errors.emailAlreadyRegistered();
 
-  return createAndSendCode(userId, "email_change", email, null);
+  return createAndSendCode(userId, "email_change", email, null, contact.locale);
 }
 
 export async function confirmEmailChange(userId: string, code: string): Promise<{ oldEmail: string | null; newEmail: string }> {
@@ -174,12 +209,8 @@ export async function confirmEmailChange(userId: string, code: string): Promise<
   }
 
   if (before.email && before.email.toLowerCase() !== newEmail.toLowerCase()) {
-    await notify(before.email, "L'adresse e-mail de votre compte POOSSER a changé", [
-      "Bonjour,",
-      `L'adresse e-mail de votre compte POOSSER vient d'être remplacée par ${maskEmail(newEmail)}. ` +
-        "Cette adresse-ci ne recevra plus les messages de POOSSER.",
-      SI_CE_N_EST_PAS_VOUS,
-    ]);
+    const textes = AVERTISSEMENTS[before.locale];
+    await notify(before.email, textes.emailSujet, [textes.bonjour, textes.emailChange(maskEmail(newEmail)), textes.siCeNestPasVous]);
   }
   return { oldEmail: before.email, newEmail };
 }
@@ -200,7 +231,7 @@ export async function requestPhoneChange(userId: string, newPhoneE164: string): 
   const { rows } = await pool.query(`SELECT 1 FROM users WHERE phone_e164 = $1 AND id <> $2`, [newPhoneE164, userId]);
   if (rows[0]) throw Errors.phoneAlreadyRegistered();
 
-  return createAndSendCode(userId, "phone_change", contact.email, newPhoneE164);
+  return createAndSendCode(userId, "phone_change", contact.email, newPhoneE164, contact.locale);
 }
 
 export async function confirmPhoneChange(userId: string, code: string): Promise<{ oldPhone: string; newPhone: string }> {
@@ -221,10 +252,7 @@ export async function confirmPhoneChange(userId: string, code: string): Promise<
     throw err;
   }
 
-  await notify(email, "Le numéro de votre compte POOSSER a changé", [
-    "Bonjour,",
-    `Le numéro de téléphone de votre compte POOSSER a été changé. Pour vous connecter, utilisez désormais le numéro se terminant par ${newPhone.slice(-3)}.`,
-    SI_CE_N_EST_PAS_VOUS,
-  ]);
+  const textes = AVERTISSEMENTS[before.locale];
+  await notify(email, textes.numeroSujet, [textes.bonjour, textes.numeroChange(newPhone.slice(-3)), textes.siCeNestPasVous]);
   return { oldPhone: before.phone, newPhone };
 }
