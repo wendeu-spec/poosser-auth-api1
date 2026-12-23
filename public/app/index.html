@@ -10046,7 +10046,7 @@ function renderProjectDetail(){
     <div class="num" style="font-size:26px; font-weight:700; margin:4px 0 2px;">${fmt(caisse)}</div>
     <div class="sub" style="margin-bottom:12px;">${caisse > 0
       ? 'Argent mis de côté, prêt à être dépensé pour ce projet.'
-      : "Rien n'est mis de côté pour ce projet en ce moment."}</div>
+      : "Rien n'est mis de côté pour ce projet en ce moment."} La caisse est facultative : vous pouvez aussi payer directement depuis un compte.</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" class="btn btn-primary" id="projAlimenter">+ Alimenter depuis un compte</button>
       ${caisse > 0 ? '<button type="button" class="btn btn-ghost" id="projRendre">Rendre au compte</button>' : ''}
