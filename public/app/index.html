@@ -983,7 +983,7 @@
     </div>
     <!-- Traduction en cours : on prévient AVANT l'inscription, pour que
          personne ne découvre après coup une application encore en français. -->
-    <div class="auth-msg info" id="langNotice" lang="en" style="margin-bottom:14px;" hidden>The English version is in progress. After you sign in, most screens are still in French.</div>
+    <div class="auth-msg info" id="langNotice" lang="en" style="margin-bottom:14px;" hidden>The English version is in progress. After you sign in, the menu, Home and My transactions are in English; the other screens are still in French.</div>
 
     <div class="auth-tabs">
       <button type="button" class="auth-tab active" id="authTabLogin">Connexion</button>
@@ -1376,10 +1376,10 @@
         <div class="field tx-detail tx-half">
           <label for="txMethod">Méthode</label>
           <select id="txMethod">
-            <option>Mobile Money</option>
-            <option>Espèces</option>
-            <option>Virement bancaire</option>
-            <option>Autre</option>
+            <option value="Mobile Money">Mobile Money</option>
+            <option value="Espèces">Espèces</option>
+            <option value="Virement bancaire">Virement bancaire</option>
+            <option value="Autre">Autre</option>
           </select>
         </div>
         <div class="field tx-detail">
@@ -1458,9 +1458,9 @@
             <label>Méthode</label>
             <select id="txAdvMethod">
               <option value="">Toutes</option>
-              <option>Mobile Money</option>
-              <option>Espèces</option>
-              <option>Virement bancaire</option>
+              <option value="Mobile Money">Mobile Money</option>
+              <option value="Espèces">Espèces</option>
+              <option value="Virement bancaire">Virement bancaire</option>
             </select>
           </div>
           <div class="field">
@@ -3016,8 +3016,14 @@ const ADD_RUBRIQUE_OPTION_VALUE = '__add_rubrique__';
 function parNom(a, b){ return a.localeCompare(b, 'fr', { sensitivity: 'base' }); }
 function trierCategories(list){
   return [...new Set(list)].sort((a,b)=>
-    (a==='Autres') - (b==='Autres') || parNom(a, b));
+    (a==='Autres') - (b==='Autres') || parNom(libelleCategorie(a), libelleCategorie(b)));
 }
+// Les catégories et méthodes d'origine sont ENREGISTRÉES en français (budgets,
+// historique, serveur) : seule l'étiquette change avec la langue. Celles que
+// la personne a créées s'affichent telles quelles.
+function libelleCategorie(c){ return CATEGORIES_DEPENSE.includes(c) || CATEGORIES_REVENU.includes(c) ? trad(c) : c; }
+const METHODES = ['Mobile Money','Espèces','Virement bancaire','Autre'];
+function libelleMethode(m){ return METHODES.includes(m) ? trad(m) : m; }
 function depenseCategories(){
   return trierCategories([...CATEGORIES_DEPENSE, ...state.customCategories.map(c=>c.name)]);
 }
@@ -3246,9 +3252,9 @@ function authErrorMessage(err){
  * renvoie 'Last name' en anglais, 'Nom' en français, et le français quand la
  * traduction manque (jamais une clé technique à l'écran).
  *
- * Traduit pour l'instant : #authScreen et les messages d'erreur. Pour ajouter
- * un module : compléter TEXTES_EN, passer ses textes JS par trad(), puis
- * ajouter son conteneur à ZONES_TRADUITES.
+ * Traduit pour l'instant : #authScreen, le menu, l'accueil, « Mes opérations »
+ * et les fenêtres communes. Pour ajouter un module : compléter TEXTES_EN,
+ * passer ses textes JS par trad(), puis ajouter son conteneur à ZONES_APPLI.
  *
  * Le choix est gardé sur l'appareil (l'écran de connexion n'a pas encore de
  * profil) ET dans le profil (PATCH /auth/me { locale }). À la connexion, le
@@ -3256,6 +3262,10 @@ function authErrorMessage(err){
 const LANGUE_KEY = 'poosser.langue';
 const LANGUE_A_ENVOYER_KEY = 'poosser.langue.aEnvoyer';
 const ZONES_TRADUITES = ['authScreen'];
+// Écrans qui affichent des données (notes, noms de comptes…) : on n'y touche
+// qu'aux textes FIXES relevés au démarrage, avant toute donnée. Une note
+// « Transport » écrite par la personne ne doit jamais être traduite.
+const ZONES_APPLI = ['appSidebar', 'mobileTabbar', 'budgetProposalBanner', 'view-dashboard', 'view-transactions', 'planDialog', 'catDialog'];
 const TEXTES_EN = {
   "Où va votre argent": "Where your money goes",
   "Connexion": "Sign in",
@@ -3336,7 +3346,6 @@ const TEXTES_EN = {
   "Le stockage de ce navigateur refuse d'écrire (navigation privée, ou mémoire pleine). Notez-la ailleurs : POOSSER ne peut pas la garder.": "This browser will not save it (private browsing, or storage is full). Write it down somewhere else: POOSSER cannot keep it.",
   "⏳ Gardée sur ce téléphone": "⏳ Kept on this phone",
   "{montant} partira dès votre prochaine connexion. Elle sera rattachée à votre compte par défaut : vous pourrez la corriger ensuite.": "{montant} will be sent the next time you sign in. It will go to your default account; you can correct it afterwards.",
-  "Enregistrée dans votre profil. L'anglais est en cours : seuls la connexion, l'inscription et les messages d'erreur sont traduits pour l'instant.": "Saved to your profile. English is in progress: only sign-in, sign-up and error messages are translated for now.",
   "Langue gardée sur cet appareil": "Language kept on this device",
   "Elle sera enregistrée dans votre profil à votre prochaine connexion.": "It will be saved to your profile the next time you sign in.",
   "La caisse d'un projet ne sert qu'à payer les dépenses de ce projet. Elle se gère depuis la page du projet.": "A project fund can only pay for that project's expenses. Manage it from the project page.",
@@ -3369,6 +3378,395 @@ const TEXTES_EN = {
   "Compte introuvable.": "Account not found.",
   "Ce compte a déjà des mouvements : archivez-le plutôt que de le supprimer.": "This account already has movements: archive it instead of deleting it.",
   "Il faut garder au moins un compte actif.": "You must keep at least one active account.",
+  // Menu, accueil, « Mes opérations », fenêtres communes
+  "Accueil": "Home",
+  "Mes opérations": "My transactions",
+  "Où va mon argent": "Where my money goes",
+  "Comptes": "Accounts",
+  "Budget": "Budget",
+  "Projets": "Projects",
+  "Plus d'outils": "More tools",
+  "Épargne": "Savings",
+  "Tontine": "Njangi",
+  "Échéances": "Due dates",
+  "Assistant": "Assistant",
+  "Paramètres": "Settings",
+  "Déconnexion": "Log out",
+  "Mon abonnement": "My subscription",
+  "Navigation principale": "Main navigation",
+  "Menu": "Menu",
+  "Nouvelle opération": "New transaction",
+  "Ouvrir le menu": "Open the menu",
+  "Fermer le menu": "Close the menu",
+  "📋 Budget de": "📋 Budget for",
+  "prêt à valider": "ready to confirm",
+  "Repris de votre mois précédent — entièrement modifiable avant validation définitive.": "Copied from your previous month. You can change everything before you confirm.",
+  "Vérifier et valider": "Check and confirm",
+  "Ignorer ce mois": "Skip this month",
+  "Bonjour 👋 — voici la situation financière du mois en cours.": "Hello 👋 Here is how your money stands this month.",
+  "+ Nouvelle opération": "+ New transaction",
+  "Voir tout ›": "See all ›",
+  "Dernières opérations": "Latest transactions",
+  "Revenus vs Dépenses": "Income vs expenses",
+  "6 derniers mois, en FCFA": "Last 6 months, in FCFA",
+  "6 derniers mois, en {u}": "Last 6 months, in {u}",
+  "Revenus": "Income",
+  "Dépenses": "Expenses",
+  "Noter une opération": "Record a transaction",
+  "Voir mes opérations ↓": "See my transactions ↓",
+  "⭐ Favoris": "⭐ Favourites",
+  "Un tap remplit le formulaire": "One tap fills in the form",
+  "📋 Coller un SMS": "📋 Paste an SMS",
+  "🎤 Dicter": "🎤 Dictate",
+  "Message de confirmation MTN MoMo ou Orange Money": "MTN MoMo or Orange Money confirmation message",
+  "Appuyez longuement ici puis « Coller » : le formulaire se remplit tout seul.": "Press and hold here, then “Paste”: the form fills itself in.",
+  "Remplir le formulaire": "Fill in the form",
+  "Fermer": "Close",
+  "✏️ Modification du mouvement sélectionné — les changements remplacent l'ancienne saisie.": "✏️ Editing the selected transaction. Your changes replace the old entry.",
+  "Annuler": "Cancel",
+  "Type d'opération": "Transaction type",
+  "Montant": "Amount",
+  "Pour quoi ?": "What for?",
+  "D'où vient cet argent ?": "Where does this money come from?",
+  "Payé avec": "Paid with",
+  "Reçu sur": "Received in",
+  "Frais (FCFA)": "Fee (FCFA)",
+  "Frais ({u})": "Fee ({u})",
+  "Méthode": "Method",
+  "Mobile Money": "Mobile Money",
+  "Espèces": "Cash",
+  "Banque": "Bank",
+  "Virement bancaire": "Bank transfer",
+  "Ex: Marché du dimanche": "E.g. Sunday market",
+  "Projet (optionnel)": "Project (optional)",
+  "Aucun projet": "No project",
+  "Rubrique": "Section",
+  "Aucune rubrique": "No section",
+  "Dans un projet, c'est la rubrique qui classe la dépense, pas la catégorie.": "In a project, expenses are sorted by section, not by category.",
+  "Enregistrer": "Save",
+  "Plus de détails (date, note, projet)": "More details (date, note, project)",
+  "Moins de détails": "Fewer details",
+  "Rechercher": "Search",
+  "📄 Export PDF": "📄 Export PDF",
+  "📊 Export Excel": "📊 Export Excel",
+  "Les exports reprennent tous les mouvements qui correspondent aux filtres et à la recherche, y compris ceux pas encore affichés.": "Exports include every transaction that matches your filters and search, even those not shown yet.",
+  "Rechercher par": "Search by",
+  "Note": "Note",
+  "Valeur": "Value",
+  "Filtres avancés ▾": "More filters ▾",
+  "Filtres avancés ▴": "More filters ▴",
+  "✕ Réinitialiser": "✕ Reset",
+  "Du": "From",
+  "Au": "To",
+  "Toutes": "All",
+  "Compte": "Account",
+  "Tous": "All accounts",
+  "Montant min.": "Min. amount",
+  "Montant max.": "Max. amount",
+  "Ex: 5000": "E.g. 5000",
+  "Ex: 50000": "E.g. 50000",
+  "Limite de votre forfait": "Your plan's limit",
+  "Voir les forfaits": "See the plans",
+  "Mes catégories": "My categories",
+  "Renommer corrige le nom partout : opérations, budgets, échéances et favoris.": "Renaming changes the name everywhere: transactions, budgets, due dates and favourites.",
+  "Alimentation": "Food",
+  "Transport": "Transport",
+  "Logement": "Housing",
+  "Santé": "Health",
+  "Éducation": "Education",
+  "Loisirs": "Leisure",
+  "Frais Mobile Money": "Mobile Money fees",
+  "Frais bancaires": "Bank fees",
+  "Frais": "Fees",
+  "Autres": "Others",
+  "Salaire": "Salary",
+  "Commerce": "Trade",
+  "Freelance": "Freelance",
+  "Dictée vocale non prise en charge par ce navigateur — essayez Google Chrome.": "This browser does not support dictation. Try Google Chrome.",
+  "🎙️ Dictée vocale non disponible sur ce navigateur (essayez Chrome).": "🎙️ Dictation is not available in this browser (try Chrome).",
+  "⏹ Écoute en cours…": "⏹ Listening…",
+  "Parlez maintenant…": "Speak now…",
+  "⚠️ Impossible de démarrer le micro. Réessayez.": "⚠️ The microphone did not start. Try again.",
+  "✅ Compris : « {texte} » — vérifiez les champs pré-remplis avant de valider.": "✅ Heard: “{texte}”. Check the filled-in fields before you save.",
+  "⚠️ Erreur de reconnaissance vocale ({erreur}). Vérifiez l'autorisation du micro et réessayez, ou saisissez manuellement.": "⚠️ Speech recognition error ({erreur}). Check that the microphone is allowed and try again, or type it in.",
+  "Gratuit": "Free",
+  "Passez au forfait {forfait} pour continuer.": "Move to the {forfait} plan to continue.",
+  "éléments": "items",
+  "comptes": "accounts",
+  "budgets": "budgets",
+  "budget": "budget",
+  "projets": "projects",
+  "tontines": "njangi groups",
+  "objectifs d'épargne": "savings goals",
+  "échéances récurrentes": "recurring due dates",
+  "cette fonction": "this feature",
+  "SMS collés": "pasted SMS",
+  "questions à l'assistant": "questions to the assistant",
+  "Votre forfait {forfait} permet {n} {quoi}.": "Your {forfait} plan allows {n} {quoi}.",
+  "Vous avez utilisé vos {n} {quoi} du mois.": "You have used your {n} {quoi} for this month.",
+  "Le compteur repart le {date}.": "The count starts again on {date}.",
+  "Confirmer": "Confirm",
+  "Cette action est définitive.": "This cannot be undone.",
+  "Valider": "OK",
+  "opération": "transaction",
+  "opérations": "transactions",
+  "échéance": "due date",
+  "échéances": "due dates",
+  "favori": "favourite",
+  "favoris": "favourites",
+  "Utilisée nulle part pour l'instant.": "Not used anywhere yet.",
+  "Lecture en cours…": "Loading…",
+  "Vous n'avez aucune catégorie personnelle. Les catégories d'origine ne se renomment pas : elles servent de socle commun à vos budgets et à vos comparaisons dans le temps.": "You have no categories of your own. The built-in ones cannot be renamed: your budgets and comparisons over time rely on them.",
+  "✎ Renommer": "✎ Rename",
+  "Supprimer": "Delete",
+  "Usage non lu": "Usage not loaded",
+  "Renommer « {nom} »": "Rename “{nom}”",
+  "{usage} portent ce nom. Tout sera renommé en même temps : rien ne se détache, rien ne devient orphelin.": "Used by: {usage}. Everything is renamed at once, so nothing gets lost.",
+  "Cette catégorie n'est utilisée nulle part pour l'instant.": "This category is not used anywhere yet.",
+  "Nouveau nom": "New name",
+  "Renommer partout": "Rename everywhere",
+  "✓ Renommée en « {nom} »": "✓ Renamed to “{nom}”",
+  "{usage} ont été renommés avec elle.": "Also updated: {usage}.",
+  "Aucune ligne ne la portait.": "Nothing was using it.",
+  "« {nom} » existe déjà": "“{nom}” already exists",
+  "POOSSER ne fusionne pas deux catégories : leurs historiques et leurs budgets se mélangeraient. Choisissez un autre nom, ou réaffectez les opérations une par une.": "POOSSER does not merge two categories: their history and budgets would get mixed up. Choose another name, or move the transactions one by one.",
+  "Renommage impossible : ": "Could not rename: ",
+  "Supprimer « {nom} » ?": "Delete “{nom}”?",
+  "{usage} la portent.": "Used by: {usage}.",
+  "Son budget sera supprimé avec elle : une limite fixée pour « {nom} » ne dit rien de ce que devrait être celle d'une autre catégorie.": "Its budget will be deleted too: a limit set for “{nom}” does not tell us what another category's limit should be.",
+  "Reclasser ce qui la portait dans": "Move what used it to",
+  "Supprimer et reclasser": "Delete and move",
+  "Elle n'est utilisée nulle part : rien ne sera perdu de votre historique.": "It is not used anywhere, so you lose nothing from your history.",
+  "✓ « {nom} » supprimée": "✓ “{nom}” deleted",
+  "Ce qui la portait est désormais classé dans « {nom} ».": "What used it is now under “{nom}”.",
+  "Elle ne sera plus proposée à la saisie.": "It will no longer be offered when you record something.",
+  "Suppression impossible : ": "Could not delete: ",
+  "📵 Pas de réseau": "📵 No network",
+  "Votre téléphone est hors connexion. Ce que vous avez tapé reste à l'écran : réessayez dès que le réseau revient.": "Your phone is offline. What you typed stays on the screen: try again when the network is back.",
+  "POOSSER n'arrive pas à joindre le serveur. Ce que vous avez tapé reste à l'écran : réessayez dans un instant.": "POOSSER cannot reach the server. What you typed stays on the screen: try again in a moment.",
+  "Réessayer": "Try again",
+  "Plus tard": "Later",
+  "J'ai compris": "Got it",
+  "Une erreur est survenue": "Something went wrong",
+  "Message de l'équipe POOSSER": "Message from the POOSSER team",
+  "Masquer ce message": "Hide this message",
+  "⚠️ Vos données n'ont pas pu être chargées": "⚠️ Your data could not be loaded",
+  "Vous pouvez continuer à saisir : ce qui manque réapparaîtra dès que la connexion sera rétablie.": "You can keep recording: what is missing will come back once you are connected again.",
+  "Le budget de {mois} a été appliqué": "The budget for {mois} is now in place",
+  "Il n'avait pas été validé à temps. Vous pouvez le modifier à tout moment dans Échéances et Budget.": "It was not confirmed in time. You can change it at any time under Due dates and Budget.",
+  "Voir le budget": "See the budget",
+  "vs semaine préc.": "vs last week",
+  "{debut} au {fin}": "{debut} to {fin}",
+  "📅 Résumé de la semaine": "📅 Your week",
+  "Aucun mouvement enregistré cette semaine pour le moment.": "Nothing recorded this week yet.",
+  "Solde de la semaine": "Balance for the week",
+  "Positif": "Positive",
+  "Attention: déficit": "Careful: overspent",
+  "Pas de comparaison possible": "Nothing to compare with",
+  "Top dépense :": "Top expense:",
+  "cotisation(s) payée(s) cette semaine": "contribution(s) paid this week",
+  "mis de côté cette semaine": "set aside this week",
+  "de variation cette semaine": "change this week",
+  "(dont {montant} retiré(s))": "({montant} withdrawn)",
+  "Compte par défaut": "Default account",
+  "⚠️ Cotisation en retard de {n} j": "⚠️ Contribution {n} day(s) late",
+  "Cotisation due aujourd'hui": "Contribution due today",
+  "Cotisation due dans {n} j": "Contribution due in {n} day(s)",
+  "Prochaine cotisation dans {n} j": "Next contribution in {n} day(s)",
+  "En retard": "Late",
+  "Aujourd'hui": "Today",
+  "✓ Reçu": "✓ Received",
+  "✓ Payé": "✓ Paid",
+  "Cotisation tontine · par membre": "Njangi contribution · per member",
+  "Voir": "View",
+  "🔔 À confirmer": "🔔 To confirm",
+  "Échéances à venir : un geste enregistre le mouvement sur le bon compte.": "Coming up: one tap records it on the right account.",
+  "Échéances et cotisations à venir : un geste enregistre le mouvement sur le bon compte.": "Payments and contributions coming up: one tap records them on the right account.",
+  "{montant} que vos tontines vous doivent": "{montant} owed to you by your njangi groups",
+  "{montant} qu'il vous reste à cotiser": "{montant} you still have to contribute",
+  "Disponible · {n} compte(s)": "Available · {n} account(s)",
+  "{montant} depuis le {date}": "{montant} since {date}",
+  "{total} sur vos comptes − {epargne} réservé(s) pour vos objectifs": "{total} in your accounts − {epargne} set aside for your goals",
+  "{montant} en plus dans les caisses de vos projets": "{montant} more in your project funds",
+  "Entrées du mois": "Money in this month",
+  "Sorties du mois": "Money out this month",
+  "Épargne réservée": "Savings set aside",
+  "Frais payés": "Fees paid",
+  "ce mois-ci": "this month",
+  "{n} mouvement(s)": "{n} transaction(s)",
+  "{n} objectif(s)": "{n} goal(s)",
+  "{n} budget(s) proche(s) ou dépassé(s)": "{n} budget(s) near or over the limit",
+  "Consultez le module Budget pour ajuster.": "Open Budget to adjust.",
+  "Dire combien vous avez": "Say how much you have",
+  "Espèces, Mobile Money, banque": "Cash, Mobile Money, bank",
+  "Noter une première dépense": "Record a first expense",
+  "Le taxi ou le marché d'aujourd'hui": "Today's taxi or market",
+  "Fixer une limite": "Set a limit",
+  "Par exemple {montant} pour le marché": "For example {montant} for the market",
+  "Fait": "Done",
+  "Bienvenue": "Welcome",
+  "Trois petites étapes pour savoir où va votre argent. Deux minutes suffisent.": "Three small steps to see where your money goes. It takes two minutes.",
+  "Commencer": "Start",
+  "Je découvre seul": "I'll look around myself",
+  "Bien démarrer": "Getting started",
+  "Vous êtes prêt": "You are ready",
+  "{n} sur 3": "{n} of 3",
+  "Notez chaque dépense : POOSSER vous montrera où va votre argent.": "Record every expense and POOSSER will show you where your money goes.",
+  "Masquer": "Hide",
+  "Terminer": "Finish",
+  "Étape 1 sur 3": "Step 1 of 3",
+  "Combien avez-vous ?": "How much do you have?",
+  "Remplissez ce que vous utilisez, laissez le reste vide. Une idée approchée suffit.": "Fill in what you use and leave the rest empty. A rough idea is enough.",
+  "Continuer": "Continue",
+  "Total": "Total",
+  "Indiquez au moins un montant, ou touchez « Plus tard ».": "Enter at least one amount, or tap “Later”.",
+  "Un des montants est trop grand. Vérifiez les zéros.": "One of the amounts is too large. Check the zeros.",
+  "Enregistrement…": "Saving…",
+  "Impossible d'enregistrer vos comptes : ": "Could not save your accounts: ",
+  "MTN MoMo": "MTN MoMo",
+  "Orange Money": "Orange Money",
+  "Projet {nom}": "Project {nom}",
+  "Sans catégorie": "No category",
+  "Aucune dépense notée ce mois-ci.": "No expenses recorded this month.",
+  "Aucune opération pour le moment.": "No transactions yet.",
+  "Mes comptes": "My accounts",
+  "Disponible au total :": "Available in total:",
+  "({total} − {epargne} réservé(s))": "({total} − {epargne} set aside)",
+  "Gérer les comptes": "Manage accounts",
+  "Voir le détail de ce compte": "See this account in detail",
+  "⚙ Gérer mes catégories…": "⚙ Manage my categories…",
+  "+ Ajouter une catégorie…": "+ Add a category…",
+  "Nouvelle catégorie": "New category",
+  "Elle s'ajoutera à vos catégories et sera proposée partout : opérations, budgets, planner.": "It joins your categories and will be offered everywhere: transactions, budgets, due dates.",
+  "Nom de la catégorie": "Category name",
+  "Ex: Scolarité, Carburant": "E.g. School fees, Fuel",
+  "Impossible de créer la catégorie : ": "Could not create the category: ",
+  "— Non classé —": "— Unsorted —",
+  "+ Ajouter une rubrique…": "+ Add a section…",
+  "Nouvelle rubrique de « {nom} »": "New section in “{nom}”",
+  "Elle sera créée au premier niveau du projet. Pour en faire une sous-rubrique ou un frais d'approche, passez ensuite par la fiche du projet.": "It is created at the top level of the project. To make it a sub-section or a landing cost, open the project page afterwards.",
+  "Nom de la rubrique": "Section name",
+  "Ex: Fondation, Transport": "E.g. Foundation, Transport",
+  "Impossible de créer la rubrique : ": "Could not create the section: ",
+  "Rattaché au projet": "Linked to the project",
+  "Rubrique du projet": "Project section",
+  "Enregistrer comme favori": "Save as a favourite",
+  "projet": "project",
+  "Un tap sur ce favori remplira le formulaire avec ces valeurs.": "One tap on this favourite fills in the form with these values.",
+  "Nom du favori": "Favourite name",
+  "Ex: Taxi, Recharge crédit": "E.g. Taxi, Airtime",
+  "Impossible d'enregistrer ce favori : ": "Could not save this favourite: ",
+  "Pré-remplir le formulaire avec ce favori": "Fill in the form with this favourite",
+  "Supprimer ce favori": "Delete this favourite",
+  "Enregistrer les modifications": "Save changes",
+  "Supprimer ce mouvement ?": "Delete this transaction?",
+  "Revenu de {montant} du {date}": "Income of {montant} on {date}",
+  "Dépense de {montant} du {date}": "Expense of {montant} on {date}",
+  "Ses frais ({montant}) seront supprimés avec lui.": "Its fee ({montant}) will be deleted too.",
+  "Cette suppression est définitive.": "This deletion cannot be undone.",
+  "Mouvement supprimé": "Transaction deleted",
+  "{montant} du {date}": "{montant} on {date}",
+  "Frais de l’opération": "Transaction fee",
+  "✅ {n} opération(s) envoyée(s)": "✅ {n} transaction(s) sent",
+  "Ce qui attendait pendant la coupure est enregistré.": "What was waiting while you were offline is now saved.",
+  "⚠️ Une opération en attente a été refusée": "⚠️ A waiting transaction was refused",
+  "Ressaisissez-la si elle compte.": "Enter it again if it matters.",
+  "{n} opération(s) en attente d'envoi.": "{n} transaction(s) waiting to be sent.",
+  "Votre téléphone est hors connexion — elles partiront seules dès le retour du réseau.": "Your phone is offline. They will be sent by themselves when the network is back.",
+  "Elles partiront seules ; vous pouvez aussi les envoyer maintenant.": "They will be sent by themselves; you can also send them now.",
+  "{n} attend(ent) depuis plus de {jours} jours : POOSSER ne les envoie plus tout seul, à vous de décider.": "{n} waiting for more than {jours} days: POOSSER no longer sends them by itself. You decide.",
+  "Envoi…": "Sending…",
+  "Envoyer maintenant": "Send now",
+  "{n} SMS sur {max} ce mois-ci.": "{n} of {max} SMS this month.",
+  "Collez d'abord le SMS complet reçu de l'opérateur.": "First paste the full SMS you got from the operator.",
+  "Lecture du message…": "Reading the message…",
+  "Montant introuvable dans ce message.": "No amount found in this message.",
+  "Vérifiez qu'il s'agit bien d'une confirmation MTN MoMo ou Orange Money, ou saisissez l'opération à la main.": "Check that it is an MTN MoMo or Orange Money confirmation, or type the transaction in.",
+  "Attention : une opération avec la référence {ref} existe déjà. Ce SMS est peut-être déjà enregistré.": "Careful: a transaction with reference {ref} already exists. This SMS may already be recorded.",
+  "Retrait chez un agent": "Withdrawal at an agent",
+  "Dépôt chez un agent": "Deposit at an agent",
+  "Reçu de {nom}": "Received from {nom}",
+  "Paiement {nom}": "Payment {nom}",
+  "Envoi à {nom}": "Sent to {nom}",
+  "Argent reçu : {montant}.": "Money received: {montant}.",
+  "Transfert envoyé : {montant}.": "Transfer sent: {montant}.",
+  "Paiement : {montant}.": "Payment: {montant}.",
+  "Opération : {montant}.": "Transaction: {montant}.",
+  "Formulaire rempli.": "Form filled in.",
+  "Choisissez la catégorie puis validez.": "Choose the category, then save.",
+  "Le sens (revenu ou dépense) n'est pas clair dans ce message : vérifiez « Dépense » ou « Revenu » en haut du formulaire.": "This message does not make clear whether it is income or an expense: check “Expense” or “Income” at the top of the form.",
+  "Compte Mobile Money non reconnu : choisissez le compte.": "Mobile Money account not recognised: choose the account.",
+  "Opérateur non précisé dans le message : compte {nom} proposé, vérifiez-le.": "The message does not name the operator: we suggest the {nom} account. Please check it.",
+  "Date absente du message : la date du jour a été mise.": "No date in the message: today's date was used.",
+  "Solde {nom} après enregistrement : {montant}, identique à celui annoncé par l'opérateur.": "{nom} balance after saving: {montant}, the same as the operator's.",
+  "Solde annoncé par l'opérateur : {annonce}. POOSSER affichera {montant} pour {nom} (écart de {ecart}) : une opération manque peut-être.": "Balance given by the operator: {annonce}. POOSSER will show {montant} for {nom} (a gap of {ecart}): a transaction may be missing.",
+  "✓ Enregistré :": "✓ Saved:",
+  "Frais : − {montant} en « {categorie} ».": "Fee: − {montant} under “{categorie}”.",
+  "Il compte pour {mois} : il n'entre donc pas dans les totaux de {ceMois} du tableau de bord, mais il est bien dans l'Historique et dans le solde du compte.": "It counts for {mois}, so it is not in the {ceMois} totals on Home. It is in your history and in the account balance.",
+  "Voir dans l'historique": "See it in the history",
+  "↩ Annuler cet enregistrement": "↩ Undo this entry",
+  "Annulation…": "Undoing…",
+  "↩ Enregistrement annulé": "↩ Entry undone",
+  "le mouvement est supprimé et le formulaire est repris tel quel.": "the transaction is deleted and the form is filled in again as it was.",
+  "Impossible d'annuler : ": "Could not undo: ",
+  "Cette opération a peut-être déjà été enregistrée": "This transaction may already be recorded",
+  "La référence {ref} figure déjà dans votre historique. Cela arrive quand le même SMS est collé deux fois.": "Reference {ref} is already in your history. This happens when the same SMS is pasted twice.",
+  "Enregistrer quand même": "Save anyway",
+  "Ne pas enregistrer": "Do not save",
+  "Mouvement enregistré": "Transaction saved",
+  "{montant} ajouté au projet.": "{montant} added to the project.",
+  "Le stockage de ce navigateur refuse d'écrire (navigation privée, ou mémoire pleine). Votre saisie reste à l'écran : gardez cet écran ouvert et réessayez dès le retour du réseau.": "This browser will not save it (private browsing, or storage is full). Your entry stays on the screen: keep it open and try again when the network is back.",
+  "⏳ Gardée pour plus tard": "⏳ Kept for later",
+  "{montant} est enregistrée sur votre téléphone et compte déjà dans vos totaux. POOSSER l'enverra seul dès le retour du réseau.": "{montant} is saved on your phone and already counts in your totals. POOSSER will send it when the network is back.",
+  "Impossible d'enregistrer la transaction : ": "Could not save the transaction: ",
+  "Le budget {nom} a dépassé sa limite :": "The {nom} budget is over its limit:",
+  "Le budget {nom} a atteint sa limite :": "The {nom} budget has reached its limit:",
+  "Le budget {nom} approche de sa limite :": "The {nom} budget is close to its limit:",
+  "Tout": "All",
+  "(archivé)": "(archived)",
+  "— Choisir —": "— Choose —",
+  "Rechercher dans les notes…": "Search in notes…",
+  "Enregistrée sur ce téléphone, pas encore envoyée au serveur": "Saved on this phone, not sent to the server yet",
+  "⏳ En attente d'envoi": "⏳ Waiting to be sent",
+  "Retirer cette opération de la file : elle ne sera jamais envoyée": "Remove this transaction from the queue: it will never be sent",
+  "Retirer de la file": "Remove from the queue",
+  "Frais payés pour une opération : ils se modifient avec elle": "Fee paid on a transaction: edit it with that transaction",
+  "⤷ Frais de l'opération": "⤷ Transaction fee",
+  "Voir l'opération": "See the transaction",
+  "Ces frais suivent leur virement : gérez-les depuis l'onglet Comptes": "This fee belongs to a transfer: manage it under Accounts",
+  "↔ Frais de virement": "↔ Transfer fee",
+  "Voir le virement": "See the transfer",
+  "Modifier ce mouvement": "Edit this transaction",
+  "✏️ Modifier": "✏️ Edit",
+  "Pré-remplir le formulaire avec ce mouvement": "Fill in the form with this transaction",
+  "↻ Répéter": "↻ Repeat",
+  "Enregistrer comme favori pour le rejouer en un tap": "Save as a favourite to reuse it in one tap",
+  "☆ Favori": "☆ Favourite",
+  "Hier, {date}": "Yesterday, {date}",
+  "Aucune opération pour ce filtre": "No transactions match this filter",
+  "frais {montant}": "fee {montant}",
+  "{n} opérations affichées sur {total}": "{n} of {total} transactions shown",
+  "Voir les {n} suivantes": "Show the next {n}",
+  "Retirer cette opération de la file ?": "Remove this transaction from the queue?",
+  "Elle ne sera jamais envoyée au serveur et disparaîtra de vos totaux.": "It will never be sent to the server and will leave your totals.",
+  "Retirer": "Remove",
+  "Elle n'est enregistrée nulle part ailleurs : une fois retirée, elle est perdue.": "It is not saved anywhere else: once removed, it is lost.",
+  "Historique des revenus et dépenses (filtré)": "Income and expense history (filtered)",
+  "Historique des revenus et dépenses": "Income and expense history",
+  "Historique": "History",
+  "Rien à exporter": "Nothing to export",
+  "Aucun mouvement ne correspond aux filtres affichés. Retirez un filtre, puis relancez l'export.": "No transaction matches your filters. Remove a filter, then export again.",
+  "L'export PDF n'est pas disponible": "PDF export is not available",
+  "L'export Excel n'est pas disponible": "Excel export is not available",
+  "Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.": "The export tool did not load because of your connection. Open POOSSER again once you are online.",
+  "Total revenus": "Total income",
+  "Total dépenses": "Total expenses",
+  "Solde": "Balance",
+  "POOSSER - Historique revenus et depenses": "POOSSER - Income and expense history",
+  "Généré le {date} — {n} mouvement(s)": "Created on {date} — {n} transaction(s)",
+  "Montant non compris — tapez des chiffres, par exemple 15000.": "Amount not understood. Use digits, for example 15000.",
+  "Plus de choix…": "More choices…",
+  "Enregistrée dans votre profil. L'anglais est en cours : la connexion, le menu, l'accueil et « Mes opérations » sont traduits, les autres écrans pas encore.": "Saved to your profile. English is in progress: sign-in, the menu, Home and My transactions are translated; the other screens are not yet.",
 };
 let langue = storageGet(LANGUE_KEY) === 'en' ? 'en' : 'fr';
 // Texte affiché -> sa source, pour retraduire ce qui est déjà à l'écran
@@ -3379,7 +3777,10 @@ function trad(source, valeurs){
   const texte = valeurs
     ? modele.replace(/\{(\w+)\}/g, (tout, nom) => (nom in valeurs ? String(valeurs[nom]) : tout))
     : modele;
-  tradSources.set(texte, { source, valeurs });
+  // Les phrases avec un montant ou un nom ne se mémorisent que sur l'écran de
+  // connexion : ailleurs l'écran est redessiné, et la mémoire grossirait.
+  // Le premier gagne : « Income » vient de « Revenu » avant « Revenus ».
+  if(!tradSources.has(texte) && (!valeurs || !document.getElementById('authScreen').hidden)) tradSources.set(texte, { source, valeurs });
   return texte;
 }
 function retraduire(texte){
@@ -3388,6 +3789,56 @@ function retraduire(texte){
   const connu = tradSources.get(net);
   const nouveau = connu ? trad(connu.source, connu.valeurs) : (net in TEXTES_EN ? trad(net) : null);
   return nouveau === null || nouveau === net ? null : nouveau;
+}
+function localeDate(){ return langue === 'en' ? 'en-GB' : 'fr-FR'; }
+const textesFixes = [];
+function releverTextesFixes(){
+  const connu = t => t.replace(/\s+/g, ' ').trim();
+  const zones = [...ZONES_APPLI.map(id => document.getElementById(id)), document.querySelector('.mobile-topbar')];
+  for(const zone of zones){
+    const parcours = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
+    for(let n = parcours.nextNode(); n; n = parcours.nextNode()){
+      const source = connu(n.data), el = n.parentElement;
+      if(!(source in TEXTES_EN) || (el.tagName === 'OPTION' && !el.hasAttribute('value'))) continue;
+      // Texte seul dans son élément : on suit l'élément, car le code remplace
+      // parfois son contenu (bouton « Enregistrer » → « Enregistrer les modifications »).
+      const seul = el.childNodes.length === 1;
+      const avant = n.data.match(/^\s*/)[0], apres = n.data.match(/\s*$/)[0];
+      textesFixes.push({ source, lire: () => seul ? el.textContent : n.data,
+        ecrire: t => { if(seul) el.textContent = t; else n.data = avant + t + apres; } });
+    }
+    for(const attr of ['placeholder', 'aria-label', 'title']){
+      for(const el of [zone, ...zone.querySelectorAll('[' + attr + ']')]){
+        const source = connu(el.getAttribute(attr) || '');
+        if(source in TEXTES_EN) textesFixes.push({ source, lire: () => el.getAttribute(attr), ecrire: t => el.setAttribute(attr, t) });
+      }
+    }
+  }
+}
+function appliquerTextesFixes(){
+  for(const f of textesFixes){
+    const actuel = f.lire().replace(/\s+/g, ' ').trim();
+    if(actuel === f.source || actuel === TEXTES_EN[f.source]) f.ecrire(trad(f.source));
+    else { const nouveau = retraduire(actuel); if(nouveau !== null) f.ecrire(nouveau); }
+  }
+}
+// Changement de langue une fois l'application ouverte : on redessine, sans
+// perdre ce qui est en cours de saisie dans le formulaire.
+function redessinerDansLaLangue(){
+  if(!session.user || document.getElementById('appShell').hidden) return;
+  for(const id of ['txCategory', 'budgetCategory', 'evCategory', 'txProject', 'txRubrique']){
+    for(const o of document.getElementById(id).options){
+      if(o.value === '' || o.value.startsWith('__')) o.textContent = retraduire(o.textContent) ?? o.textContent;
+      else if(id.endsWith('Category')) o.textContent = libelleCategorie(o.value);
+    }
+  }
+  document.getElementById('txSavedNote').hidden = true;
+  document.getElementById('txBudgetAlert').style.display = 'none';
+  populateAccountSelects(document.getElementById('txAccount').value);
+  applyCurrencyLabels();
+  renderPlanBadge();
+  renderAll();
+  syncTxForm();
 }
 function appliquerLangue(){
   for(const id of ZONES_TRADUITES){
@@ -3405,6 +3856,8 @@ function appliquerLangue(){
       if(nouveau !== null) el.placeholder = nouveau;
     });
   }
+  appliquerTextesFixes();
+  redessinerDansLaLangue();
   document.querySelectorAll('[data-lang-choice]').forEach((b)=>{
     b.setAttribute('aria-pressed', String(b.dataset.langChoice === langue));
   });
@@ -3412,7 +3865,7 @@ function appliquerLangue(){
   document.getElementById('langSelect').value = langue;
   const hint = document.getElementById('langHint');
   hint.lang = langue;
-  hint.textContent = trad("Enregistrée dans votre profil. L'anglais est en cours : seuls la connexion, l'inscription et les messages d'erreur sont traduits pour l'instant.");
+  hint.textContent = trad("Enregistrée dans votre profil. L'anglais est en cours : la connexion, le menu, l'accueil et « Mes opérations » sont traduits, les autres écrans pas encore.");
 }
 function definirLangue(l){
   langue = l === 'en' ? 'en' : 'fr';
@@ -3449,6 +3902,7 @@ document.querySelectorAll('[data-lang-choice]').forEach((b)=>{
   b.addEventListener('click', ()=> choisirLangue(b.dataset.langChoice));
 });
 document.getElementById('langSelect').addEventListener('change', (e)=> choisirLangue(e.target.value));
+releverTextesFixes();
 appliquerLangue();
 
 /* ---- adaptateurs API -> forme interne du prototype (inchangée pour le rendu) ---- */
@@ -3882,10 +4336,10 @@ function tontineDueInfo(t){
   const due = new Date(started.getTime() + days*86400000);
   const now = new Date();
   const diffDays = Math.ceil((due - now) / 86400000);
-  if(diffDays < 0) return { cls:'critical', label: `⚠️ Cotisation en retard de ${Math.abs(diffDays)} j`, diffDays };
-  if(diffDays === 0) return { cls:'warning', label: `Cotisation due aujourd'hui`, diffDays };
-  if(diffDays <= 3) return { cls:'warning', label: `Cotisation due dans ${diffDays} j`, diffDays };
-  return { cls:'good', label: `Prochaine cotisation dans ${diffDays} j`, diffDays };
+  if(diffDays < 0) return { cls:'critical', label: trad('⚠️ Cotisation en retard de {n} j', { n: Math.abs(diffDays) }), diffDays };
+  if(diffDays === 0) return { cls:'warning', label: trad("Cotisation due aujourd'hui"), diffDays };
+  if(diffDays <= 3) return { cls:'warning', label: trad('Cotisation due dans {n} j', { n: diffDays }), diffDays };
+  return { cls:'good', label: trad('Prochaine cotisation dans {n} j', { n: diffDays }), diffDays };
 }
 
 /**
@@ -3928,10 +4382,10 @@ async function bootstrapAfterAuth(){
     guideDataLoaded = true;
   } catch (err) {
     showToast({
-      title: '⚠️ Vos données n\'ont pas pu être chargées',
-      body: authErrorMessage(err) + " Vous pouvez continuer à saisir : ce qui manque réapparaîtra dès que la connexion sera rétablie.",
+      title: trad('⚠️ Vos données n\'ont pas pu être chargées'),
+      body: authErrorMessage(err) + ' ' + trad('Vous pouvez continuer à saisir : ce qui manque réapparaîtra dès que la connexion sera rétablie.'),
       tone: 'alerte',
-      actions: [{ label: 'Réessayer', primary: true, onClick: () => bootstrapAfterAuth() }, { label: 'Plus tard' }],
+      actions: [{ label: trad('Réessayer'), primary: true, onClick: () => bootstrapAfterAuth() }, { label: trad('Plus tard') }],
     });
   }
   // Ce qui attendait depuis la dernière coupure : on le remet à l'écran
@@ -3980,13 +4434,13 @@ async function loadAnnouncements(){
       card.style.cssText = 'margin-bottom:14px; display:flex; gap:12px; align-items:flex-start; justify-content:space-between; border-left:4px solid ' + (a.level === 'maintenance' ? 'var(--accent)' : 'var(--primary)') + ';';
       const txt = document.createElement('div');
       const titre = document.createElement('strong');
-      titre.textContent = a.level === 'maintenance' ? 'Maintenance' : 'Message de l\'équipe POOSSER';
+      titre.textContent = a.level === 'maintenance' ? 'Maintenance' : trad('Message de l\'équipe POOSSER');
       const corps = document.createElement('div');
       corps.className = 'sub'; corps.style.marginTop = '2px'; corps.textContent = a.message;
       txt.append(titre, corps);
       const fermer = document.createElement('button');
       fermer.type = 'button'; fermer.className = 'btn btn-ghost'; fermer.textContent = '✕';
-      fermer.setAttribute('aria-label', 'Masquer ce message');
+      fermer.setAttribute('aria-label', trad('Masquer ce message'));
       fermer.addEventListener('click', ()=>{
         masquees = masquees.concat(a.id).slice(-50);
         try { localStorage.setItem(ANNONCES_MASQUEES_KEY, JSON.stringify(masquees)); } catch {}
@@ -4493,7 +4947,7 @@ function fmtPdf(n){
 function applyCurrencyLabels(){
   const u = currencyUnitLabel();
   const set = (id, text) => { const el = document.getElementById(id); if(el) el.textContent = text; };
-  set('revDepSubLabel', `6 derniers mois, en ${u}`);
+  set('revDepSubLabel', trad('6 derniers mois, en {u}', { u }));
   set('txAmountUnit', u);
   set('ocAmountLabel', trad('Montant ({u})', { u }));
   set('projTargetLabel', `Objectif (${u}, optionnel)`);
@@ -4507,13 +4961,15 @@ function applyCurrencyLabels(){
   set('transferAmountLabel', `Montant (${u})`);
   set('transferFeeLabel', `Frais (${u}, optionnel)`);
   set('accountOpAmountLabel', `Montant (${u})`);
-  set('txFeeLabel', `Frais (${u})`);
+  set('txFeeLabel', trad('Frais ({u})', { u }));
   set('accountOpFeeLabel', `Frais (${u})`);
 }
 function monthLabel(offset){
   // Mois réel (aujourd'hui + offset) — l'ancienne version partait d'un
   // mois fixe (août) hérité du prototype.
-  const months = ["Jan","Fév","Mar","Avr","Mai","Jun","Jul","Aoû","Sep","Oct","Nov","Déc"];
+  const months = langue === 'en'
+    ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+    : ["Jan","Fév","Mar","Avr","Mai","Jun","Jul","Aoû","Sep","Oct","Nov","Déc"];
   const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + offset);
   return months[d.getMonth()];
 }
@@ -4627,30 +5083,55 @@ const METHOD_SYNONYMS = {
   "Espèces": ["especes","cash","liquide"],
   "Virement bancaire": ["virement","banque","bancaire"],
 };
+// Dictée en anglais : mots entiers (« rent » ne doit pas sortir de « current »).
+const VOIX_EN = {
+  categories: {
+    "Alimentation": ["food","groceries","market","meal","lunch","breakfast","dinner"],
+    "Transport": ["transport","taxi","bike","bus","fuel","petrol"],
+    "Logement": ["rent","housing","house"],
+    "Santé": ["health","pharmacy","medicine","doctor","hospital","clinic"],
+    "Éducation": ["education","school","tuition","school fees"],
+    "Loisirs": ["leisure","outing","cinema","party"],
+    "Tontine": ["njangi","tontine"],
+    "Salaire": ["salary","wages","payday"],
+    "Commerce": ["trade","shop","sale","sales","sold"],
+    "Freelance": ["freelance","contract"],
+    "Autres": ["other","others"],
+  },
+  methodes: {
+    "Mobile Money": ["mobile money","momo","orange money"],
+    "Espèces": ["cash"],
+    "Virement bancaire": ["bank","bank transfer"],
+  },
+  revenu: ["income","received","earned","sold","got paid","salary"],
+  depense: ["expense","spent","bought","paid for","i paid"],
+};
 const REVENU_KEYWORDS = ["revenu","j ai recu","recu de","recu ","encaisse","gagne","vente de","recette"];
 const DEPENSE_KEYWORDS = ["depense","depensé","depensée","achete","achat","paye pour","sortie de","j ai paye"];
 
 function parseVoiceEntry(transcript){
   const norm = normalizeText(transcript);
+  const en = langue === 'en';
+  const contient = mot => en ? new RegExp('\\b' + mot + '\\b').test(norm) : norm.includes(mot);
 
   // amount: collapse "15 000" style spacing, then grab all number sequences
-  const collapsed = transcript.replace(/(\d)[\s.](?=\d{3}(\D|$))/g, '$1');
+  const collapsed = transcript.replace(en ? /(\d)[\s.,](?=\d{3}(\D|$))/g : /(\d)[\s.](?=\d{3}(\D|$))/g, '$1');
   const nums = [...collapsed.matchAll(/\d+/g)].map(m=>parseInt(m[0],10)).filter(n=>!isNaN(n) && n>0);
   const amount = nums.length ? Math.max(...nums) : null;
 
   let category = null;
-  for(const [cat, syns] of Object.entries(CATEGORY_SYNONYMS)){
-    if(syns.some(s=>norm.includes(s))){ category = cat; break; }
+  for(const [cat, syns] of Object.entries(en ? VOIX_EN.categories : CATEGORY_SYNONYMS)){
+    if(syns.some(contient)){ category = cat; break; }
   }
 
   let method = null;
-  for(const [m, syns] of Object.entries(METHOD_SYNONYMS)){
-    if(syns.some(s=>norm.includes(s))){ method = m; break; }
+  for(const [m, syns] of Object.entries(en ? VOIX_EN.methodes : METHOD_SYNONYMS)){
+    if(syns.some(contient)){ method = m; break; }
   }
 
   let type = null;
-  if(REVENU_KEYWORDS.some(k=>norm.includes(k))) type = 'revenu';
-  else if(DEPENSE_KEYWORDS.some(k=>norm.includes(k))) type = 'depense';
+  if((en ? VOIX_EN.revenu : REVENU_KEYWORDS).some(contient)) type = 'revenu';
+  else if((en ? VOIX_EN.depense : DEPENSE_KEYWORDS).some(contient)) type = 'depense';
   else if(category && CATEGORIES_REVENU.includes(category)) type = 'revenu';
   else type = 'depense';
 
@@ -4660,17 +5141,17 @@ function parseVoiceEntry(transcript){
 function initVoiceInput(btnId, statusId, onParsed){
   const btn = document.getElementById(btnId);
   const status = document.getElementById(statusId);
-  const idleLabel = btn.textContent;
   const idleStatus = status.textContent;
 
   if(!voiceSupported){
     btn.disabled = true;
-    btn.title = "Dictée vocale non prise en charge par ce navigateur — essayez Google Chrome.";
-    status.textContent = "🎙️ Dictée vocale non disponible sur ce navigateur (essayez Chrome).";
+    btn.title = trad("Dictée vocale non prise en charge par ce navigateur — essayez Google Chrome.");
+    status.textContent = trad("🎙️ Dictée vocale non disponible sur ce navigateur (essayez Chrome).");
     status.classList.add('unsupported');
     return;
   }
 
+  let idleLabel = '';
   let listening = false;
   let rec = null;
 
@@ -4678,15 +5159,16 @@ function initVoiceInput(btnId, statusId, onParsed){
     if(listening){ rec && rec.stop(); return; }
 
     rec = new SpeechRecognitionAPI();
-    rec.lang = 'fr-FR';
+    rec.lang = langue === 'en' ? 'en-GB' : 'fr-FR';
     rec.interimResults = true;
     rec.maxAlternatives = 1;
     rec.continuous = false;
 
+    idleLabel = btn.textContent; // lu ici : la langue a pu changer depuis
     listening = true;
     btn.classList.add('listening');
-    btn.textContent = '⏹ Écoute en cours…';
-    status.textContent = 'Parlez maintenant…';
+    btn.textContent = trad('⏹ Écoute en cours…');
+    status.textContent = trad('Parlez maintenant…');
 
     rec.onresult = (e)=>{
       let transcript = '';
@@ -4696,11 +5178,11 @@ function initVoiceInput(btnId, statusId, onParsed){
       if(last.isFinal){
         const parsed = parseVoiceEntry(transcript);
         onParsed(parsed, transcript);
-        status.textContent = '✅ Compris : « ' + transcript + ' » — vérifiez les champs pré-remplis avant de valider.';
+        status.textContent = trad('✅ Compris : « {texte} » — vérifiez les champs pré-remplis avant de valider.', { texte: transcript });
       }
     };
     rec.onerror = (e)=>{
-      status.textContent = "⚠️ Erreur de reconnaissance vocale (" + e.error + "). Vérifiez l'autorisation du micro et réessayez, ou saisissez manuellement.";
+      status.textContent = trad("⚠️ Erreur de reconnaissance vocale ({erreur}). Vérifiez l'autorisation du micro et réessayez, ou saisissez manuellement.", { erreur: e.error });
     };
     rec.onend = ()=>{
       listening = false;
@@ -4712,7 +5194,7 @@ function initVoiceInput(btnId, statusId, onParsed){
       listening = false;
       btn.classList.remove('listening');
       btn.textContent = idleLabel;
-      status.textContent = "⚠️ Impossible de démarrer le micro. Réessayez.";
+      status.textContent = trad("⚠️ Impossible de démarrer le micro. Réessayez.");
     }
   });
 }
@@ -4737,7 +5219,7 @@ function switchToView(viewName){
   if(title){
     const libelle = activeBtn
       ? (activeBtn.querySelector('.lbl')?.textContent || activeBtn.textContent).trim()
-      : (vue?.dataset.title || '');
+      : trad(vue?.dataset.title || '');
     if(libelle) title.textContent = libelle;
   }
   document.querySelectorAll('#mobileTabbar [data-tab-view]').forEach(t=>t.classList.toggle('on', t.dataset.tabView===viewName));
@@ -4819,7 +5301,7 @@ async function loadSubscription(){
 function renderPlanBadge(){
   const badge = document.getElementById('sidebarPlanBadge');
   if(!badge) return;
-  badge.textContent = subscription ? subscription.planName : '—';
+  badge.textContent = subscription ? trad(subscription.planName) : '—';
 }
 
 function renderSubscription(){
@@ -4897,17 +5379,17 @@ const PLAN_ERROR_CODES = ['PLAN_LIMIT_REACHED', 'PLAN_QUOTA_EXHAUSTED'];
 
 function planErrorText(err){
   const d = err.details || {};
-  const nomForfait = { gratuit:'Gratuit', standard:'Standard', premium:'Premium' };
-  const cible = d.upgradeTo ? `Passez au forfait ${nomForfait[d.upgradeTo] || d.upgradeTo} pour continuer.` : '';
+  const nomForfait = { gratuit: trad('Gratuit'), standard:'Standard', premium:'Premium' };
+  const cible = d.upgradeTo ? trad('Passez au forfait {forfait} pour continuer.', { forfait: nomForfait[d.upgradeTo] || d.upgradeTo }) : '';
   if(err.code === 'PLAN_LIMIT_REACHED'){
-    const quoi = PLAN_RESOURCE_LABELS[d.resource] || 'éléments';
-    return `Votre forfait ${nomForfait[d.plan] || d.plan} permet ${d.limit} ${quoi}. ${cible}`;
+    const quoi = trad(PLAN_RESOURCE_LABELS[d.resource] || 'éléments');
+    return trad('Votre forfait {forfait} permet {n} {quoi}.', { forfait: nomForfait[d.plan] || d.plan, n: d.limit, quoi }) + ' ' + cible;
   }
   if(err.code === 'PLAN_QUOTA_EXHAUSTED'){
-    const quoi = PLAN_QUOTA_LABELS[d.quota] || 'cette fonction';
-    const remise = d.resetsOn ? new Date(d.resetsOn + 'T00:00:00').toLocaleDateString('fr-FR', { day:'numeric', month:'long' }) : null;
-    return `Vous avez utilisé vos ${d.limit} ${quoi} du mois.`
-      + (remise ? ` Le compteur repart le ${remise}.` : '') + (cible ? ' ' + cible : '');
+    const quoi = trad(PLAN_QUOTA_LABELS[d.quota] || 'cette fonction');
+    const remise = d.resetsOn ? new Date(d.resetsOn + 'T00:00:00').toLocaleDateString(localeDate(), { day:'numeric', month:'long' }) : null;
+    return trad('Vous avez utilisé vos {n} {quoi} du mois.', { n: d.limit, quoi })
+      + (remise ? ' ' + trad('Le compteur repart le {date}.', { date: remise }) : '') + (cible ? ' ' + cible : '');
   }
   return err.message;
 }
@@ -5022,7 +5504,7 @@ function askFermer(valeur){
  * met le bouton de confirmation en rouge et affiche l'avertissement :
  * réservé à ce qui ne se défait pas.
  */
-function demander({ titre, corps = '', confirmer = 'Confirmer', annuler = 'Annuler',
+function demander({ titre, corps = '', confirmer = trad('Confirmer'), annuler = trad('Annuler'),
                     danger = false, avertissement = '', saisie = null, choix = null }){
   const dlg = document.getElementById('askDialog');
   // Un dialogue déjà ouvert : showModal() lèverait. On refuse plutôt que de
@@ -5033,7 +5515,7 @@ function demander({ titre, corps = '', confirmer = 'Confirmer', annuler = 'Annul
   corpsEl.textContent = corps;
   corpsEl.style.display = corps ? '' : 'none';
   const warn = document.getElementById('askWarn');
-  warn.textContent = avertissement || (danger ? 'Cette action est définitive.' : '');
+  warn.textContent = avertissement || (danger ? trad('Cette action est définitive.') : '');
   warn.style.display = (danger || avertissement) ? '' : 'none';
   const btn = document.getElementById('askConfirm');
   btn.textContent = confirmer;
@@ -5087,7 +5569,7 @@ async function demanderConfirmation(options){
 
 /** Saisie d'un texte court. Renvoie le texte, ou null si annulé. */
 async function demanderTexte(options){
-  const r = await demander(Object.assign({ confirmer: 'Valider' }, options,
+  const r = await demander(Object.assign({ confirmer: trad('Valider') }, options,
     { saisie: Object.assign({ label: '' }, options.saisie) }));
   return typeof r === 'string' ? r : null;
 }
@@ -5112,12 +5594,12 @@ async function demanderTexte(options){
 
 function usageEnPhrase(u){
   const parts = [];
-  const compte = (n, mot) => { if(n) parts.push(`${n} ${mot}${n > 1 ? 's' : ''}`); };
+  const compte = (n, mot) => { if(n) parts.push(`${n} ${trad(mot + (n > 1 ? 's' : ''))}`); };
   compte(u.transactions, 'opération');
   compte(u.budgets, 'budget');
   compte(u.plannerEvents, 'échéance');
   compte(u.favorites, 'favori');
-  if(!parts.length) return "Utilisée nulle part pour l'instant.";
+  if(!parts.length) return trad("Utilisée nulle part pour l'instant.");
   return parts.join(' · ');
 }
 
@@ -5138,7 +5620,7 @@ async function ouvrirGestionCategories(){
   // Même raison : jamais au-dessus d'un dialogue de saisie en cours.
   if(document.getElementById('askDialog').open) return;
   const liste = document.getElementById('catDialogList');
-  liste.innerHTML = '<div class="sub">Lecture en cours…</div>';
+  liste.innerHTML = `<div class="sub">${trad('Lecture en cours…')}</div>`;
   dlg.showModal();
   document.getElementById('catDialogClose').onclick = ()=> dlg.close();
   dlg.onclick = (e)=>{ if(e.target === dlg) dlg.close(); };
@@ -5149,7 +5631,7 @@ async function renderGestionCategories(){
   const liste = document.getElementById('catDialogList');
   if(!liste) return;
   if(!state.customCategories.length){
-    liste.innerHTML = '<div class="sub">Vous n\'avez aucune catégorie personnelle. Les catégories d\'origine ne se renomment pas : elles servent de socle commun à vos budgets et à vos comparaisons dans le temps.</div>';
+    liste.innerHTML = `<div class="sub">${trad("Vous n'avez aucune catégorie personnelle. Les catégories d'origine ne se renomment pas : elles servent de socle commun à vos budgets et à vos comparaisons dans le temps.")}</div>`;
     return;
   }
   const usages = await chargerUsages();
@@ -5157,9 +5639,9 @@ async function renderGestionCategories(){
     <div class="cat-row" data-cat-row="${c.id}">
       <span class="swatch" style="background:${c.color || 'var(--s1)'}"></span>
       <span class="cat-name">${escapeHtml(c.name)}</span>
-      <button type="button" class="btn btn-ghost" data-cat-rename="${c.id}" style="padding:5px 10px; font-size:12px;">✎ Renommer</button>
-      <button type="button" class="btn-danger" data-cat-del="${c.id}" style="padding:5px 10px; font-size:12px;">Supprimer</button>
-      <div class="cat-usage">${usages[c.id] ? escapeHtml(usageEnPhrase(usages[c.id])) : 'Usage non lu'}</div>
+      <button type="button" class="btn btn-ghost" data-cat-rename="${c.id}" style="padding:5px 10px; font-size:12px;">${trad('✎ Renommer')}</button>
+      <button type="button" class="btn-danger" data-cat-del="${c.id}" style="padding:5px 10px; font-size:12px;">${trad('Supprimer')}</button>
+      <div class="cat-usage">${usages[c.id] ? escapeHtml(usageEnPhrase(usages[c.id])) : trad('Usage non lu')}</div>
     </div>`).join('');
   liste.querySelectorAll('[data-cat-rename]').forEach(b=>
     b.addEventListener('click', ()=> renommerCategorie(b.dataset.catRename, usages[b.dataset.catRename])));
@@ -5181,12 +5663,12 @@ async function renommerCategorie(id, usage, retour = ouvrirGestionCategories){
   const dlg = document.getElementById('catDialog');
   dlg.close();   // un seul dialogue à la fois : plus prévisible qu'un empilement
   const nom = await demanderTexte({
-    titre: `Renommer « ${cat.name} »`,
+    titre: trad('Renommer « {nom} »', { nom: cat.name }),
     corps: usage && (usage.transactions || usage.budgets || usage.plannerEvents || usage.favorites)
-      ? `${usageEnPhrase(usage)} portent ce nom. Tout sera renommé en même temps : rien ne se détache, rien ne devient orphelin.`
-      : "Cette catégorie n'est utilisée nulle part pour l'instant.",
-    saisie: { label: 'Nouveau nom', valeur: cat.name },
-    confirmer: 'Renommer partout',
+      ? trad('{usage} portent ce nom. Tout sera renommé en même temps : rien ne se détache, rien ne devient orphelin.', { usage: usageEnPhrase(usage) })
+      : trad("Cette catégorie n'est utilisée nulle part pour l'instant."),
+    saisie: { label: trad('Nouveau nom'), valeur: cat.name },
+    confirmer: trad('Renommer partout'),
   });
   if(!nom || nom === cat.name){ await retour(); return; }
   try {
@@ -5197,19 +5679,19 @@ async function renommerCategorie(id, usage, retour = ouvrirGestionCategories){
     await bootstrapAfterAuth();
     const total = reecrit.transactions + reecrit.budgets + reecrit.plannerEvents + reecrit.favorites;
     showToast({
-      title: `✓ Renommée en « ${category.name} »`,
-      body: total ? `${usageEnPhrase(reecrit)} ont été renommés avec elle.` : 'Aucune ligne ne la portait.',
+      title: trad('✓ Renommée en « {nom} »', { nom: category.name }),
+      body: total ? trad('{usage} ont été renommés avec elle.', { usage: usageEnPhrase(reecrit) }) : trad('Aucune ligne ne la portait.'),
       timeout: 7000,
     });
   } catch(err){
     if(err && err.code === 'CATEGORY_ALREADY_EXISTS'){
       showToast({
-        title: `« ${nom} » existe déjà`,
-        body: "POOSSER ne fusionne pas deux catégories : leurs historiques et leurs budgets se mélangeraient. Choisissez un autre nom, ou réaffectez les opérations une par une.",
+        title: trad('« {nom} » existe déjà', { nom }),
+        body: trad("POOSSER ne fusionne pas deux catégories : leurs historiques et leurs budgets se mélangeraient. Choisissez un autre nom, ou réaffectez les opérations une par une."),
         tone: 'alerte',
       });
     } else {
-      reportError('Renommage impossible : ', err);
+      reportError(trad('Renommage impossible : '), err);
     }
   }
   await retour();
@@ -5232,17 +5714,17 @@ async function supprimerCategorie(id, usage, retour = ouvrirGestionCategories){
   let reponse;
   if(utilisee){
     reponse = await demander({
-      titre: `Supprimer « ${cat.name} » ?`,
-      corps: `${usageEnPhrase(usage)} la portent.`
-        + (usage.budgets ? `\nSon budget sera supprimé avec elle : une limite fixée pour « ${cat.name} » ne dit rien de ce que devrait être celle d'une autre catégorie.` : ''),
-      choix: { label: 'Reclasser ce qui la portait dans', options: autres.map(v=>({ value:v, label:v })) },
-      confirmer: 'Supprimer et reclasser', danger: true,
+      titre: trad('Supprimer « {nom} » ?', { nom: cat.name }),
+      corps: trad('{usage} la portent.', { usage: usageEnPhrase(usage) })
+        + (usage.budgets ? '\n' + trad("Son budget sera supprimé avec elle : une limite fixée pour « {nom} » ne dit rien de ce que devrait être celle d'une autre catégorie.", { nom: cat.name }) : ''),
+      choix: { label: trad('Reclasser ce qui la portait dans'), options: autres.map(v=>({ value:v, label: libelleCategorie(v) })) },
+      confirmer: trad('Supprimer et reclasser'), danger: true,
     });
   } else {
     reponse = await demanderConfirmation({
-      titre: `Supprimer « ${cat.name} » ?`,
-      corps: "Elle n'est utilisée nulle part : rien ne sera perdu de votre historique.",
-      confirmer: 'Supprimer', danger: true,
+      titre: trad('Supprimer « {nom} » ?', { nom: cat.name }),
+      corps: trad("Elle n'est utilisée nulle part : rien ne sera perdu de votre historique."),
+      confirmer: trad('Supprimer'), danger: true,
     });
   }
   if(!reponse){ await retour(); return; }
@@ -5253,13 +5735,13 @@ async function supprimerCategorie(id, usage, retour = ouvrirGestionCategories){
       { method:'DELETE', auth:true });
     await bootstrapAfterAuth();
     showToast({
-      title: `✓ « ${cat.name} » supprimée`,
-      body: cible ? `Ce qui la portait est désormais classé dans « ${cible} ».` : 'Elle ne sera plus proposée à la saisie.',
+      title: trad('✓ « {nom} » supprimée', { nom: cat.name }),
+      body: cible ? trad('Ce qui la portait est désormais classé dans « {nom} ».', { nom: libelleCategorie(cible) }) : trad('Elle ne sera plus proposée à la saisie.'),
       timeout: 7000,
     });
     void res;
   } catch(err){
-    reportError('Suppression impossible : ', err);
+    reportError(trad('Suppression impossible : '), err);
   }
   await retour();
 }
@@ -5268,14 +5750,14 @@ function reportError(prefix, err, retry){
   if(handlePlanError(err)) return;
   if(estPanneReseau(err)){
     showToast({
-      title: '📵 Pas de réseau',
+      title: trad('📵 Pas de réseau'),
       body: navigator.onLine === false
-        ? "Votre téléphone est hors connexion. Ce que vous avez tapé reste à l'écran : réessayez dès que le réseau revient."
-        : "POOSSER n'arrive pas à joindre le serveur. Ce que vous avez tapé reste à l'écran : réessayez dans un instant.",
+        ? trad("Votre téléphone est hors connexion. Ce que vous avez tapé reste à l'écran : réessayez dès que le réseau revient.")
+        : trad("POOSSER n'arrive pas à joindre le serveur. Ce que vous avez tapé reste à l'écran : réessayez dans un instant."),
       tone: 'alerte',
       actions: retry
-        ? [{ label: 'Réessayer', primary: true, onClick: retry }, { label: 'Plus tard' }]
-        : [{ label: "J'ai compris", primary: true }],
+        ? [{ label: trad('Réessayer'), primary: true, onClick: retry }, { label: trad('Plus tard') }]
+        : [{ label: trad("J'ai compris"), primary: true }],
     });
     return;
   }
@@ -5283,12 +5765,12 @@ function reportError(prefix, err, retry){
   // elle ne bloque pas l'écran, se met aux couleurs de POOSSER, et peut
   // porter un « Réessayer » quand l'appelant en fournit un.
   showToast({
-    title: prefix ? prefix.replace(/\s*[:：]\s*$/, '') : 'Une erreur est survenue',
+    title: prefix ? prefix.replace(/\s*[:：]\s*$/, '') : trad('Une erreur est survenue'),
     body: authErrorMessage(err),
     tone: 'alerte',
     actions: retry
-      ? [{ label: 'Réessayer', primary: true, onClick: retry }, { label: 'Fermer' }]
-      : [{ label: "J'ai compris", primary: true }],
+      ? [{ label: trad('Réessayer'), primary: true, onClick: retry }, { label: trad('Fermer') }]
+      : [{ label: trad("J'ai compris"), primary: true }],
   });
 }
 
@@ -5382,7 +5864,7 @@ function setMobileNavOpen(open){
   const btn = document.getElementById('menuToggle');
   if(btn){
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    btn.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
+    btn.setAttribute('aria-label', open ? trad('Fermer le menu') : trad('Ouvrir le menu'));
     btn.textContent = open ? '✕' : '☰';
   }
 }
@@ -5546,47 +6028,47 @@ function changeBadge(pct, goodWhenDown){
   const isGood = goodWhenDown ? pct <= 0 : pct >= 0;
   const arrow = pct > 0 ? '▲' : pct < 0 ? '▼' : '→';
   const color = pct === 0 ? 'var(--muted,#888)' : (isGood ? 'var(--good)' : 'var(--critical)');
-  return `<span style="color:${color}; font-weight:600; font-size:12.5px; margin-left:6px;">${arrow} ${Math.abs(pct)}% vs semaine préc.</span>`;
+  return `<span style="color:${color}; font-weight:600; font-size:12.5px; margin-left:6px;">${arrow} ${Math.abs(pct)}% ${trad('vs semaine préc.')}</span>`;
 }
 
 function renderWeeklySummary(){
   const s = weeklySummary();
   const card = document.getElementById('weeklySummaryCard');
-  const periodLabel = `${s.curStart.split('-').reverse().join('/')} au ${s.curEnd.split('-').reverse().join('/')}`;
+  const periodLabel = trad('{debut} au {fin}', { debut: s.curStart.split('-').reverse().join('/'), fin: s.curEnd.split('-').reverse().join('/') });
 
   if(!s.hasAnyActivity){
-    card.innerHTML = `<h3>📅 Résumé de la semaine</h3>
+    card.innerHTML = `<h3>${trad('📅 Résumé de la semaine')}</h3>
       <div class="sub">${periodLabel}</div>
-      <div class="empty-state">Aucun mouvement enregistré cette semaine pour le moment.</div>`;
+      <div class="empty-state">${trad('Aucun mouvement enregistré cette semaine pour le moment.')}</div>`;
     return;
   }
 
   const epargneLines = Object.entries(s.epargneByGoal).map(([name, amt]) => `${name} : ${fmt(amt)}`).join(' · ');
 
   card.innerHTML = `
-    <h3>📅 Résumé de la semaine</h3>
+    <h3>${trad('📅 Résumé de la semaine')}</h3>
     <div class="sub">${periodLabel}</div>
     <div class="tiles" style="margin-top:10px;">
       <div class="tile">
-        <div class="label">Solde de la semaine</div>
+        <div class="label">${trad('Solde de la semaine')}</div>
         <div class="value">${fmt(s.curSolde)}</div>
-        <div class="delta ${s.curSolde>=0?'good':'bad'}">${s.curSolde>=0 ? 'Positif' : 'Attention: déficit'}</div>
+        <div class="delta ${s.curSolde>=0?'good':'bad'}">${s.curSolde>=0 ? trad('Positif') : trad('Attention: déficit')}</div>
       </div>
       <div class="tile">
-        <div class="label">Revenus</div>
+        <div class="label">${trad('Revenus')}</div>
         <div class="value">${fmt(s.curRev)}</div>
-        <div class="delta">${changeBadge(s.revChangePct, false) || 'Pas de comparaison possible'}</div>
+        <div class="delta">${changeBadge(s.revChangePct, false) || trad('Pas de comparaison possible')}</div>
       </div>
       <div class="tile">
-        <div class="label">Dépenses</div>
+        <div class="label">${trad('Dépenses')}</div>
         <div class="value">${fmt(s.curDep)}</div>
-        <div class="delta">${changeBadge(s.depChangePct, true) || 'Pas de comparaison possible'}</div>
+        <div class="delta">${changeBadge(s.depChangePct, true) || trad('Pas de comparaison possible')}</div>
       </div>
     </div>
     <div style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px;">
-      ${s.topCategory ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🏷️ Top dépense : <b>${escapeHtml(s.topCategory.category)}</b> (${fmt(s.topCategory.amount)})</span>` : ''}
-      ${tontineOn ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🤝 Tontine : <b>${s.tontinePaidCount}</b> cotisation(s) payée(s) cette semaine</span>` : ''}
-      <span class="pill" style="padding:6px 12px; font-size:12.5px;">💰 Épargne : <b>${fmt(s.epargneTotal)}</b> ${s.epargneTotal >= 0 ? 'mis de côté' : 'de variation'} cette semaine${s.epargneRetraits > 0 ? ` (dont ${fmt(s.epargneRetraits)} retiré(s))` : ''}${epargneLines ? ' · ' + escapeHtml(epargneLines) : ''}</span>
+      ${s.topCategory ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🏷️ ${trad('Top dépense :')} <b>${escapeHtml(libelleCategorie(s.topCategory.category))}</b> (${fmt(s.topCategory.amount)})</span>` : ''}
+      ${tontineOn ? `<span class="pill" style="padding:6px 12px; font-size:12.5px;">🤝 ${trad('Tontine')} : <b>${s.tontinePaidCount}</b> ${trad('cotisation(s) payée(s) cette semaine')}</span>` : ''}
+      <span class="pill" style="padding:6px 12px; font-size:12.5px;">💰 ${trad('Épargne')} : <b>${fmt(s.epargneTotal)}</b> ${s.epargneTotal >= 0 ? trad('mis de côté cette semaine') : trad('de variation cette semaine')}${s.epargneRetraits > 0 ? ' ' + trad('(dont {montant} retiré(s))', { montant: fmt(s.epargneRetraits) }) : ''}${epargneLines ? ' · ' + escapeHtml(epargneLines) : ''}</span>
     </div>`;
 }
 
@@ -5600,7 +6082,7 @@ function renderWeeklySummary(){
  * de dupliquer l'agenda entier. */
 function eventAccountLabel(ev){
   const acc = ev.accountId ? accountById(ev.accountId) : null;
-  return acc ? acc.name : 'Compte par défaut';
+  return acc ? libelleCompte(acc) : trad('Compte par défaut');
 }
 
 // Carte « À confirmer » de l'accueil : les échéances du Planner en retard ou
@@ -5630,29 +6112,29 @@ function renderRemindersCard(){
 
   const eventRows = dueEvents.map(ev => {
     const st = eventStatusInfo(ev);
-    const when = ev.date < today ? 'En retard' : ev.date === today ? "Aujourd'hui" : ev.date.split('-').reverse().slice(0,2).join('/');
+    const when = ev.date < today ? trad('En retard') : ev.date === today ? trad("Aujourd'hui") : ev.date.split('-').reverse().slice(0,2).join('/');
     return `<div class="due-row">
       <div class="due-main">
         <div class="due-title">${ev.recurrence ? '🔁 ' : ''}${escapeHtml(ev.title)} <span class="status-tag status-${st.cls}">${when}</span></div>
-        <div class="due-meta">${escapeHtml(ev.category)} · ${escapeHtml(eventAccountLabel(ev))}</div>
+        <div class="due-meta">${escapeHtml(libelleCategorie(ev.category))} · ${escapeHtml(eventAccountLabel(ev))}</div>
       </div>
       <div class="due-amt ${ev.type==='revenu'?'amt-pos':'amt-neg'}">${ev.type==='revenu'?'+':'−'} ${fmt(ev.amount)}</div>
-      <button type="button" class="btn btn-primary due-btn" data-confirm-event="${ev.id}">${ev.type==='revenu' ? '✓ Reçu' : '✓ Payé'}</button>
+      <button type="button" class="btn btn-primary due-btn" data-confirm-event="${ev.id}">${ev.type==='revenu' ? trad('✓ Reçu') : trad('✓ Payé')}</button>
     </div>`;
   }).join('');
 
   const tontineRows = tontinesDue.map(({t, due}) => `<div class="due-row">
       <div class="due-main">
         <div class="due-title">🤝 ${escapeHtml(t.name)} <span class="status-tag status-${due.cls}">${due.label}</span></div>
-        <div class="due-meta">Cotisation tontine · par membre</div>
+        <div class="due-meta">${trad('Cotisation tontine · par membre')}</div>
       </div>
       <div class="due-amt">${fmt(t.amount)}</div>
-      <button type="button" class="btn btn-ghost due-btn" data-goto-tontine="1">Voir</button>
+      <button type="button" class="btn btn-ghost due-btn" data-goto-tontine="1">${trad('Voir')}</button>
     </div>`).join('');
 
   card.innerHTML = `
-    <h3>🔔 À confirmer</h3>
-    <div class="sub">Échéances${tontineOn ? ' et cotisations' : ''} à venir : un geste enregistre le mouvement sur le bon compte.</div>
+    <h3>${trad('🔔 À confirmer')}</h3>
+    <div class="sub">${tontineOn ? trad('Échéances et cotisations à venir : un geste enregistre le mouvement sur le bon compte.') : trad('Échéances à venir : un geste enregistre le mouvement sur le bon compte.')}</div>
     <div class="due-list">${eventRows}${tontineRows}</div>`;
 
   card.querySelectorAll('[data-confirm-event]').forEach(btn => btn.addEventListener('click', async () => {
@@ -5686,15 +6168,15 @@ function renderDashboard(){
   const tonDu = totalTontineDue(), tonCreance = totalTontineOwed();
   const tontineLine = tontineOn && (tonDu > 0 || tonCreance > 0)
     ? `<div class="trend" style="opacity:.8;">🤝 ${[
-        tonCreance > 0 ? `${fmt(tonCreance)} que vos tontines vous doivent` : null,
-        tonDu > 0 ? `${fmt(tonDu)} qu'il vous reste à cotiser` : null,
+        tonCreance > 0 ? trad('{montant} que vos tontines vous doivent', { montant: fmt(tonCreance) }) : null,
+        tonDu > 0 ? trad("{montant} qu'il vous reste à cotiser", { montant: fmt(tonDu) }) : null,
       ].filter(Boolean).join(' · ')}</div>`
     : '';
   const nbIn = currentMonthTx().filter(t=>t.type==='revenu').length;
   const nbOut = currentMonthTx().filter(t=>t.type==='depense').length;
   const fees = monthTransferFees();
   const firstOfMonth = new Date(); firstOfMonth.setDate(1);
-  const since = '1er ' + firstOfMonth.toLocaleDateString('fr-FR', { month: 'long' });
+  const since = (langue === 'en' ? '1 ' : '1er ') + firstOfMonth.toLocaleDateString(localeDate(), { month: 'long' });
   // Ce qui est entré dans les caisses de projet ce mois-ci a quitté le
   // disponible sans être une dépense : l'écart doit le dire.
   const caisses = totalProjectCaisses();
@@ -5708,17 +6190,17 @@ function renderDashboard(){
     ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l6-6 4 4 6-6"/></svg>'
     : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l6 6 4-4 6 6"/></svg>';
   document.getElementById('dashTiles').innerHTML = `
-    <div class="lbl">Disponible · ${activeAccounts().length} compte(s)</div>
+    <div class="lbl">${trad('Disponible · {n} compte(s)', { n: activeAccounts().length })}</div>
     <div class="big${dispo < 0 ? ' neg' : ''}">${fmt(dispo)}</div>
-    <div class="trend">${trendIcon}${ecart >= 0 ? '+' : '−'} ${fmt(Math.abs(ecart))} depuis le ${since}</div>
-    ${ep > 0 ? `<div class="trend" style="opacity:.8;">${fmt(comptes)} sur vos comptes − ${fmt(ep)} réservé(s) pour vos objectifs</div>` : ''}
-    ${caisses > 0 ? `<div class="trend" style="opacity:.8;">👛 ${fmt(caisses)} en plus dans les caisses de vos projets</div>` : ''}
+    <div class="trend">${trendIcon}${ecart >= 0 ? '+' : '−'} ${trad('{montant} depuis le {date}', { montant: fmt(Math.abs(ecart)), date: since })}</div>
+    ${ep > 0 ? `<div class="trend" style="opacity:.8;">${trad('{total} sur vos comptes − {epargne} réservé(s) pour vos objectifs', { total: fmt(comptes), epargne: fmt(ep) })}</div>` : ''}
+    ${caisses > 0 ? `<div class="trend" style="opacity:.8;">👛 ${trad('{montant} en plus dans les caisses de vos projets', { montant: fmt(caisses) })}</div>` : ''}
     ${tontineLine}
     <div class="stats">
-      <div><small>Entrées du mois</small><b>+ ${fmt(rev)}</b><small>${nbIn} mouvement(s)</small></div>
-      <div><small>Sorties du mois</small><b>− ${fmt(dep)}</b><small>${nbOut} mouvement(s)</small></div>
-      <div><small>Épargne réservée</small><b>${fmt(ep)}</b><small>${state.goals.length} objectif(s)</small></div>
-      <div><small>Frais payés</small><b>${fmt(fees)}</b><small>ce mois-ci</small></div>
+      <div><small>${trad('Entrées du mois')}</small><b>+ ${fmt(rev)}</b><small>${trad('{n} mouvement(s)', { n: nbIn })}</small></div>
+      <div><small>${trad('Sorties du mois')}</small><b>− ${fmt(dep)}</b><small>${trad('{n} mouvement(s)', { n: nbOut })}</small></div>
+      <div><small>${trad('Épargne réservée')}</small><b>${fmt(ep)}</b><small>${trad('{n} objectif(s)', { n: state.goals.length })}</small></div>
+      <div><small>${trad('Frais payés')}</small><b>${fmt(fees)}</b><small>${trad('ce mois-ci')}</small></div>
     </div>`;
 
   renderDashAccountsCard();
@@ -5727,7 +6209,7 @@ function renderDashboard(){
   const overBudget = state.budgets.filter(b => spentByCategory(b.category) / b.limit >= 0.9);
   const alertsEl = document.getElementById('dashAlerts');
   if(overBudget.length){
-    alertsEl.innerHTML = `<div class="alert-banner">⚠️ <div><strong>${overBudget.length} budget(s) proche(s) ou dépassé(s)</strong> — ${overBudget.map(b=>escapeHtml(b.category)).join(', ')}. Consultez le module Budget pour ajuster.</div></div>`;
+    alertsEl.innerHTML = `<div class="alert-banner">⚠️ <div><strong>${trad('{n} budget(s) proche(s) ou dépassé(s)', { n: overBudget.length })}</strong> — ${overBudget.map(b=>escapeHtml(libelleCategorie(b.category))).join(', ')}. ${trad('Consultez le module Budget pour ajuster.')}</div></div>`;
   } else {
     alertsEl.innerHTML = '';
   }
@@ -5785,14 +6267,14 @@ function renderGuide(){
   if(guideForm){ if(!document.getElementById('guideForm')) renderGuideForm(); return; }
 
   const steps = [
-    { id:'money', t:'Dire combien vous avez', s:'Espèces, Mobile Money, banque', ok: guideMoneyDone() },
-    { id:'tx', t:'Noter une première dépense', s:"Le taxi ou le marché d'aujourd'hui", ok: state.transactions.some(t=>t.type==='depense') },
-    { id:'budget', t:'Fixer une limite', s:`Par exemple ${fmt(60000)} pour le marché`, ok: state.budgets.length > 0 },
+    { id:'money', t:trad('Dire combien vous avez'), s:trad('Espèces, Mobile Money, banque'), ok: guideMoneyDone() },
+    { id:'tx', t:trad('Noter une première dépense'), s:trad("Le taxi ou le marché d'aujourd'hui"), ok: state.transactions.some(t=>t.type==='depense') },
+    { id:'budget', t:trad('Fixer une limite'), s:trad('Par exemple {montant} pour le marché', { montant: fmt(60000) }), ok: state.budgets.length > 0 },
   ];
   const done = steps.filter(x=>x.ok).length;
   const next = steps.find(x=>!x.ok);
   const list = steps.map((x,i)=>{
-    const inner = `<span class="n" aria-hidden="true">${x.ok ? '✓' : i+1}</span><span class="t"><b>${x.t}</b><small>${x.ok ? 'Fait' : x.s}</small></span>`;
+    const inner = `<span class="n" aria-hidden="true">${x.ok ? '✓' : i+1}</span><span class="t"><b>${x.t}</b><small>${x.ok ? trad('Fait') : x.s}</small></span>`;
     return x.ok ? `<div class="guide-step ok">${inner}</div>`
       : `<button type="button" class="guide-step${x === next ? ' on' : ''}" data-guide="${x.id}">${inner}${x === next ? '<i aria-hidden="true">›</i>' : ''}</button>`;
   }).join('');
@@ -5801,19 +6283,19 @@ function renderGuide(){
     guideWelcomed = true;
     const first = session.user && session.user.firstName;
     box.innerHTML = `
-      <div class="page-head"><div><h1>Bienvenue${first ? ' ' + escapeHtml(first) : ''} 👋</h1>
-        <p>Trois petites étapes pour savoir où va votre argent. Deux minutes suffisent.</p></div></div>
+      <div class="page-head"><div><h1>${trad('Bienvenue')}${first ? ' ' + escapeHtml(first) : ''} 👋</h1>
+        <p>${trad('Trois petites étapes pour savoir où va votre argent. Deux minutes suffisent.')}</p></div></div>
       <div class="card">${list}
-        <button type="button" class="btn btn-primary go" data-guide="money">Commencer</button>
-        <button type="button" class="wm-link" id="guideHide">Je découvre seul</button>
+        <button type="button" class="btn btn-primary go" data-guide="money">${trad('Commencer')}</button>
+        <button type="button" class="wm-link" id="guideHide">${trad('Je découvre seul')}</button>
       </div>`;
   } else {
     box.innerHTML = `
       <div class="card">
-        <div class="wm-head"><h3>${next ? 'Bien démarrer' : 'Vous êtes prêt'}</h3><span class="sub" style="margin:0;">${done} sur 3</span></div>
+        <div class="wm-head"><h3>${next ? trad('Bien démarrer') : trad('Vous êtes prêt')}</h3><span class="sub" style="margin:0;">${trad('{n} sur 3', { n: done })}</span></div>
         <div>${list}</div>
-        ${next ? '' : '<p style="margin:4px 0 0; font-size:14px;">Notez chaque dépense : POOSSER vous montrera où va votre argent.</p>'}
-        <button type="button" class="wm-link" id="guideHide">${next ? 'Masquer' : 'Terminer'}</button>
+        ${next ? '' : `<p style="margin:4px 0 0; font-size:14px;">${trad('Notez chaque dépense : POOSSER vous montrera où va votre argent.')}</p>`}
+        <button type="button" class="wm-link" id="guideHide">${next ? trad('Masquer') : trad('Terminer')}</button>
       </div>`;
   }
   box.querySelectorAll('[data-guide]').forEach(b=>b.addEventListener('click', ()=> openGuideStep(b.dataset.guide)));
@@ -5838,22 +6320,22 @@ function renderGuideForm(){
   const have = activeAccounts();
   const named = n => state.accounts.some(a => a.name.trim().toLowerCase() === n.toLowerCase());
   const rows = [
-    ...have.map(a=>({ id: a.id, name: a.name, type: a.type, value: accountBalance(a.id) })),
-    ...GUIDE_ACCOUNTS.filter(g => !named(g.name)).map(g=>({ ...g, value: 0 })),
+    ...have.map(a=>({ id: a.id, name: libelleCompte(a), type: a.type, value: accountBalance(a.id) })),
+    ...GUIDE_ACCOUNTS.filter(g => !named(g.name) && !named(trad(g.name))).map(g=>({ ...g, name: trad(g.name), value: 0 })),
   ];
   const grouped = n => new Intl.NumberFormat('fr-FR').format(n);
   const box = document.getElementById('guideBox');
   box.innerHTML = `
-    <div class="page-head"><div><p style="margin:0 0 4px;">Étape 1 sur 3</p><h1>Combien avez-vous ?</h1>
-      <p>Remplissez ce que vous utilisez, laissez le reste vide. Une idée approchée suffit.</p></div></div>
+    <div class="page-head"><div><p style="margin:0 0 4px;">${trad('Étape 1 sur 3')}</p><h1>${trad('Combien avez-vous ?')}</h1>
+      <p>${trad('Remplissez ce que vous utilisez, laissez le reste vide. Une idée approchée suffit.')}</p></div></div>
     <form class="card" id="guideForm" novalidate>
       ${rows.map((r,i)=>`<div class="guide-acc"><span aria-hidden="true" style="font-size:20px;">${ACCOUNT_TYPE_ICONS[r.type] || '📁'}</span>
         <label for="guideAcc${i}">${escapeHtml(r.name)}</label>
         <input id="guideAcc${i}" data-i="${i}" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${r.value > 0 ? grouped(r.value) : ''}"></div>`).join('')}
       <div class="guide-total"><span>Total</span><b id="guideTotal" aria-live="polite"></b></div>
       <p class="guide-err" id="guideErr" role="alert"></p>
-      <button type="submit" class="btn btn-primary go">Continuer</button>
-      <button type="button" class="wm-link" id="guideLater">Plus tard</button>
+      <button type="submit" class="btn btn-primary go">${trad('Continuer')}</button>
+      <button type="button" class="wm-link" id="guideLater">${trad('Plus tard')}</button>
     </form>`;
   const inputs = [...box.querySelectorAll('[data-i]')];
   const total = ()=>{ document.getElementById('guideTotal').textContent = fmt(inputs.reduce((a,i)=> a + (parseMontantSaisi(i.value) || 0), 0)); };
@@ -5868,10 +6350,10 @@ function renderGuideForm(){
     e.preventDefault();
     const err = document.getElementById('guideErr');
     const filled = rows.map((r,i)=>({ ...r, amount: parseMontantSaisi(inputs[i].value) })).filter(r => r.amount);
-    if(!filled.length){ err.textContent = 'Indiquez au moins un montant, ou touchez « Plus tard ».'; inputs[0].focus(); return; }
-    if(filled.some(r => r.amount > 1000000000)){ err.textContent = 'Un des montants est trop grand. Vérifiez les zéros.'; return; }
+    if(!filled.length){ err.textContent = trad('Indiquez au moins un montant, ou touchez « Plus tard ».'); inputs[0].focus(); return; }
+    if(filled.some(r => r.amount > 1000000000)){ err.textContent = trad('Un des montants est trop grand. Vérifiez les zéros.'); return; }
     const btn = e.target.querySelector('.go');
-    btn.disabled = true; btn.textContent = 'Enregistrement…';
+    btn.disabled = true; btn.textContent = trad('Enregistrement…');
     try {
       for(const r of filled){
         if(r.id){
@@ -5891,8 +6373,8 @@ function renderGuideForm(){
     } catch(e2){
       // Ce qui est passé avant la panne est gardé ; un nouvel essai reprend le reste.
       populateAccountSelects();
-      btn.disabled = false; btn.textContent = 'Continuer';
-      reportError("Impossible d'enregistrer vos comptes : ", e2);
+      btn.disabled = false; btn.textContent = trad('Continuer');
+      reportError(trad("Impossible d'enregistrer vos comptes : "), e2);
     }
   });
 }
@@ -5921,7 +6403,7 @@ function whereGroups(ym, untilDay = 31){
     const key = p ? 'p:' + p.id : 'c:' + (t.category || '');
     if(!groups.has(key)) groups.set(key, {
       key, total: 0, txs: [],
-      name: p ? 'Projet ' + p.name : (t.category || 'Sans catégorie'),
+      name: p ? trad('Projet {nom}', { nom: p.name }) : (libelleCategorie(t.category) || trad('Sans catégorie')),
       color: p ? 'var(--primary)' : categoryColor(t.category),
     });
     const g = groups.get(key);
@@ -5938,7 +6420,7 @@ function renderDashWhere(){
   const groups = whereGroups(todayISO(0).slice(0,7));
   document.getElementById('dashWhere').innerHTML = groups.slice(0,3).map(g=>`
     <div style="padding:5px 0;"><div class="wm-top"><span>${escapeHtml(g.name)}</span><span>${fmt(g.total)}</span></div>${whereBar(g, groups[0].total)}</div>`).join('')
-    || '<div class="empty-state">Aucune dépense notée ce mois-ci.</div>';
+    || `<div class="empty-state">${trad('Aucune dépense notée ce mois-ci.')}</div>`;
 }
 
 function renderWhere(){
@@ -6093,8 +6575,8 @@ function renderBarChart(){
     const depH = (m.dep/maxVal)*chartH;
     const x1 = gx + groupW/2 - barW - 3;
     const x2 = gx + groupW/2 + 3;
-    bars += `<rect class="bar" data-tip="${escapeHtml(m.label)}: Revenus ${fmt(m.rev)}" x="${x1}" y="${padT+chartH-revH}" width="${barW}" height="${revH}" rx="4" fill="${s1}"/>`;
-    bars += `<rect class="bar" data-tip="${escapeHtml(m.label)}: Dépenses ${fmt(m.dep)}" x="${x2}" y="${padT+chartH-depH}" width="${barW}" height="${depH}" rx="4" fill="${s2}"/>`;
+    bars += `<rect class="bar" data-tip="${escapeHtml(m.label)}: ${trad('Revenus')} ${fmt(m.rev)}" x="${x1}" y="${padT+chartH-revH}" width="${barW}" height="${revH}" rx="4" fill="${s1}"/>`;
+    bars += `<rect class="bar" data-tip="${escapeHtml(m.label)}: ${trad('Dépenses')} ${fmt(m.dep)}" x="${x2}" y="${padT+chartH-depH}" width="${barW}" height="${depH}" rx="4" fill="${s2}"/>`;
     bars += `<text x="${gx+groupW/2}" y="${H-8}" font-size="10.5" fill="${muted}" text-anchor="middle">${escapeHtml(m.label)}</text>`;
   });
 
@@ -6131,7 +6613,7 @@ function renderRecentTx(){
       <span class="what"><b>${escapeHtml(txClassement(t))}</b><small>${escapeHtml(infos)}</small></span>
       <strong class="${t.type==='revenu' ? 'in' : ''}">${t.type==='revenu' ? '+' : '−'} ${fmt(t.amount)}</strong>
     </button></div>`;
-  }).join('') || '<div class="empty-state">Aucune opération pour le moment.</div>';
+  }).join('') || `<div class="empty-state">${trad('Aucune opération pour le moment.')}</div>`;
   box.querySelectorAll('[data-op]').forEach(b=>b.addEventListener('click', ()=>{
     switchToView('transactions');
     revealTxRow(b.dataset.op);
@@ -6147,9 +6629,12 @@ function categorySelectOptionsHtml(list){
   // catégories de base ne se renomment pas, proposer un écran vide serait une
   // fausse piste.
   const gerer = state.customCategories.length
-    ? `<option value="${MANAGE_CATEGORY_OPTION_VALUE}">⚙ Gérer mes catégories…</option>` : '';
-  return list.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')
-    + `<option value="${ADD_CATEGORY_OPTION_VALUE}">+ Ajouter une catégorie…</option>` + gerer;
+    ? `<option value="${MANAGE_CATEGORY_OPTION_VALUE}">${trad('⚙ Gérer mes catégories…')}</option>` : '';
+  // Même catégorie proposée d'office quelle que soit la langue : sans cela,
+  // l'ordre alphabétique anglais présélectionnait « Bank fees ».
+  const parDefaut = list.filter(c=>c !== 'Autres').sort(parNom)[0];
+  return list.map(c=>`<option value="${escapeHtml(c)}"${c === parDefaut ? ' selected' : ''}>${escapeHtml(libelleCategorie(c))}</option>`).join('')
+    + `<option value="${ADD_CATEGORY_OPTION_VALUE}">${trad('+ Ajouter une catégorie…')}</option>` + gerer;
 }
 
 // Branche la gestion de l'option "+ Ajouter une catégorie…" sur un <select>
@@ -6180,9 +6665,9 @@ function wireAddCategoryOption(selectEl, refresh, onCreated){
     }
     if(selectEl.value !== ADD_CATEGORY_OPTION_VALUE){ previousValue = selectEl.value; return; }
     const name = await demanderTexte({
-      titre: 'Nouvelle catégorie',
-      corps: "Elle s'ajoutera à vos catégories et sera proposée partout : opérations, budgets, planner.",
-      saisie: { label: 'Nom de la catégorie', placeholder: 'Ex: Scolarité, Carburant' },
+      titre: trad('Nouvelle catégorie'),
+      corps: trad("Elle s'ajoutera à vos catégories et sera proposée partout : opérations, budgets, planner."),
+      saisie: { label: trad('Nom de la catégorie'), placeholder: trad('Ex: Scolarité, Carburant') },
     });
     if(!name){ selectEl.value = previousValue; return; }
     try {
@@ -6193,7 +6678,7 @@ function wireAddCategoryOption(selectEl, refresh, onCreated){
       previousValue = category.name;
       if(onCreated) onCreated();
     } catch(err){
-      reportError("Impossible de créer la catégorie : ", err);
+      reportError(trad("Impossible de créer la catégorie : "), err);
       selectEl.value = previousValue;
     }
   };
@@ -6219,7 +6704,7 @@ function populateCategorySelect(){
 function populateProjectSelect(){
   const sel = document.getElementById('txProject');
   const current = sel.value;
-  sel.innerHTML = '<option value="">Aucun projet</option>' +
+  sel.innerHTML = `<option value="">${trad('Aucun projet')}</option>` +
     state.projects.map(p=>`<option value="${p.id}">${escapeHtml(p.icon)} ${escapeHtml(p.name)}</option>`).join('');
   if([...sel.options].some(o=>o.value===current)) sel.value = current;
   populateRubriqueSelectForProject(sel.value);
@@ -6240,7 +6725,7 @@ function populateRubriqueSelectForProject(projectId, keepCurrent){
   const current = keepCurrent ? sel.value : '';
   if(!projectId){
     field.style.display = 'none';
-    sel.innerHTML = '<option value="">Aucune rubrique</option>';
+    sel.innerHTML = `<option value="">${trad('Aucune rubrique')}</option>`;
     sel.required = false;
     // Hors projet, la catégorie redevient le classement de l'opération.
     if(catField) catField.hidden = false;
@@ -6268,8 +6753,8 @@ function populateRubriqueSelectForProject(projectId, keepCurrent){
   })(null, 0);
   // « Non classé » est un choix explicite, pas un oubli : c'est l'état que la
   // vue Projets affiche déjà pour une dépense sans rubrique.
-  sel.innerHTML = '<option value="">— Non classé —</option>' + options.join('')
-    + `<option value="${ADD_RUBRIQUE_OPTION_VALUE}">+ Ajouter une rubrique…</option>`;
+  sel.innerHTML = `<option value="">${trad('— Non classé —')}</option>` + options.join('')
+    + `<option value="${ADD_RUBRIQUE_OPTION_VALUE}">${trad('+ Ajouter une rubrique…')}</option>`;
   // Par défaut on propose la première rubrique du projet plutôt que « Non
   // classé » : classer doit être le geste naturel, ne pas classer le choix
   // délibéré.
@@ -6324,9 +6809,9 @@ function wireAddRubriqueOption(sel){
     };
     if(!p){ retour(); return; }
     const name = await demanderTexte({
-      titre: `Nouvelle rubrique de « ${p.name} »`,
-      corps: "Elle sera créée au premier niveau du projet. Pour en faire une sous-rubrique ou un frais d'approche, passez ensuite par la fiche du projet.",
-      saisie: { label: 'Nom de la rubrique', placeholder: 'Ex: Fondation, Transport' },
+      titre: trad('Nouvelle rubrique de « {nom} »', { nom: p.name }),
+      corps: trad("Elle sera créée au premier niveau du projet. Pour en faire une sous-rubrique ou un frais d'approche, passez ensuite par la fiche du projet."),
+      saisie: { label: trad('Nom de la rubrique'), placeholder: trad('Ex: Fondation, Transport') },
     });
     if(!name){ retour(); return; }
     // Déjà créée entre-temps (depuis la fiche projet, ou deux saisies de
@@ -6353,7 +6838,7 @@ function wireAddRubriqueOption(sel){
         renderProjectRubriques(p);
       }
     } catch(err){
-      reportError("Impossible de créer la rubrique : ", err);
+      reportError(trad("Impossible de créer la rubrique : "), err);
       retour();
     }
   };
@@ -6375,13 +6860,13 @@ function projectTag(projectId){
   if(!projectId) return '';
   const p = projectById(projectId);
   if(!p) return '';
-  return ` <span class="pill" title="Rattaché au projet">${escapeHtml(p.icon)} ${escapeHtml(p.name)}</span>`;
+  return ` <span class="pill" title="${trad('Rattaché au projet')}">${escapeHtml(p.icon)} ${escapeHtml(p.name)}</span>`;
 }
 function rubriqueTag(rubriqueId){
   if(!rubriqueId) return '';
   const r = rubriqueById(rubriqueId);
   if(!r) return '';
-  return ` <span class="pill" title="Rubrique du projet">🏷️ ${escapeHtml(r.name)}</span>`;
+  return ` <span class="pill" title="${trad('Rubrique du projet')}">🏷️ ${escapeHtml(r.name)}</span>`;
 }
 
 /**
@@ -6397,7 +6882,7 @@ function rubriqueNameOf(t){
 }
 
 function txClassement(t){
-  if(t.category) return t.category;
+  if(t.category) return libelleCategorie(t.category);
   const r = t.rubriqueId ? rubriqueById(t.rubriqueId) : null;
   return r ? r.name : '—';
 }
@@ -6484,9 +6969,9 @@ function applyFavoriteToForm(fav){
  */
 async function saveTransactionAsFavorite(t){
   const label = await demanderTexte({
-    titre: 'Enregistrer comme favori',
-    corps: `${fmtExact(t.amount)} · ${t.category || 'projet'} · ${t.method}. Un tap sur ce favori remplira le formulaire avec ces valeurs.`,
-    saisie: { label: 'Nom du favori', valeur: txClassement(t), placeholder: 'Ex: Taxi, Recharge crédit' },
+    titre: trad('Enregistrer comme favori'),
+    corps: `${fmtExact(t.amount)} · ${libelleCategorie(t.category) || trad('projet')} · ${libelleMethode(t.method)}. ${trad('Un tap sur ce favori remplira le formulaire avec ces valeurs.')}`,
+    saisie: { label: trad('Nom du favori'), valeur: txClassement(t), placeholder: trad('Ex: Taxi, Recharge crédit') },
   });
   if(!label) return;
   try {
@@ -6497,7 +6982,7 @@ async function saveTransactionAsFavorite(t){
     state.favorites.push(mapFavoriteFromApi(transactionFavorite));
     renderFavorites();
   } catch(err){
-    reportError("Impossible d'enregistrer ce favori : ", err);
+    reportError(trad("Impossible d'enregistrer ce favori : "), err);
   }
 }
 
@@ -6508,9 +6993,9 @@ function renderFavorites(){
   card.style.display = state.favorites.length ? '' : 'none';
   if(!state.favorites.length){ document.getElementById('favChips').innerHTML = ''; return; }
   document.getElementById('favChips').innerHTML = state.favorites.map(f => `
-    <button type="button" class="chip fav-chip" data-fav-apply="${f.id}" title="Pré-remplir le formulaire avec ce favori">
+    <button type="button" class="chip fav-chip" data-fav-apply="${f.id}" title="${trad('Pré-remplir le formulaire avec ce favori')}">
       ${escapeHtml(f.label)} · ${fmt(f.amount)}
-      <span class="fav-del" data-fav-del="${f.id}" title="Supprimer ce favori">×</span>
+      <span class="fav-del" data-fav-del="${f.id}" title="${trad('Supprimer ce favori')}">×</span>
     </button>`).join('');
 
   document.querySelectorAll('[data-fav-apply]').forEach(btn=>{
@@ -6529,7 +7014,7 @@ function renderFavorites(){
         state.favorites = state.favorites.filter(f=>f.id !== id);
         renderFavorites();
       } catch(err){
-        reportError('Suppression impossible : ', err);
+        reportError(trad('Suppression impossible : '), err);
       }
     });
   });
@@ -6549,7 +7034,7 @@ function enterTxEditMode(t){
   document.getElementById('txDate').value = t.date; // on corrige le mouvement existant, pas sa date
 
   document.getElementById('txEditBanner').style.display = '';
-  document.getElementById('txSubmitBtn').textContent = 'Enregistrer les modifications';
+  document.getElementById('txSubmitBtn').textContent = trad('Enregistrer les modifications');
   focusTxAmount();
 }
 
@@ -6561,7 +7046,7 @@ function exitTxEditMode(){
   clearSmsFee();
   const saved = document.getElementById('txSavedNote'); if(saved) saved.hidden = true;
   document.getElementById('txEditBanner').style.display = 'none';
-  document.getElementById('txSubmitBtn').textContent = 'Enregistrer';
+  document.getElementById('txSubmitBtn').textContent = trad('Enregistrer');
   document.getElementById('txForm').reset();
   document.getElementById('txDate').value = todayISO(0);
   populateCategorySelect();
@@ -6593,11 +7078,11 @@ function retourAuProjetSiDemande(){
 async function supprimerMouvement(t, btn){
   const frais = feeOf(t.id);
   const ok = await demanderConfirmation({
-    titre: 'Supprimer ce mouvement ?',
-    corps: `${t.type==='revenu'?'Revenu':'Dépense'} de ${fmtExact(t.amount)} du ${t.date}${t.note ? ' — ' + t.note : ''}.`
-      + (frais ? ` Ses frais (${fmtExact(frais)}) seront supprimés avec lui.` : ''),
-    confirmer: 'Supprimer', danger: true,
-    avertissement: 'Cette suppression est définitive.',
+    titre: trad('Supprimer ce mouvement ?'),
+    corps: trad(t.type==='revenu' ? 'Revenu de {montant} du {date}' : 'Dépense de {montant} du {date}', { montant: fmtExact(t.amount), date: t.date }) + (t.note ? ' — ' + t.note : '') + '.'
+      + (frais ? ' ' + trad('Ses frais ({montant}) seront supprimés avec lui.', { montant: fmtExact(frais) }) : ''),
+    confirmer: trad('Supprimer'), danger: true,
+    avertissement: trad('Cette suppression est définitive.'),
   });
   if(!ok) return;
   if(btn) btn.disabled = true;
@@ -6606,9 +7091,9 @@ async function supprimerMouvement(t, btn){
     state.transactions = state.transactions.filter(x=>x.id !== t.id && x.feeParentId !== t.id);
     if(editingTxId === t.id) exitTxEditMode();
     renderAll();
-    showToast({ title: 'Mouvement supprimé', body: `${fmtExact(t.amount)} du ${t.date}`, timeout: 4000 });
+    showToast({ title: trad('Mouvement supprimé'), body: trad('{montant} du {date}', { montant: fmtExact(t.amount), date: t.date }), timeout: 4000 });
   } catch(err){
-    reportError('Suppression impossible : ', err);
+    reportError(trad('Suppression impossible : '), err);
     if(btn) btn.disabled = false;
   }
 }
@@ -6723,7 +7208,7 @@ function outboxAsTransactions(){
       lignes.push({
         id: 'file:' + item.clientKey + ':frais', pending: true,
         date: b.occurredOn, type: 'depense', category: 'Frais',
-        amount: b.fee, method: b.method, note: 'Frais de l’opération',
+        amount: b.fee, method: b.method, note: trad('Frais de l’opération'),
         projectId: null, rubriqueId: null, accountId: b.accountId || null,
         transferId: null, feeParentId: 'file:' + item.clientKey,
       });
@@ -6811,16 +7296,16 @@ async function outboxFlush({ manuel = false } = {}){
 
   if(envoyees){
     showToast({
-      title: '✅ ' + envoyees + ' opération(s) envoyée(s)',
-      body: 'Ce qui attendait pendant la coupure est enregistré.',
+      title: trad('✅ {n} opération(s) envoyée(s)', { n: envoyees }),
+      body: trad('Ce qui attendait pendant la coupure est enregistré.'),
       timeout: 6000,
     });
   }
   for(const { item, err } of refusees){
     showToast({
-      title: '⚠️ Une opération en attente a été refusée',
-      body: `${fmtExact(item.body.amount)} · ${item.body.category || 'projet'} · ${item.body.occurredOn}`
-        + ` — ${authErrorMessage(err)} Ressaisissez-la si elle compte.`,
+      title: trad('⚠️ Une opération en attente a été refusée'),
+      body: `${fmtExact(item.body.amount)} · ${libelleCategorie(item.body.category) || trad('projet')} · ${item.body.occurredOn}`
+        + ` — ${authErrorMessage(err)} ${trad('Ressaisissez-la si elle compte.')}`,
     });
   }
 }
@@ -6834,13 +7319,13 @@ function renderOutboxBanner(){
   const anciennes = items.filter(i => outboxAge(i) > OUTBOX_AGE_MAX_JOURS);
   el.style.display = '';
   el.innerHTML = `
-    <div><b>⏳ ${items.length} opération(s) en attente d'envoi.</b>
+    <div><b>⏳ ${trad("{n} opération(s) en attente d'envoi.", { n: items.length })}</b>
     ${navigator.onLine === false
-      ? 'Votre téléphone est hors connexion — elles partiront seules dès le retour du réseau.'
-      : 'Elles partiront seules ; vous pouvez aussi les envoyer maintenant.'}</div>
-    ${anciennes.length ? `<div style="margin-top:4px;">${anciennes.length} attend(ent) depuis plus de ${OUTBOX_AGE_MAX_JOURS} jours : POOSSER ne les envoie plus tout seul, à vous de décider.</div>` : ''}
+      ? trad('Votre téléphone est hors connexion — elles partiront seules dès le retour du réseau.')
+      : trad('Elles partiront seules ; vous pouvez aussi les envoyer maintenant.')}</div>
+    ${anciennes.length ? `<div style="margin-top:4px;">${trad('{n} attend(ent) depuis plus de {jours} jours : POOSSER ne les envoie plus tout seul, à vous de décider.', { n: anciennes.length, jours: OUTBOX_AGE_MAX_JOURS })}</div>` : ''}
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-      <button type="button" class="btn btn-ghost" id="outboxSendNow"${outboxEnvoiEnCours ? ' disabled' : ''}>${outboxEnvoiEnCours ? 'Envoi…' : 'Envoyer maintenant'}</button>
+      <button type="button" class="btn btn-ghost" id="outboxSendNow"${outboxEnvoiEnCours ? ' disabled' : ''}>${outboxEnvoiEnCours ? trad('Envoi…') : trad('Envoyer maintenant')}</button>
     </div>`;
   const btn = document.getElementById('outboxSendNow');
   if(btn) btn.onclick = () => outboxFlush({ manuel: true });
@@ -7032,7 +7517,7 @@ function renderSmsQuota(){
   if(!el) return;
   const u = subscription && subscription.usage && subscription.usage.sms_parse;
   if(!u || u.limit === null){ el.textContent = ''; return; }
-  el.textContent = `${u.used} SMS sur ${u.limit} ce mois-ci.`;
+  el.textContent = trad('{n} SMS sur {max} ce mois-ci.', { n: u.used, max: u.limit });
 }
 
 function setSmsPanelOpen(open){
@@ -7077,8 +7562,8 @@ function smsNote(p, prefix){
 async function analyzeSms(){
   const text = document.getElementById('smsText').value.trim();
   const out = document.getElementById('smsResult');
-  if(text.length < 10){ out.innerHTML = '<span class="warn">Collez d\'abord le SMS complet reçu de l\'opérateur.</span>'; return; }
-  out.textContent = 'Lecture du message…';
+  if(text.length < 10){ out.innerHTML = `<span class="warn">${trad("Collez d'abord le SMS complet reçu de l'opérateur.")}</span>`; return; }
+  out.textContent = trad('Lecture du message…');
   let p;
   try {
     ({ parsed: p } = await apiFetch('/api/sms/parse', { method:'POST', auth:true, body:{ text } }));
@@ -7087,7 +7572,7 @@ async function analyzeSms(){
     return;
   }
   if(p.amount == null){
-    out.innerHTML = '<span class="warn">Montant introuvable dans ce message.</span> Vérifiez qu\'il s\'agit bien d\'une confirmation MTN MoMo ou Orange Money, ou saisissez l\'opération à la main.';
+    out.innerHTML = `<span class="warn">${trad('Montant introuvable dans ce message.')}</span> ${trad("Vérifiez qu'il s'agit bien d'une confirmation MTN MoMo ou Orange Money, ou saisissez l'opération à la main.")}`;
     return;
   }
   // Solde attendu sur un compte une fois l'opération enregistrée.
@@ -7104,7 +7589,7 @@ async function analyzeSms(){
   const opAcc = exactAcc || recentMobileMoneyAccount();
   const lines = [];
   if(p.reference && state.transactions.some(t => (t.note||'').includes(p.reference))){
-    lines.push(`<span class="warn">Attention : une opération avec la référence ${escapeHtml(p.reference)} existe déjà. Ce SMS est peut-être déjà enregistré.</span>`);
+    lines.push(`<span class="warn">${trad('Attention : une opération avec la référence {ref} existe déjà. Ce SMS est peut-être déjà enregistré.', { ref: escapeHtml(p.reference) })}</span>`);
   }
 
   // Retrait / dépôt chez un agent : l'argent change seulement de poche →
@@ -7122,7 +7607,7 @@ async function analyzeSms(){
     document.getElementById('transferAmount').value = p.amount;
     document.getElementById('transferFee').value = p.kind === 'retrait' && p.fee ? p.fee : '';
     document.getElementById('transferDate').value = p.date || todayISO(0);
-    document.getElementById('transferNote').value = smsNote(p, p.kind === 'retrait' ? 'Retrait chez un agent' : 'Dépôt chez un agent');
+    document.getElementById('transferNote').value = smsNote(p, p.kind === 'retrait' ? trad('Retrait chez un agent') : trad('Dépôt chez un agent'));
     const card = document.getElementById('transferForm').closest('.card') || document.getElementById('transferForm');
     card.scrollIntoView({ behavior:'smooth', block:'start' });
     card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
@@ -7143,7 +7628,7 @@ async function analyzeSms(){
   const methodSel = document.getElementById('txMethod');
   if([...methodSel.options].some(o=>o.value==='Mobile Money')) methodSel.value = 'Mobile Money';
   document.getElementById('txDate').value = p.date || todayISO(0);
-  const who = p.counterparty ? (p.kind === 'reception' ? 'Reçu de ' : p.kind === 'paiement' ? 'Paiement ' : 'Envoi à ') + p.counterparty : '';
+  const who = p.counterparty ? trad(p.kind === 'reception' ? 'Reçu de {nom}' : p.kind === 'paiement' ? 'Paiement {nom}' : 'Envoi à {nom}', { nom: p.counterparty }) : '';
   document.getElementById('txNote').value = smsNote(p, who);
   document.getElementById('txFee').value = p.fee > 0 ? p.fee : '';
   // Montant et frais viennent d'être posés par le code : l'écho et le repli
@@ -7151,18 +7636,18 @@ async function analyzeSms(){
   syncTxAmountEcho();
   syncTxFeeVisibility();
 
-  const kindLabel = { reception:'Argent reçu', envoi:'Transfert envoyé', paiement:'Paiement' }[p.kind] || 'Opération';
-  lines.unshift(`<span class="ok">${kindLabel} de ${fmt(p.amount)} : formulaire rempli.</span> Choisissez la catégorie puis validez.`);
-  if(!p.direction) lines.push('Le sens (revenu ou dépense) n\'est pas clair dans ce message : vérifiez « Dépense » ou « Revenu » en haut du formulaire.');
-  if(!opAcc){ lines.push('Compte Mobile Money non reconnu : choisissez le compte.'); flashField('txAccount'); }
-  else if(!exactAcc){ lines.push(`Opérateur non précisé dans le message : compte ${escapeHtml(opAcc.name)} proposé, vérifiez-le.`); flashField('txAccount'); }
-  if(!p.date) lines.push('Date absente du message : la date du jour a été mise.');
+  const kindLabel = trad({ reception:'Argent reçu : {montant}.', envoi:'Transfert envoyé : {montant}.', paiement:'Paiement : {montant}.' }[p.kind] || 'Opération : {montant}.', { montant: fmt(p.amount) });
+  lines.unshift(`<span class="ok">${kindLabel} ${trad('Formulaire rempli.')}</span> ${trad('Choisissez la catégorie puis validez.')}`);
+  if(!p.direction) lines.push(trad('Le sens (revenu ou dépense) n\'est pas clair dans ce message : vérifiez « Dépense » ou « Revenu » en haut du formulaire.'));
+  if(!opAcc){ lines.push(trad('Compte Mobile Money non reconnu : choisissez le compte.')); flashField('txAccount'); }
+  else if(!exactAcc){ lines.push(trad('Opérateur non précisé dans le message : compte {nom} proposé, vérifiez-le.', { nom: escapeHtml(opAcc.name) })); flashField('txAccount'); }
+  if(!p.date) lines.push(trad('Date absente du message : la date du jour a été mise.'));
   if(p.balanceAfter != null && exactAcc && p.direction){
     const expected = expectedAfter(exactAcc);
     const gap = Math.round(p.balanceAfter - expected);
     lines.push(gap === 0
-      ? `Solde ${escapeHtml(exactAcc.name)} après enregistrement : ${fmt(expected)}, identique à celui annoncé par l'opérateur.`
-      : `Solde annoncé par l'opérateur : ${fmt(p.balanceAfter)}. Poosser affichera ${fmt(expected)} pour ${escapeHtml(exactAcc.name)} (écart de ${fmt(Math.abs(gap))}) : une opération manque peut-être.`);
+      ? trad("Solde {nom} après enregistrement : {montant}, identique à celui annoncé par l'opérateur.", { nom: escapeHtml(exactAcc.name), montant: fmt(expected) })
+      : trad("Solde annoncé par l'opérateur : {annonce}. POOSSER affichera {montant} pour {nom} (écart de {ecart}) : une opération manque peut-être.", { annonce: fmt(p.balanceAfter), montant: fmt(expected), nom: escapeHtml(exactAcc.name), ecart: fmt(Math.abs(gap)) }));
   }
   out.innerHTML = lines.map(l=>`<div>${l}</div>`).join('');
   document.getElementById('smsText').value = '';
@@ -7188,18 +7673,18 @@ function showTxSaved(t){
   const box = document.getElementById('txSavedNote');
   if(!box) return;
   const d = new Date(t.date + 'T00:00:00');
-  const dayLabel = d.toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' });
-  const monthLabelTx = d.toLocaleDateString('fr-FR', { month:'long', year:'numeric' });
-  const thisMonth = new Date().toLocaleDateString('fr-FR', { month:'long' });
+  const dayLabel = d.toLocaleDateString(localeDate(), { day:'numeric', month:'long', year:'numeric' });
+  const monthLabelTx = d.toLocaleDateString(localeDate(), { month:'long', year:'numeric' });
+  const thisMonth = new Date().toLocaleDateString(localeDate(), { month:'long' });
   const otherMonth = t.date.slice(0,7) !== todayISO(0).slice(0,7);
   const feeAmt = feeOf(t.id);
   const feeTx = feeTxOf(t.id);
-  box.innerHTML = `<div><b>✓ Enregistré :</b> ${t.type==='revenu'?'+':'−'} ${fmt(t.amount)} · ${escapeHtml(t.category)} · ${escapeHtml(accountName(t.accountId))} · ${dayLabel}.</div>`
-    + (feeAmt ? `<div>Frais : − ${fmt(feeAmt)} en « ${escapeHtml(feeTx.category)} ».</div>` : '')
-    + (otherMonth ? `<div>Il compte pour <b>${monthLabelTx}</b> : il n'entre donc pas dans les totaux de ${thisMonth} du tableau de bord, mais il est bien dans l'Historique et dans le solde du compte.</div>` : '')
+  box.innerHTML = `<div><b>${trad('✓ Enregistré :')}</b> ${t.type==='revenu'?'+':'−'} ${fmt(t.amount)} · ${escapeHtml(txClassement(t))} · ${escapeHtml(accountName(t.accountId))} · ${dayLabel}.</div>`
+    + (feeAmt ? `<div>${trad('Frais : − {montant} en « {categorie} ».', { montant: fmt(feeAmt), categorie: escapeHtml(libelleCategorie(feeTx.category)) })}</div>` : '')
+    + (otherMonth ? `<div>${trad("Il compte pour {mois} : il n'entre donc pas dans les totaux de {ceMois} du tableau de bord, mais il est bien dans l'Historique et dans le solde du compte.", { mois: '<b>' + monthLabelTx + '</b>', ceMois: thisMonth })}</div>` : '')
     + `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">`
-    + `<button type="button" class="btn btn-ghost" id="txSavedShow">Voir dans l'historique</button>`
-    + `<button type="button" class="btn btn-ghost" id="txSavedUndo">↩ Annuler cet enregistrement</button>`
+    + `<button type="button" class="btn btn-ghost" id="txSavedShow">${trad('Voir dans l\'historique')}</button>`
+    + `<button type="button" class="btn btn-ghost" id="txSavedUndo">${trad('↩ Annuler cet enregistrement')}</button>`
     + `</div>`;
   box.hidden = false;
   document.getElementById('txSavedShow').onclick = () => revealTxRow(t.id);
@@ -7221,7 +7706,7 @@ function showTxSaved(t){
  */
 async function undoTxSave(t){
   const btn = document.getElementById('txSavedUndo');
-  if(btn){ btn.disabled = true; btn.textContent = 'Annulation…'; }
+  if(btn){ btn.disabled = true; btn.textContent = trad('Annulation…'); }
   try {
     await apiFetch('/api/transactions/' + t.id, { method:'DELETE', auth:true });
     state.transactions = state.transactions.filter(x => x.id !== t.id && x.feeParentId !== t.id);
@@ -7233,13 +7718,13 @@ async function undoTxSave(t){
     prefillTxFormFields(t);
     focusTxAmount();
     showToast({
-      title: '↩ Enregistrement annulé',
-      body: `${fmtExact(t.amount)} · ${t.category || 'projet'} — le mouvement est supprimé et le formulaire est repris tel quel.`,
+      title: trad('↩ Enregistrement annulé'),
+      body: `${fmtExact(t.amount)} · ${libelleCategorie(t.category) || trad('projet')} — ${trad('le mouvement est supprimé et le formulaire est repris tel quel.')}`,
       timeout: 6000,
     });
   } catch(err){
-    if(btn){ btn.disabled = false; btn.textContent = '↩ Annuler cet enregistrement'; }
-    reportError("Impossible d'annuler : ", err, () => undoTxSave(t));
+    if(btn){ btn.disabled = false; btn.textContent = trad('↩ Annuler cet enregistrement'); }
+    reportError(trad("Impossible d'annuler : "), err, () => undoTxSave(t));
   }
 }
 function revealTxRow(id){
@@ -7293,9 +7778,9 @@ document.getElementById('txForm').addEventListener('submit', async (e)=>{
   const ref = (note.match(/Réf\. ([A-Za-z0-9.\-]{6,})/) || [])[1];
   if(!editingTxId && ref && state.transactions.some(t => (t.note||'').includes('Réf. ' + ref))){
     const quandMeme = await demanderConfirmation({
-      titre: 'Cette opération a peut-être déjà été enregistrée',
-      corps: `La référence ${ref} figure déjà dans votre historique. Cela arrive quand le même SMS est collé deux fois.`,
-      confirmer: 'Enregistrer quand même', annuler: 'Ne pas enregistrer',
+      titre: trad('Cette opération a peut-être déjà été enregistrée'),
+      corps: trad('La référence {ref} figure déjà dans votre historique. Cela arrive quand le même SMS est collé deux fois.', { ref }),
+      confirmer: trad('Enregistrer quand même'), annuler: trad('Ne pas enregistrer'),
     });
     if(!quandMeme) return;
   }
@@ -7339,7 +7824,7 @@ document.getElementById('txForm').addEventListener('submit', async (e)=>{
       if(type === 'depense') checkBudgetAlertAfterAdd(category);
       renderAll();
       if(txReturnProjectId){
-        showToast({ title: 'Mouvement enregistré', body: `${fmtExact(savedTx.amount)} ajouté au projet.`, timeout: 4000 });
+        showToast({ title: trad('Mouvement enregistré'), body: trad('{montant} ajouté au projet.', { montant: fmtExact(savedTx.amount) }), timeout: 4000 });
         retourAuProjetSiDemande();
       } else {
         showTxSaved(savedTx);
@@ -7361,10 +7846,10 @@ document.getElementById('txForm').addEventListener('submit', async (e)=>{
       // pas — la saisie reste à l'écran, « Réessayer » est là.
       if(!miseEnFile){
         showToast({
-          title: '⚠️ Impossible de garder cette dépense ici',
-          body: "Le stockage de ce navigateur refuse d'écrire (navigation privée, ou mémoire pleine). Votre saisie reste à l'écran : gardez cet écran ouvert et réessayez dès le retour du réseau.",
+          title: trad('⚠️ Impossible de garder cette dépense ici'),
+          body: trad("Le stockage de ce navigateur refuse d'écrire (navigation privée, ou mémoire pleine). Votre saisie reste à l'écran : gardez cet écran ouvert et réessayez dès le retour du réseau."),
           tone: 'alerte',
-          actions: [{ label: 'Réessayer', primary: true, onClick: () => e.target.requestSubmit() }, { label: 'Plus tard' }],
+          actions: [{ label: trad('Réessayer'), primary: true, onClick: () => e.target.requestSubmit() }, { label: trad('Plus tard') }],
         });
         return;
       }
@@ -7377,21 +7862,21 @@ document.getElementById('txForm').addEventListener('submit', async (e)=>{
       syncTxMethodWithAccount();
       renderAll();
       showToast({
-        title: '⏳ Gardée pour plus tard',
-        body: `${fmtExact(amount)} est enregistrée sur votre téléphone et compte déjà dans vos totaux. POOSSER l'enverra seul dès le retour du réseau.`,
+        title: trad('⏳ Gardée pour plus tard'),
+        body: trad("{montant} est enregistrée sur votre téléphone et compte déjà dans vos totaux. POOSSER l'enverra seul dès le retour du réseau.", { montant: fmtExact(amount) }),
         tone: 'alerte',
         timeout: 8000,
       });
       return;
     }
-    reportError("Impossible d'enregistrer la transaction : ", err, () => e.target.requestSubmit());
+    reportError(trad("Impossible d'enregistrer la transaction : "), err, () => e.target.requestSubmit());
   } finally {
     if(btn) btn.disabled = false;
   }
 });
 
 function renderTxFilters(){
-  const opts = [['all','Tout'],['revenu','Revenus'],['depense','Dépenses']];
+  const opts = [['all',trad('Tout')],['revenu',trad('Revenus')],['depense',trad('Dépenses')]];
   document.getElementById('txFilters').innerHTML = opts.map(([v,l])=>
     `<button type="button" class="chip ${txTypeFilter===v?'active':''}" data-f="${v}">${l}</button>`).join('');
   document.querySelectorAll('#txFilters .chip').forEach(c=>{
@@ -7412,13 +7897,13 @@ function renderTxFilters(){
   // d'une transaction) pendant que le panneau est ouvert.
   const advCategory = document.getElementById('txAdvCategory');
   const allCats = trierCategories([...revenuCategories(), ...depenseCategories()]);
-  advCategory.innerHTML = '<option value="">Toutes</option>' + allCats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  advCategory.innerHTML = `<option value="">${trad('Toutes')}</option>` + allCats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(libelleCategorie(c))}</option>`).join('');
   document.getElementById('txAdvDateFrom').value = txAdvFilters.dateFrom;
   document.getElementById('txAdvDateTo').value = txAdvFilters.dateTo;
   advCategory.value = txAdvFilters.category;
   document.getElementById('txAdvMethod').value = txAdvFilters.method;
   const advAccount = document.getElementById('txAdvAccount');
-  advAccount.innerHTML = '<option value="">Tous</option>' + state.accounts.map(a=>`<option value="${a.id}">${escapeHtml(a.name)}${a.archived?' (archivé)':''}</option>`).join('');
+  advAccount.innerHTML = `<option value="">${trad('Tous')}</option>` + state.accounts.map(a=>`<option value="${a.id}">${escapeHtml(libelleCompte(a))}${a.archived ? ' ' + trad('(archivé)') : ''}</option>`).join('');
   advAccount.value = state.accounts.some(a=>a.id===txAdvFilters.account) ? txAdvFilters.account : '';
   document.getElementById('txAdvAmountMin').value = txAdvFilters.amountMin;
   document.getElementById('txAdvAmountMax').value = txAdvFilters.amountMax;
@@ -7435,7 +7920,7 @@ function renderTxFilters(){
     const panel = document.getElementById('txAdvancedPanel');
     const open = panel.style.display !== 'none';
     panel.style.display = open ? 'none' : '';
-    document.getElementById('txToggleAdvanced').textContent = open ? 'Filtres avancés ▾' : 'Filtres avancés ▴';
+    document.getElementById('txToggleAdvanced').textContent = open ? trad('Filtres avancés ▾') : trad('Filtres avancés ▴');
   };
 
   document.getElementById('txResetFilters').onclick = () => {
@@ -7460,22 +7945,22 @@ function renderTxSearchValueInput(){
   let html;
   if(txSearchField === 'type'){
     html = `<select id="txSearchValueCtrl">
-      <option value="">— Choisir —</option>
-      <option value="revenu">Revenu</option>
-      <option value="depense">Dépense</option>
+      <option value="">${trad('— Choisir —')}</option>
+      <option value="revenu">${trad('Revenu')}</option>
+      <option value="depense">${trad('Dépense')}</option>
     </select>`;
   } else if(txSearchField === 'category'){
-    const cats = [...new Set([...revenuCategories(), ...depenseCategories()])];
-    html = `<select id="txSearchValueCtrl"><option value="">— Choisir —</option>${cats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}</select>`;
+    const cats = trierCategories([...revenuCategories(), ...depenseCategories()]);
+    html = `<select id="txSearchValueCtrl"><option value="">${trad('— Choisir —')}</option>${cats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(libelleCategorie(c))}</option>`).join('')}</select>`;
   } else if(txSearchField === 'method'){
     const methods = ['Mobile Money','Espèces','Virement bancaire'];
-    html = `<select id="txSearchValueCtrl"><option value="">— Choisir —</option>${methods.map(m=>`<option value="${m}">${m}</option>`).join('')}</select>`;
+    html = `<select id="txSearchValueCtrl"><option value="">${trad('— Choisir —')}</option>${methods.map(m=>`<option value="${m}">${libelleMethode(m)}</option>`).join('')}</select>`;
   } else if(txSearchField === 'date'){
     html = `<input type="date" id="txSearchValueCtrl">`;
   } else if(txSearchField === 'amount'){
-    html = `<input type="number" id="txSearchValueCtrl" min="0" step="1" placeholder="Ex: 15000">`;
+    html = `<input type="number" id="txSearchValueCtrl" min="0" step="1" placeholder="${trad('Ex: 15000')}">`;
   } else { // note
-    html = `<input type="text" id="txSearchValueCtrl" placeholder="Rechercher dans les notes…">`;
+    html = `<input type="text" id="txSearchValueCtrl" placeholder="${trad('Rechercher dans les notes…')}">`;
   }
   wrap.innerHTML = html;
   const ctrl = document.getElementById('txSearchValueCtrl');
@@ -7495,7 +7980,7 @@ function setTxSearchOpen(open){
   document.getElementById('txSearchBox').classList.toggle('open', open);
   const b = document.getElementById('txSearchToggle');
   b.setAttribute('aria-expanded', open);
-  b.textContent = open ? 'Fermer' : 'Rechercher';
+  b.textContent = open ? trad('Fermer') : trad('Rechercher');
 }
 document.getElementById('txSearchToggle').addEventListener('click', ()=>{
   const open = !document.getElementById('txSearchBox').classList.contains('open');
@@ -7549,27 +8034,27 @@ function filteredTransactionRows(){
 /** Actions possibles sur une opération, communes au tableau et à la liste. */
 function txActionsHtml(t){
   return t.pending ? `
-        <span class="pill" title="Enregistrée sur ce téléphone, pas encore envoyée au serveur">⏳ En attente d'envoi</span>
-        ${t.feeParentId ? '' : `<button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 6px 0 0;" data-outbox-del="${t.id.slice(5)}" title="Retirer cette opération de la file : elle ne sera jamais envoyée">Retirer de la file</button>`}`
+        <span class="pill" title="${trad('Enregistrée sur ce téléphone, pas encore envoyée au serveur')}">${trad('⏳ En attente d\'envoi')}</span>
+        ${t.feeParentId ? '' : `<button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 6px 0 0;" data-outbox-del="${t.id.slice(5)}" title="${trad('Retirer cette opération de la file : elle ne sera jamais envoyée')}">${trad('Retirer de la file')}</button>`}`
         : t.feeParentId ? `
-        <span class="pill" title="Frais payés pour une opération : ils se modifient avec elle">⤷ Frais de l'opération</span>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 0 0 0;" data-goto-parent="${t.feeParentId}">Voir l'opération</button>` : t.transferId ? `
-        <span class="pill" title="Ces frais suivent leur virement : gérez-les depuis l'onglet Comptes">↔ Frais de virement</span>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 0 0 0;" data-goto-comptes="1">Voir le virement</button>` : `
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-edit="${t.id}" title="Modifier ce mouvement">✏️ Modifier</button>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-repeat="${t.id}" title="Pré-remplir le formulaire avec ce mouvement">↻ Répéter</button>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-save-fav="${t.id}" title="Enregistrer comme favori pour le rejouer en un tap">☆ Favori</button>
-        <button class="btn-danger" style="margin:0 0 4px 0;" data-del="${t.id}">Supprimer</button>`;
+        <span class="pill" title="${trad('Frais payés pour une opération : ils se modifient avec elle')}">${trad('⤷ Frais de l\'opération')}</span>
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 0 0 0;" data-goto-parent="${t.feeParentId}">${trad('Voir l\'opération')}</button>` : t.transferId ? `
+        <span class="pill" title="${trad('Ces frais suivent leur virement : gérez-les depuis l\'onglet Comptes')}">${trad('↔ Frais de virement')}</span>
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 0 0 0;" data-goto-comptes="1">${trad('Voir le virement')}</button>` : `
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-edit="${t.id}" title="${trad('Modifier ce mouvement')}">${trad('✏️ Modifier')}</button>
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-repeat="${t.id}" title="${trad('Pré-remplir le formulaire avec ce mouvement')}">${trad('↻ Répéter')}</button>
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-save-fav="${t.id}" title="${trad('Enregistrer comme favori pour le rejouer en un tap')}">${trad('☆ Favori')}</button>
+        <button class="btn-danger" style="margin:0 0 4px 0;" data-del="${t.id}">${trad('Supprimer')}</button>`;
 }
 
 /** « Aujourd'hui », « Hier, 21 décembre », « Dimanche 20 décembre »… */
 function txDayLabel(iso){
-  if(iso === todayISO(0)) return "Aujourd'hui";
+  if(iso === todayISO(0)) return trad("Aujourd'hui");
   const d = new Date(iso + 'T00:00:00');
   const opts = { day:'numeric', month:'long' };
   if(iso.slice(0,4) !== todayISO(0).slice(0,4)) opts.year = 'numeric';
-  if(iso === todayISO(-1)) return 'Hier, ' + d.toLocaleDateString('fr-FR', opts);
-  const label = d.toLocaleDateString('fr-FR', { weekday:'long', ...opts });
+  if(iso === todayISO(-1)) return trad('Hier, {date}', { date: d.toLocaleDateString(localeDate(), opts) });
+  const label = d.toLocaleDateString(localeDate(), { weekday:'long', ...opts });
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
@@ -7590,7 +8075,7 @@ function renderTxList(rows, allRows){
     const head = t.date === day ? '' : `<div class="tx-day"><span>${escapeHtml(txDayLabel(t.date))}</span><span>${signed(totals[t.date])}</span></div>`;
     day = t.date;
     const p = t.projectId ? projectById(t.projectId) : null;
-    const infos = [t.note, accountName(t.accountId), p && p.name, t.pending && "⏳ En attente d'envoi"].filter(Boolean).join(' · ');
+    const infos = [t.note, accountName(t.accountId), p && p.name, t.pending && trad("⏳ En attente d'envoi")].filter(Boolean).join(' · ');
     const open = txOpenRowId === t.id;
     return `${head}<div class="tx-item" data-row="${t.id}">
       <button type="button" class="tx-line" aria-expanded="${open}">
@@ -7600,7 +8085,7 @@ function renderTxList(rows, allRows){
       </button>
       <div class="tx-acts" ${open ? '' : 'hidden'}>${txActionsHtml(t)}</div>
     </div>`;
-  }).join('') || '<div class="empty-state">Aucune opération pour ce filtre</div>';
+  }).join('') || `<div class="empty-state">${trad('Aucune opération pour ce filtre')}</div>`;
   box.querySelectorAll('.tx-line').forEach(line=>{
     line.addEventListener('click', ()=>{
       const id = line.parentElement.dataset.row;
@@ -7623,21 +8108,21 @@ function renderTxTable(){
   document.querySelector('#txTable tbody').innerHTML = rows.map(t=>`
     <tr data-row="${t.id}">
       <td>${escapeHtml(t.date)}</td>
-      <td><span class="pill">${t.type==='revenu'?'Revenu':'Dépense'}</span></td>
+      <td><span class="pill">${t.type==='revenu'?trad('Revenu'):trad('Dépense')}</span></td>
       <td>${escapeHtml(txClassement(t))}${projectTag(t.projectId)}${t.category ? rubriqueTag(t.rubriqueId) : ''}</td>
       <td>${escapeHtml(accountName(t.accountId))}</td>
-      <td>${escapeHtml(t.method)}</td>
+      <td>${escapeHtml(libelleMethode(t.method))}</td>
       <td>${escapeHtml(t.note)||'—'}</td>
-      <td style="text-align:right" class="${t.type==='revenu'?'amt-pos':'amt-neg'}">${t.type==='revenu'?'+':'-'} ${fmt(t.amount)}${feeOf(t.id) ? `<div class="fee-hint">frais ${fmt(feeOf(t.id))}</div>` : ''}</td>
+      <td style="text-align:right" class="${t.type==='revenu'?'amt-pos':'amt-neg'}">${t.type==='revenu'?'+':'-'} ${fmt(t.amount)}${feeOf(t.id) ? `<div class="fee-hint">${trad('frais {montant}', { montant: fmt(feeOf(t.id)) })}</div>` : ''}</td>
       <td style="white-space:normal; min-width:260px;">${txActionsHtml(t)}
       </td>
-    </tr>`).join('') || '<tr><td colspan="8" class="empty-state">Aucune transaction pour ce filtre</td></tr>';
+    </tr>`).join('') || `<tr><td colspan="8" class="empty-state">${trad('Aucune opération pour ce filtre')}</td></tr>`;
 
   renderTxList(rows, allRows);
 
   document.getElementById('txMoreWrap').innerHTML = remaining > 0 ? `
-    <div class="sub" style="margin:0 0 8px;">${rows.length} opérations affichées sur ${allRows.length}</div>
-    <button type="button" class="btn btn-ghost" id="txShowMore">Voir les ${Math.min(TX_PAGE_SIZE, remaining)} suivantes</button>` : '';
+    <div class="sub" style="margin:0 0 8px;">${trad('{n} opérations affichées sur {total}', { n: rows.length, total: allRows.length })}</div>
+    <button type="button" class="btn btn-ghost" id="txShowMore">${trad('Voir les {n} suivantes', { n: Math.min(TX_PAGE_SIZE, remaining) })}</button>` : '';
 
   document.getElementById('txShowMore')?.addEventListener('click', ()=>{
     txVisibleCount += TX_PAGE_SIZE;
@@ -7653,10 +8138,10 @@ function renderTxTable(){
   document.querySelectorAll('#view-transactions [data-outbox-del]').forEach(btn=>{
     btn.addEventListener('click', async ()=>{
       const ok = await demanderConfirmation({
-        titre: 'Retirer cette opération de la file ?',
-        corps: "Elle ne sera jamais envoyée au serveur et disparaîtra de vos totaux.",
-        confirmer: 'Retirer', danger: true,
-        avertissement: "Elle n'est enregistrée nulle part ailleurs : une fois retirée, elle est perdue.",
+        titre: trad('Retirer cette opération de la file ?'),
+        corps: trad("Elle ne sera jamais envoyée au serveur et disparaîtra de vos totaux."),
+        confirmer: trad('Retirer'), danger: true,
+        avertissement: trad("Elle n'est enregistrée nulle part ailleurs : une fois retirée, elle est perdue."),
       });
       if(!ok) return;
       outboxRetirer(btn.dataset.outboxDel);
@@ -7697,7 +8182,7 @@ function renderTxTable(){
  * moment du clic, filtres et recherche compris — jamais la totalité non
  * filtrée des mouvements. */
 function transactionsExportTitle(){
-  return txFiltersActive() ? 'Historique des revenus et dépenses (filtré)' : 'Historique des revenus et dépenses';
+  return txFiltersActive() ? trad('Historique des revenus et dépenses (filtré)') : trad('Historique des revenus et dépenses');
 }
 function transactionsTotals(rows){
   let totalRevenu = 0, totalDepense = 0;
@@ -7707,11 +8192,11 @@ function transactionsTotals(rows){
 
 function exportTransactionsPDF(){
   const rows = filteredTransactionRows();
-  if(!rows.length){ showToast({ title: 'Rien à exporter', body: "Aucun mouvement ne correspond aux filtres affichés. Retirez un filtre, puis relancez l'export.", timeout: 6000 }); return; }
-  if(!window.jspdf){ showToast({ title: "L'export PDF n'est pas disponible", body: "Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.", tone: 'alerte' }); return; }
+  if(!rows.length){ showToast({ title: trad('Rien à exporter'), body: trad("Aucun mouvement ne correspond aux filtres affichés. Retirez un filtre, puis relancez l'export."), timeout: 6000 }); return; }
+  if(!window.jspdf){ showToast({ title: trad("L'export PDF n'est pas disponible"), body: trad("Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté."), tone: 'alerte' }); return; }
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
-  const today = new Date().toLocaleDateString('fr-FR');
+  const today = new Date().toLocaleDateString(localeDate());
   const totals = transactionsTotals(rows);
 
   // Pas d'emoji ici : les polices standard de jsPDF (WinAnsi) ne les
@@ -7721,54 +8206,54 @@ function exportTransactionsPDF(){
   doc.text('POOSSER — ' + transactionsExportTitle(), 14, 18);
   doc.setFontSize(9);
   doc.setTextColor(100);
-  doc.text(`Généré le ${today} — ${rows.length} mouvement(s)`, 14, 25);
+  doc.text(trad('Généré le {date} — {n} mouvement(s)', { date: today, n: rows.length }), 14, 25);
 
   const body = rows.map(t=>[
     t.date,
-    t.type==='revenu' ? 'Revenu' : 'Dépense',
-    txClassement(t), accountName(t.accountId), t.method, t.note||'',
+    t.type==='revenu' ? trad('Revenu') : trad('Dépense'),
+    txClassement(t), accountName(t.accountId), libelleMethode(t.method), t.note||'',
     (t.type==='revenu'?'+':'-') + ' ' + fmtPdf(t.amount),
   ]);
 
   doc.autoTable({
     startY: 31,
-    head: [['Date','Type','Catégorie','Compte','Méthode','Note','Montant']],
+    head: [[trad('Date'),trad('Type'),trad('Catégorie'),trad('Compte'),trad('Méthode'),trad('Note'),trad('Montant')]],
     body,
     styles: { fontSize: 9 },
     headStyles: { fillColor: [42, 120, 214] },
     foot: [
-      ['', '', '', '', '', 'Total revenus', fmtPdf(totals.totalRevenu)],
-      ['', '', '', '', '', 'Total dépenses', fmtPdf(totals.totalDepense)],
-      ['', '', '', '', '', 'Solde', fmtPdf(totals.solde)],
+      ['', '', '', '', '', trad('Total revenus'), fmtPdf(totals.totalRevenu)],
+      ['', '', '', '', '', trad('Total dépenses'), fmtPdf(totals.totalDepense)],
+      ['', '', '', '', '', trad('Solde'), fmtPdf(totals.solde)],
     ],
     footStyles: { fillColor: [245,245,245], textColor: 20, fontStyle: 'bold' },
   });
 
-  doc.save('POOSSER - Historique revenus et depenses.pdf');
+  doc.save(trad('POOSSER - Historique revenus et depenses') + '.pdf');
 }
 
 function exportTransactionsExcel(){
   const rows = filteredTransactionRows();
-  if(!rows.length){ showToast({ title: 'Rien à exporter', body: "Aucun mouvement ne correspond aux filtres affichés. Retirez un filtre, puis relancez l'export.", timeout: 6000 }); return; }
-  if(!window.XLSX){ showToast({ title: "L'export Excel n'est pas disponible", body: "Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté.", tone: 'alerte' }); return; }
+  if(!rows.length){ showToast({ title: trad('Rien à exporter'), body: trad("Aucun mouvement ne correspond aux filtres affichés. Retirez un filtre, puis relancez l'export."), timeout: 6000 }); return; }
+  if(!window.XLSX){ showToast({ title: trad("L'export Excel n'est pas disponible"), body: trad("Le générateur n'a pas pu se charger : votre connexion l'a manqué. Rouvrez POOSSER une fois connecté."), tone: 'alerte' }); return; }
   const totals = transactionsTotals(rows);
 
   const aoa = [
     ['POOSSER — ' + transactionsExportTitle()],
-    [`Généré le ${new Date().toLocaleDateString('fr-FR')} — ${rows.length} mouvement(s)`],
+    [trad('Généré le {date} — {n} mouvement(s)', { date: new Date().toLocaleDateString(localeDate()), n: rows.length })],
     [],
-    ['Date','Type','Catégorie','Compte','Méthode','Note','Montant'],
-    ...rows.map(t=>[t.date, t.type==='revenu'?'Revenu':'Dépense', t.category, accountName(t.accountId), t.method, t.note||'', (t.type==='revenu'?1:-1)*t.amount]),
+    [trad('Date'),trad('Type'),trad('Catégorie'),trad('Compte'),trad('Méthode'),trad('Note'),trad('Montant')],
+    ...rows.map(t=>[t.date, t.type==='revenu'?trad('Revenu'):trad('Dépense'), txClassement(t), accountName(t.accountId), libelleMethode(t.method), t.note||'', (t.type==='revenu'?1:-1)*t.amount]),
     [],
-    ['','','','','','Total revenus', totals.totalRevenu],
-    ['','','','','','Total dépenses', totals.totalDepense],
-    ['','','','','','Solde', totals.solde],
+    ['','','','','',trad('Total revenus'), totals.totalRevenu],
+    ['','','','','',trad('Total dépenses'), totals.totalDepense],
+    ['','','','','',trad('Solde'), totals.solde],
   ];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = [{wch:12},{wch:10},{wch:18},{wch:16},{wch:18},{wch:28},{wch:14}];
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Historique');
-  XLSX.writeFile(wb, 'POOSSER - Historique revenus et depenses.xlsx');
+  XLSX.utils.book_append_sheet(wb, ws, trad('Historique'));
+  XLSX.writeFile(wb, trad('POOSSER - Historique revenus et depenses') + '.xlsx');
 }
 
 document.getElementById('txExportPdf').addEventListener('click', exportTransactionsPDF);
@@ -7804,7 +8289,12 @@ let lastUsedAccountId = null;
 let editingAccountId = null;
 
 function accountById(id){ return state.accounts.find(a=>a.id===id); }
-function accountName(id){ const a = accountById(id); return a ? a.name : '—'; }
+// « Espèces » et « Banque » sont proposés par POOSSER : tant qu'on ne les a pas
+// renommés, ils se lisent dans la langue choisie. Le nom enregistré ne change pas.
+function libelleCompte(a){
+  return (a.type === 'especes' && a.name === 'Espèces') || (a.type === 'banque' && a.name === 'Banque') ? trad(a.name) : a.name;
+}
+function accountName(id){ const a = accountById(id); return a ? libelleCompte(a) : '—'; }
 /**
  * Comptes « ordinaires » : ceux dans lesquels on puise réellement.
  *
@@ -7892,7 +8382,7 @@ async function refreshAccountsAndTransfers(){
 }
 
 function accountOptionsHtml(list){
-  return list.map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(a.name)}${a.archived ? ' (archivé)' : ''}</option>`).join('');
+  return list.map(a=>`<option value="${a.id}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(libelleCompte(a))}${a.archived ? ' ' + trad('(archivé)') : ''}</option>`).join('');
 }
 
 /**
@@ -8011,7 +8501,7 @@ function syncTxAmountEcho(){
   if(!brut){ echo.textContent = ''; echo.style.color = ''; return; }
   const valeur = parseMontantSaisi(brut);
   if(valeur === null){
-    echo.textContent = 'Montant non compris — tapez des chiffres, par exemple 15000.';
+    echo.textContent = trad('Montant non compris — tapez des chiffres, par exemple 15000.');
     echo.style.color = 'var(--critical)';
     return;
   }
@@ -8061,15 +8551,15 @@ function syncTxChips(id){
   const autre = id === 'txCategory' || shown.length < options.length;
   const focused = box.contains(document.activeElement) ? document.activeElement.dataset.v : undefined;
   box.innerHTML = shown.map(o=>`<button type="button" data-v="${escapeHtml(o.value)}" aria-pressed="${o.value===sel.value}">${escapeHtml(o.textContent.trim())}</button>`).join('')
-    + (autre ? '<button type="button" data-autre="1">Plus de choix…</button>' : '');
+    + (autre ? `<button type="button" data-autre="1">${trad('Plus de choix…')}</button>` : '');
   if(focused !== undefined) [...box.children].find(b=>b.dataset.v===focused)?.focus();
 }
 
 function syncTxForm(){
   ['txType','txCategory','txAccount'].forEach(syncTxChips);
   const revenu = document.getElementById('txType').value === 'revenu';
-  document.getElementById('txCategoryLabel').textContent = revenu ? "D'où vient cet argent ?" : 'Pour quoi ?';
-  document.getElementById('txAccountLabel').textContent = revenu ? 'Reçu sur' : 'Payé avec';
+  document.getElementById('txCategoryLabel').textContent = revenu ? trad("D'où vient cet argent ?") : trad('Pour quoi ?');
+  document.getElementById('txAccountLabel').textContent = revenu ? trad('Reçu sur') : trad('Payé avec');
   // Un détail déjà rempli (reprise, SMS, projet…) ne reste jamais caché.
   const date = document.getElementById('txDate').value;
   const acc = accountById(document.getElementById('txAccount').value);
@@ -8080,7 +8570,7 @@ function syncTxForm(){
   document.getElementById('txForm').classList.toggle('closed', !open);
   const toggle = document.getElementById('txMoreToggle');
   toggle.setAttribute('aria-expanded', open);
-  toggle.textContent = open ? 'Moins de détails' : 'Plus de détails (date, note, projet)';
+  toggle.textContent = open ? trad('Moins de détails') : trad('Plus de détails (date, note, projet)');
   toggle.hidden = !!rempli;
 }
 document.getElementById('txMoreToggle').addEventListener('click', ()=>{ txDetailsOpen = !txDetailsOpen; syncTxForm(); });
@@ -8134,13 +8624,13 @@ function renderDashAccountsCard(){
   card.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <div>
-        <h3 style="margin:0;">Mes comptes</h3>
-        <div class="sub" style="margin-top:4px;">Disponible au total : <strong>${fmt(totalFree())}</strong>${totalEpargne() > 0 ? ` <span style="opacity:.75;">(${fmt(totalAvailable())} − ${fmt(totalEpargne())} réservé(s))</span>` : ''}</div>
+        <h3 style="margin:0;">${trad('Mes comptes')}</h3>
+        <div class="sub" style="margin-top:4px;">${trad('Disponible au total :')} <strong>${fmt(totalFree())}</strong>${totalEpargne() > 0 ? ` <span style="opacity:.75;">${trad('({total} − {epargne} réservé(s))', { total: fmt(totalAvailable()), epargne: fmt(totalEpargne()) })}</span>` : ''}</div>
       </div>
-      <button type="button" class="btn btn-ghost" id="dashGotoAccounts" style="padding:6px 12px; font-size:12.5px;">Gérer les comptes</button>
+      <button type="button" class="btn btn-ghost" id="dashGotoAccounts" style="padding:6px 12px; font-size:12.5px;">${trad('Gérer les comptes')}</button>
     </div>
     <div class="filters" style="margin:12px 0 0;">
-      ${list.map(a=>`<button type="button" class="pill" data-dash-account="${a.id}" style="cursor:pointer;" title="Voir le détail de ce compte">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(a.name)} · <span class="${accountBalance(a.id)>=0?'amt-pos':'amt-neg'}">${fmt(accountBalance(a.id))}</span></button>`).join('')}
+      ${list.map(a=>`<button type="button" class="pill" data-dash-account="${a.id}" style="cursor:pointer;" title="${trad('Voir le détail de ce compte')}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(libelleCompte(a))} · <span class="${accountBalance(a.id)>=0?'amt-pos':'amt-neg'}">${fmt(accountBalance(a.id))}</span></button>`).join('')}
     </div>`;
   document.getElementById('dashGotoAccounts').addEventListener('click', ()=>{ backToAccountList(); switchToView('comptes'); });
   card.querySelectorAll('[data-dash-account]').forEach(btn=>btn.addEventListener('click', ()=>{
@@ -9312,9 +9802,9 @@ function checkBudgetAlertAfterAdd(category){
   const spent = spentByCategory(category);
   const pct = spent / budget.limit;
   if(pct < 0.9){ alertEl.style.display = 'none'; return; }
-  const verb = pct > 1 ? 'a dépassé' : (pct === 1 ? 'a atteint' : 'approche');
-  alertEl.innerHTML = `<div class="alert-banner">⚠️ <div style="flex:1;"><strong>Budget ${escapeHtml(category)} ${verb} sa limite :</strong> ${fmt(spent)} / ${fmt(budget.limit)} (${Math.round(pct*100)}%) ce mois-ci.</div>
-    <button type="button" class="btn btn-ghost" style="padding:2px 10px; font-size:12px;" id="txBudgetAlertClose">Fermer</button></div>`;
+  const phrase = pct > 1 ? 'Le budget {nom} a dépassé sa limite :' : (pct === 1 ? 'Le budget {nom} a atteint sa limite :' : 'Le budget {nom} approche de sa limite :');
+  alertEl.innerHTML = `<div class="alert-banner">⚠️ <div style="flex:1;"><strong>${trad(phrase, { nom: escapeHtml(libelleCategorie(category)) })}</strong> ${fmt(spent)} / ${fmt(budget.limit)} (${Math.round(pct*100)}%) ${trad('ce mois-ci')}.</div>
+    <button type="button" class="btn btn-ghost" style="padding:2px 10px; font-size:12px;" id="txBudgetAlertClose">${trad('Fermer')}</button></div>`;
   alertEl.style.display = '';
   document.getElementById('txBudgetAlertClose').addEventListener('click', ()=>{ alertEl.style.display = 'none'; });
 }
@@ -12218,7 +12708,7 @@ let reminderRecordedForProposalId = null;
 
 function monthLabelFr(firstOfMonthStr){
   const d = new Date(firstOfMonthStr + 'T00:00:00Z');
-  return d.toLocaleDateString('fr-FR', { month:'long', year:'numeric', timeZone:'UTC' });
+  return d.toLocaleDateString(localeDate(), { month:'long', year:'numeric', timeZone:'UTC' });
 }
 
 function wizardLoadFromProposal(proposal){
@@ -12252,9 +12742,9 @@ function renderBudgetProposalBanner(){
           state.budgetProposal = null;
           renderBudgetProposalBanner();
           showToast({
-            title: `Le budget de ${monthLabelFr(result.proposal.target_month)} a été appliqué`,
-            body: "Il n'avait pas été validé à temps. Vous pouvez le modifier à tout moment dans Échéances et Budget.",
-            actions: [{ label: 'Voir le budget', primary: true, onClick: () => switchToView('budget') }, { label: 'Plus tard' }],
+            title: trad('Le budget de {mois} a été appliqué', { mois: monthLabelFr(result.proposal.target_month) }),
+            body: trad("Il n'avait pas été validé à temps. Vous pouvez le modifier à tout moment dans Échéances et Budget."),
+            actions: [{ label: trad('Voir le budget'), primary: true, onClick: () => switchToView('budget') }, { label: trad('Plus tard') }],
           });
           bootstrapAfterAuth();
         }
