@@ -98,6 +98,11 @@ export const Errors = {
   accountArchived: () => new AppError("ACCOUNT_ARCHIVED", 409),
   accountLastActive: () => new AppError("ACCOUNT_LAST_ACTIVE", 409),
   transferNotFound: () => new AppError("TRANSFER_NOT_FOUND", 404),
+  // Caisse d'un projet (migrations/050).
+  accountIsProjectCaisse: () => new AppError("ACCOUNT_IS_PROJECT_CAISSE", 409),
+  projectFundExceedsAccount: (details: Record<string, unknown>) => new AppError("PROJECT_FUND_EXCEEDS_ACCOUNT", 409, details),
+  projectCaisseInsufficient: (details: Record<string, unknown>) => new AppError("PROJECT_CAISSE_INSUFFICIENT", 409, details),
+  projectCaisseNotEmpty: (details: Record<string, unknown>) => new AppError("PROJECT_CAISSE_NOT_EMPTY", 409, details),
   transferBacksSavings: () => new AppError("TRANSFER_BACKS_SAVINGS", 409),
 
   // Épargne adossée à un compte réel (voir migrations/033 et

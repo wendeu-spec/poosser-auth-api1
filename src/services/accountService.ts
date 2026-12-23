@@ -14,7 +14,7 @@ import type { TransactionRow } from "./transactionService.js";
  * inexistant (404), jamais comme interdit (403), pour ne rien révéler.
  */
 
-export const ACCOUNT_TYPES = ["especes", "mobile_money", "banque", "epargne", "tontine", "caisse", "autre"] as const;
+export const ACCOUNT_TYPES = ["especes", "mobile_money", "banque", "epargne", "tontine", "caisse", "projet", "autre"] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
 /**
@@ -26,8 +26,12 @@ export type AccountType = (typeof ACCOUNT_TYPES)[number];
  * Dans les deux cas, l'ajouter au « disponible » serait faux — c'est le même
  * piège que le double comptage de l'épargne corrigé en migration 033. Le solde
  * est affiché sur sa propre ligne.
+ *
+ * La caisse d'un projet (`projet`, migrations/050) appartient bien à
+ * l'utilisateur, mais elle est promise au projet : elle n'est plus disponible
+ * pour autre chose. Ses dépenses, elles, comptent comme toutes les autres.
  */
-export const OFF_BUDGET_ACCOUNT_TYPES: readonly AccountType[] = ["tontine", "caisse"];
+export const OFF_BUDGET_ACCOUNT_TYPES: readonly AccountType[] = ["tontine", "caisse", "projet"];
 
 export function isOffBudgetAccount(type: AccountType): boolean {
   return OFF_BUDGET_ACCOUNT_TYPES.includes(type);
@@ -44,6 +48,7 @@ export const METHOD_BY_ACCOUNT_TYPE: Record<AccountType, string> = {
   tontine: "Espèces",
   // La caisse de secours se remplit et se vide de la même façon.
   caisse: "Espèces",
+  projet: "Espèces",
   autre: "Autre",
 };
 
@@ -141,9 +146,52 @@ async function getOwnedAccount(userId: string, id: string, db: Queryable = pool)
  * mouvement (non archivé). Utilisé par transactionService et par les virements.
  */
 export async function assertAccountUsable(userId: string, accountId: string, db: Queryable = pool): Promise<AccountRow> {
+  const account = await assertAccountActive(userId, accountId, db);
+  // Refus par défaut : objectifs, échéances et virements ordinaires n'ont pas
+  // à puiser dans la caisse d'un projet. Les deux seules portes sont
+  // projectCaisseService et assertCaisseUse ci-dessous.
+  if (account.type === "projet") throw Errors.accountIsProjectCaisse();
+  return account;
+}
+
+export async function assertAccountActive(userId: string, accountId: string, db: Queryable = pool): Promise<AccountRow> {
   const account = await getOwnedAccount(userId, accountId, db);
   if (account.archived) throw Errors.accountArchived();
   return account;
+}
+
+/** Verrouille un compte jusqu'à la fin de la transaction SQL en cours. */
+export async function lockAccount(client: PoolClient, accountId: string): Promise<void> {
+  await client.query(`SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE`, [accountId]);
+}
+
+export function projectCaisseName(projectName: string): string {
+  return `Caisse · ${projectName}`;
+}
+
+/**
+ * Une opération payée avec la caisse d'un projet doit être une dépense DE ce
+ * projet, et la caisse ne descend jamais sous zéro. À appeler après l'écriture
+ * (frais compris), dans la même transaction SQL : un refus annule tout. Sans
+ * effet pour les autres comptes.
+ */
+export async function assertCaisseUse(
+  client: PoolClient,
+  userId: string,
+  tx: { type: string; account_id: string; project_id: string | null },
+): Promise<void> {
+  const account = await getOwnedAccount(userId, tx.account_id, client);
+  if (account.type !== "projet") return;
+  const { rows } = await client.query<{ id: string }>(`SELECT id FROM projects WHERE caisse_account_id = $1`, [account.id]);
+  // Projet supprimé depuis : sa caisse est archivée, ses anciennes dépenses
+  // restent corrigeables.
+  if (tx.type !== "depense" || (rows[0] && rows[0].id !== tx.project_id)) throw Errors.accountIsProjectCaisse();
+  await assertCaisseNotNegative(client, userId, account.id);
+}
+
+async function assertCaisseNotNegative(client: PoolClient, userId: string, accountId: string): Promise<void> {
+  const balance = await accountBalanceOf(userId, accountId, client);
+  if (balance < 0) throw Errors.projectCaisseInsufficient({ missing: -balance });
 }
 
 /** Vérifie seulement l'appartenance (un mouvement existant peut rester sur un compte archivé). */
@@ -228,6 +276,22 @@ export async function createLinkedAccount(
   throw Errors.accountNameTaken();
 }
 
+/** Renomme un compte rattaché ; suffixé en cas d'homonyme, comme à la création. */
+export async function renameLinkedAccount(client: PoolClient, accountId: string, wanted: string): Promise<void> {
+  const base = wanted.trim().slice(0, 50);
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const name = attempt === 0 ? base : `${base} (${attempt + 1})`;
+    const { rowCount } = await client.query(
+      `UPDATE accounts a SET name = $2
+        WHERE a.id = $1 AND NOT EXISTS (
+          SELECT 1 FROM accounts b WHERE b.user_id = a.user_id AND b.id <> a.id AND lower(b.name) = lower($2))`,
+      [accountId, name],
+    );
+    if (rowCount) return;
+  }
+  throw Errors.accountNameTaken();
+}
+
 export async function createAccount(userId: string, input: AccountInput): Promise<AccountWithBalanceRow> {
   // Le compte « Espèces » d'office (choix validé, voir migration 029) doit
   // exister AVANT le premier compte personnalisé : sinon un utilisateur dont
@@ -251,7 +315,7 @@ export async function createAccount(userId: string, input: AccountInput): Promis
 
 async function countActiveAccounts(userId: string, db: Queryable = pool): Promise<number> {
   const { rows } = await db.query<{ n: string }>(
-    `SELECT count(*) AS n FROM accounts WHERE user_id = $1 AND archived = false`,
+    `SELECT count(*) AS n FROM accounts WHERE user_id = $1 AND archived = false AND type <> 'projet'`,
     [userId],
   );
   return Number(rows[0]!.n);
@@ -263,6 +327,7 @@ export async function updateAccount(
   input: Partial<AccountInput> & { archived?: boolean },
 ): Promise<AccountWithBalanceRow> {
   const current = await getOwnedAccount(userId, id);
+  if (current.type === "projet") throw Errors.accountIsProjectCaisse();
   if (input.archived === true && !current.archived && (await countActiveAccounts(userId)) <= 1) {
     throw Errors.accountLastActive();
   }
@@ -290,6 +355,7 @@ export async function updateAccount(
  */
 export async function deleteAccount(userId: string, id: string): Promise<void> {
   const account = await getOwnedAccount(userId, id);
+  if (account.type === "projet") throw Errors.accountIsProjectCaisse();
   const { rows } = await pool.query<{ used: boolean }>(
     `SELECT EXISTS (SELECT 1 FROM transactions WHERE account_id = $1)
          OR EXISTS (SELECT 1 FROM transfers WHERE from_account_id = $1 OR to_account_id = $1) AS used`,
@@ -345,12 +411,14 @@ export async function createTransferIn(
   client: PoolClient,
   userId: string,
   input: TransferInput,
+  { caisseProjet = false }: { caisseProjet?: boolean } = {},
 ): Promise<{ transfer: TransferRow; feeTransaction: TransactionRow | null }> {
   if (input.fromAccountId === input.toAccountId) {
     throw Errors.validation({ field: "toAccountId", reason: "must differ from fromAccountId" });
   }
-  const from = await assertAccountUsable(userId, input.fromAccountId, client);
-  const to = await assertAccountUsable(userId, input.toAccountId, client);
+  const check = caisseProjet ? assertAccountActive : assertAccountUsable;
+  const from = await check(userId, input.fromAccountId, client);
+  const to = await check(userId, input.toAccountId, client);
   const fee = input.fee ?? 0;
 
   const { rows } = await client.query<TransferRow>(
@@ -413,6 +481,18 @@ export async function deleteTransfer(userId: string, id: string): Promise<void> 
     [id],
   );
   if (tontineLinked[0]) throw Errors.transferBacksTontine();
-  const { rowCount } = await pool.query(`DELETE FROM transfers WHERE id = $1 AND user_id = $2`, [id, userId]);
-  if (!rowCount) throw Errors.transferNotFound();
+  await withTransaction(async (client) => {
+    const { rows } = await client.query<{ to_account_id: string; to_type: AccountType }>(
+      `SELECT tr.to_account_id, a.type AS to_type FROM transfers tr JOIN accounts a ON a.id = tr.to_account_id
+        WHERE tr.id = $1 AND tr.user_id = $2`,
+      [id, userId],
+    );
+    if (!rows[0]) throw Errors.transferNotFound();
+    // Annuler un versement dont l'argent est déjà dépensé laisserait la caisse
+    // du projet négative.
+    const versCaisse = rows[0].to_type === "projet";
+    if (versCaisse) await lockAccount(client, rows[0].to_account_id);
+    await client.query(`DELETE FROM transfers WHERE id = $1 AND user_id = $2`, [id, userId]);
+    if (versCaisse) await assertCaisseNotNegative(client, userId, rows[0].to_account_id);
+  });
 }
