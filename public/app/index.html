@@ -629,6 +629,9 @@
   .auth-brand .brand-mark img { width: 100%; height: 100%; object-fit: contain; }
   .auth-brand strong { font-size: 17px; }
   .auth-brand span { display: block; font-size: 11px; color: var(--text-muted); }
+  .lang-switch { margin-left: auto; display: flex; gap: 2px; background: var(--surface-2); border-radius: 9px; padding: 3px; flex-shrink: 0; }
+  .lang-switch button { min-width: 40px; min-height: 34px; padding: 4px 8px; border: none; border-radius: 7px; background: transparent; color: var(--text-secondary); font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .lang-switch button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
   .auth-tabs { display: flex; gap: 6px; margin-bottom: 20px; background: var(--surface-2); border-radius: 10px; padding: 4px; }
   .auth-tab { flex: 1; text-align: center; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-secondary); border: none; background: transparent; font-family: inherit; }
   .auth-tab.active { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
@@ -973,7 +976,14 @@
         <strong>POOSSER</strong>
         <span>Où va votre argent</span>
       </div>
+      <div class="lang-switch" role="group" aria-label="Langue / Language">
+        <button type="button" data-lang-choice="fr" lang="fr" aria-label="Français" aria-pressed="true">FR</button>
+        <button type="button" data-lang-choice="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
     </div>
+    <!-- Traduction en cours : on prévient AVANT l'inscription, pour que
+         personne ne découvre après coup une application encore en français. -->
+    <div class="auth-msg info" id="langNotice" lang="en" style="margin-bottom:14px;" hidden>The English version is in progress. After you sign in, most screens are still in French.</div>
 
     <div class="auth-tabs">
       <button type="button" class="auth-tab active" id="authTabLogin">Connexion</button>
@@ -2558,6 +2568,16 @@
           </select>
         </div>
       </div>
+      <div class="form-grid" style="margin-top:14px; margin-bottom:0;">
+        <div class="field">
+          <label for="langSelect">Langue / Language</label>
+          <select id="langSelect">
+            <option value="fr" lang="fr">Français</option>
+            <option value="en" lang="en">English</option>
+          </select>
+        </div>
+      </div>
+      <div class="sub" id="langHint" style="margin-top:6px;"></div>
       <div class="set-row" style="margin-top:12px;">
         <div><strong>Thème</strong><div class="sub">Clair ou sombre, gardé sur cet appareil.</div></div>
         <button type="button" class="btn btn-ghost" id="themeBtn">🌙 Sombre</button>
@@ -3168,7 +3188,7 @@ async function apiFetch(path, opts = {}){
       try {
         await refreshTokens();
       } catch {
-        forceLogout("Votre session a expiré, merci de vous reconnecter.");
+        forceLogout(trad("Votre session a expiré, merci de vous reconnecter."));
         throw err;
       }
       return rawApiFetch(path, opts);
@@ -3217,8 +3237,219 @@ const AUTH_ERROR_MESSAGES = {
   ACCOUNT_LAST_ACTIVE: "Il faut garder au moins un compte actif.",
 };
 function authErrorMessage(err){
-  return AUTH_ERROR_MESSAGES[err.code] || `Une erreur est survenue (${err.code || err.message}).`;
+  const msg = AUTH_ERROR_MESSAGES[err.code];
+  return msg ? trad(msg) : trad('Une erreur est survenue ({code}).', { code: err.code || err.message });
 }
+
+/* ===================== LANGUE (FR / EN) =====================
+ * Le texte français reste écrit dans la page et sert de clé : trad('Nom')
+ * renvoie 'Last name' en anglais, 'Nom' en français, et le français quand la
+ * traduction manque (jamais une clé technique à l'écran).
+ *
+ * Traduit pour l'instant : #authScreen et les messages d'erreur. Pour ajouter
+ * un module : compléter TEXTES_EN, passer ses textes JS par trad(), puis
+ * ajouter son conteneur à ZONES_TRADUITES.
+ *
+ * Le choix est gardé sur l'appareil (l'écran de connexion n'a pas encore de
+ * profil) ET dans le profil (PATCH /auth/me { locale }). À la connexion, le
+ * profil l'emporte, sauf si la personne vient de choisir ici. */
+const LANGUE_KEY = 'poosser.langue';
+const LANGUE_A_ENVOYER_KEY = 'poosser.langue.aEnvoyer';
+const ZONES_TRADUITES = ['authScreen'];
+const TEXTES_EN = {
+  "Où va votre argent": "Where your money goes",
+  "Connexion": "Sign in",
+  "Inscription": "Sign up",
+  "Numéro de téléphone": "Phone number",
+  "PIN POOSSER (6 chiffres)": "POOSSER PIN (6 digits)",
+  "Rester connecté sur cet appareil (30 jours)": "Stay signed in on this device (30 days)",
+  "Se connecter": "Sign in to POOSSER",
+  "PIN oublié ?": "Forgot your PIN?",
+  "Tapez le numéro de votre compte. Nous enverrons à l'adresse e-mail de ce compte un lien pour choisir un nouveau PIN.": "Enter your account's phone number. We will send a link to that account's email address so you can choose a new PIN.",
+  "Recevoir le lien par e-mail": "Email me the link",
+  "← Revenir à la connexion": "← Back to sign in",
+  "Choisissez votre nouveau PIN. Toutes vos anciennes connexions seront fermées ; vos données ne changent pas.": "Choose your new PIN. You will be signed out everywhere else; your data does not change.",
+  "Nouveau PIN POOSSER (6 chiffres)": "New POOSSER PIN (6 digits)",
+  "Confirmez le nouveau PIN": "Confirm the new PIN",
+  "Enregistrer mon nouveau PIN": "Save my new PIN",
+  "Une dernière étape avant d'ouvrir POOSSER.": "One last step before you open POOSSER.",
+  "Ajoutez votre adresse e-mail. Elle vous permettra de choisir un nouveau PIN si vous l'oubliez. Elle n'est transmise à personne.": "Add your email address. It lets you choose a new PIN if you forget yours. We do not share it with anyone.",
+  "Adresse e-mail": "Email address",
+  "vous@exemple.com": "you@example.com",
+  "Votre code PIN (6 chiffres)": "Your PIN (6 digits)",
+  "Recevoir le code par e-mail": "Email me the code",
+  "Recevoir le code par SMS": "Text me the code",
+  "Se déconnecter": "Sign out",
+  "Code reçu par e-mail": "Code received by email",
+  "Code reçu par SMS": "Code received by SMS",
+  "Confirmer mon adresse": "Confirm my address",
+  "← Changer d'adresse ou renvoyer le code": "← Change the address or resend the code",
+  "Pas de réseau : impossible de se connecter pour l'instant. Vous pouvez tout de même noter une dépense — elle partira à votre prochaine connexion.": "No network: you cannot sign in right now. You can still record an expense. It will be sent the next time you sign in.",
+  "Type": "Type",
+  "Dépense": "Expense",
+  "Revenu": "Income",
+  "Montant (FCFA)": "Amount (FCFA)",
+  "Montant ({u})": "Amount ({u})",
+  "Ex: 15000": "E.g. 15000",
+  "Catégorie": "Category",
+  "Date": "Date",
+  "Note (optionnel)": "Note (optional)",
+  "Ex: Ciment, 3 sacs": "E.g. Cement, 3 bags",
+  "Garder pour plus tard": "Keep for later",
+  "Prénom": "First name",
+  "Nom": "Last name",
+  "Profil": "Profile",
+  "Salarié": "Employee",
+  "Commerçant": "Trader",
+  "Entrepreneur": "Entrepreneur",
+  "Étudiant": "Student",
+  "Autre": "Other",
+  "Vérifier le code": "Check the code",
+  "← Modifier mes informations": "← Edit my details",
+  "Choisissez un PIN POOSSER (6 chiffres)": "Choose a POOSSER PIN (6 digits)",
+  "Confirmez le PIN": "Confirm the PIN",
+  "Créer mon compte": "Create my account",
+  "Adresse du serveur (avancé)": "Server address (advanced)",
+  "Ce PIN protège votre connexion — ne le partagez jamais. Vos identifiants sont vérifiés côté serveur à chaque connexion ; aucune donnée financière n'est conservée sur cet appareil. Sans « Rester connecté », une nouvelle connexion est nécessaire à la fermeture de l'onglet ; avec, vous restez connecté 30 jours sur cet appareil (à ne cocher que sur un appareil personnel).": "This PIN protects your account. Never share it. Your details are checked by the server each time you sign in; no financial data is kept on this device. Without “Stay signed in”, you must sign in again after closing the tab. With it, you stay signed in for 30 days on this device (tick it only on your own device).",
+  "Connexion...": "Signing in...",
+  "Envoi...": "Sending...",
+  "Vérification...": "Checking...",
+  "Création...": "Creating...",
+  "Enregistrement...": "Saving...",
+  "Reconnexion automatique…": "Signing you back in…",
+  "Un code de vérification a été envoyé à {email}. Pensez à regarder dans les courriers indésirables (spams).": "A verification code has been sent to {email}. Check your spam folder too.",
+  "Un code de vérification a été envoyé au {phone}.": "A verification code has been sent to {phone}.",
+  "Un code a été envoyé à {email}. Pensez à regarder dans les courriers indésirables (spams).": "A code has been sent to {email}. Check your spam folder too.",
+  "Si ce numéro a un compte POOSSER avec une adresse e-mail, un lien vient d'y être envoyé. Il est valable {minutes} minutes. Pensez à regarder dans les courriers indésirables (spams). Votre compte n'a pas d'adresse e-mail ? Écrivez à contact@poosser.com.": "If this number has a POOSSER account with an email address, we have just sent a link to it. The link is valid for {minutes} minutes. Check your spam folder too. No email address on your account? Write to contact@poosser.com.",
+  "Ce lien n'est plus valable. Demandez-en un nouveau ci-dessous.": "This link is no longer valid. Request a new one below.",
+  "Le PIN doit contenir exactement 6 chiffres.": "The PIN must be exactly 6 digits.",
+  "Les deux PIN ne sont pas identiques.": "The two PINs do not match.",
+  "Le code PIN est incorrect.": "The PIN is incorrect.",
+  "Votre session a expiré, merci de vous reconnecter.": "Your session has expired. Please sign in again.",
+  "Votre compte et toutes vos données ont été supprimés.": "Your account and all your data have been deleted.",
+  "Une erreur est survenue ({code}).": "Something went wrong ({code}).",
+  "{n} saisie(s) en attente sur ce téléphone. Elles partiront à votre prochaine connexion.": "{n} waiting on this phone. They will be sent the next time you sign in.",
+  "📶 Le réseau est revenu": "📶 You are back online",
+  "Connectez-vous : {n} saisie(s) notée(s) hors connexion partiront aussitôt.": "Sign in to send what you recorded offline ({n}).",
+  "Montant non compris — tapez des chiffres.": "Amount not understood. Use digits.",
+  "⚠️ Impossible de garder cette dépense ici": "⚠️ This entry cannot be kept here",
+  "Le stockage de ce navigateur refuse d'écrire (navigation privée, ou mémoire pleine). Notez-la ailleurs : POOSSER ne peut pas la garder.": "This browser will not save it (private browsing, or storage is full). Write it down somewhere else: POOSSER cannot keep it.",
+  "⏳ Gardée sur ce téléphone": "⏳ Kept on this phone",
+  "{montant} partira dès votre prochaine connexion. Elle sera rattachée à votre compte par défaut : vous pourrez la corriger ensuite.": "{montant} will be sent the next time you sign in. It will go to your default account; you can correct it afterwards.",
+  "Enregistrée dans votre profil. L'anglais est en cours : seuls la connexion, l'inscription et les messages d'erreur sont traduits pour l'instant.": "Saved to your profile. English is in progress: only sign-in, sign-up and error messages are translated for now.",
+  "Langue gardée sur cet appareil": "Language kept on this device",
+  "Elle sera enregistrée dans votre profil à votre prochaine connexion.": "It will be saved to your profile the next time you sign in.",
+  "La caisse d'un projet ne sert qu'à payer les dépenses de ce projet. Elle se gère depuis la page du projet.": "A project fund can only pay for that project's expenses. Manage it from the project page.",
+  "Ce compte n'a pas assez d'argent libre pour alimenter le projet de ce montant.": "This account does not have enough free money to add this amount to the project.",
+  "Il n'y a pas assez d'argent dans la caisse du projet. Alimentez-la d'abord, ou choisissez un autre compte.": "There is not enough money in the project fund. Add money to it first, or choose another account.",
+  "Il reste de l'argent dans la caisse de ce projet. Rendez-le d'abord à un compte.": "There is still money in this project's fund. Move it back to an account first.",
+  "Impossible de joindre le serveur POOSSER. Vérifiez l'adresse du serveur (réglages avancés) et que le back-end est démarré.": "Cannot reach the POOSSER server. Check the server address (advanced settings) and that the server is running.",
+  "Certaines informations ne sont pas valides. Vérifiez le formulaire.": "Some of the information is not valid. Check the form.",
+  "Numéro de téléphone ou PIN incorrect.": "Wrong phone number or PIN.",
+  "Trop de tentatives : ce compte est temporairement bloqué, réessayez plus tard.": "Too many attempts: this account is locked for now. Try again later.",
+  "Ce numéro est déjà associé à un compte — essayez de vous connecter plutôt.": "This number already has an account. Try signing in instead.",
+  "Code incorrect ou expiré. Réessayez ou redemandez un code.": "Wrong or expired code. Try again or request a new code.",
+  "Le code n'a pas pu être envoyé par SMS. Réessayez dans un instant ; si cela persiste, prévenez-nous.": "We could not send the code by SMS. Try again in a moment; if it keeps happening, let us know.",
+  "Le code n'a pas pu être envoyé par e-mail. Vérifiez l'adresse, puis réessayez dans un instant.": "We could not send the code by email. Check the address, then try again in a moment.",
+  "Cette adresse e-mail est déjà utilisée par un autre compte.": "Another account already uses this email address.",
+  "La vérification a expiré, merci de redemander un code.": "The verification has expired. Please request a new code.",
+  "Une adresse e-mail est déjà enregistrée sur ce compte.": "This account already has an email address.",
+  "Pour changer de numéro, ajoutez d'abord une adresse e-mail à votre compte (bouton « Ajouter » à côté de l'adresse e-mail).": "To change your number, first add an email address to your account (the “Ajouter” button next to the email address).",
+  "Ce lien n'est plus valable (expiré ou déjà utilisé). Demandez-en un nouveau ci-dessous.": "This link is no longer valid (expired or already used). Request a new one below.",
+  "Ce PIN est trop simple (évitez 123456, une date de naissance, etc.).": "This PIN is too simple (avoid 123456, a date of birth, etc.).",
+  "Trop de tentatives, merci de patienter avant de réessayer.": "Too many attempts. Please wait before trying again.",
+  "Cette catégorie existe déjà.": "This category already exists.",
+  "Catégorie introuvable.": "Category not found.",
+  "Ce compte ne contient pas assez d'argent pour réserver ce montant.": "This account does not have enough money to set this amount aside.",
+  "Vous ne pouvez pas retirer plus que l'épargne de cet objectif.": "You cannot withdraw more than this goal's savings.",
+  "Cet objectif n'est rattaché à aucun compte. Modifiez-le pour choisir où se trouve l'argent.": "This goal is not linked to an account. Edit it to choose where the money is.",
+  "La tontine est en pause. Vos groupes sont conservés.": "The njangi (tontine) feature is paused. Your groups are kept.",
+  "Ce virement correspond à un mouvement d'épargne : passez par « − Retirer » dans le module Épargne.": "This transfer belongs to a savings movement: use “− Retirer” in the Épargne section.",
+  "Ce compte est archivé : il ne peut plus recevoir de mouvement.": "This account is archived: nothing more can be recorded on it.",
+  "Compte introuvable.": "Account not found.",
+  "Ce compte a déjà des mouvements : archivez-le plutôt que de le supprimer.": "This account already has movements: archive it instead of deleting it.",
+  "Il faut garder au moins un compte actif.": "You must keep at least one active account.",
+};
+let langue = storageGet(LANGUE_KEY) === 'en' ? 'en' : 'fr';
+// Texte affiché -> sa source, pour retraduire ce qui est déjà à l'écran
+// (un message d'erreur, un bouton) quand on change de langue.
+const tradSources = new Map();
+function trad(source, valeurs){
+  const modele = (langue === 'en' && TEXTES_EN[source]) || source;
+  const texte = valeurs
+    ? modele.replace(/\{(\w+)\}/g, (tout, nom) => (nom in valeurs ? String(valeurs[nom]) : tout))
+    : modele;
+  tradSources.set(texte, { source, valeurs });
+  return texte;
+}
+function retraduire(texte){
+  const net = texte.replace(/\s+/g, ' ').trim();
+  if(!net) return null;
+  const connu = tradSources.get(net);
+  const nouveau = connu ? trad(connu.source, connu.valeurs) : (net in TEXTES_EN ? trad(net) : null);
+  return nouveau === null || nouveau === net ? null : nouveau;
+}
+function appliquerLangue(){
+  for(const id of ZONES_TRADUITES){
+    const zone = document.getElementById(id);
+    zone.lang = langue;
+    const parcours = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
+    for(let n = parcours.nextNode(); n; n = parcours.nextNode()){
+      const nouveau = retraduire(n.data);
+      // Une <option> sans value enverrait son libellé traduit au serveur.
+      const p = n.parentElement;
+      if(nouveau !== null && !(p.tagName === 'OPTION' && !p.hasAttribute('value'))) n.data = nouveau;
+    }
+    zone.querySelectorAll('[placeholder]').forEach((el)=>{
+      const nouveau = retraduire(el.placeholder);
+      if(nouveau !== null) el.placeholder = nouveau;
+    });
+  }
+  document.querySelectorAll('[data-lang-choice]').forEach((b)=>{
+    b.setAttribute('aria-pressed', String(b.dataset.langChoice === langue));
+  });
+  document.getElementById('langNotice').hidden = langue !== 'en';
+  document.getElementById('langSelect').value = langue;
+  const hint = document.getElementById('langHint');
+  hint.lang = langue;
+  hint.textContent = trad("Enregistrée dans votre profil. L'anglais est en cours : seuls la connexion, l'inscription et les messages d'erreur sont traduits pour l'instant.");
+}
+function definirLangue(l){
+  langue = l === 'en' ? 'en' : 'fr';
+  storageSet(LANGUE_KEY, langue);
+  appliquerLangue();
+}
+async function envoyerLangue(){
+  const voulue = langue;
+  const { user } = await apiFetch('/auth/me', { method:'PATCH', auth:true, body:{ locale: voulue } });
+  if(session.user) session.user.locale = user.locale;
+  if(langue === voulue) storageSet(LANGUE_A_ENVOYER_KEY, '0');
+}
+// Juste après la connexion. Un échec d'envoi ne gêne pas l'ouverture : le
+// choix reste marqué « à envoyer » et repart à la connexion suivante.
+function accorderLangue(){
+  if(storageGet(LANGUE_A_ENVOYER_KEY) !== '1') return definirLangue(session.user.locale);
+  if(session.user.locale === langue) storageSet(LANGUE_A_ENVOYER_KEY, '0');
+  else envoyerLangue().catch(()=>{});
+}
+async function choisirLangue(l){
+  definirLangue(l);
+  storageSet(LANGUE_A_ENVOYER_KEY, '1');
+  if(!session.accessToken) return;
+  try { await envoyerLangue(); }
+  catch {
+    showToast({
+      title: trad('Langue gardée sur cet appareil'),
+      body: trad('Elle sera enregistrée dans votre profil à votre prochaine connexion.'),
+      timeout: 6000,
+    });
+  }
+}
+document.querySelectorAll('[data-lang-choice]').forEach((b)=>{
+  b.addEventListener('click', ()=> choisirLangue(b.dataset.langChoice));
+});
+document.getElementById('langSelect').addEventListener('change', (e)=> choisirLangue(e.target.value));
+appliquerLangue();
 
 /* ---- adaptateurs API -> forme interne du prototype (inchangée pour le rendu) ---- */
 function mapTxFromApi(t){
@@ -3776,6 +4007,7 @@ async function onAuthenticated(data){
   session.refreshToken = data.refreshToken || null;
   session.cookieMode = !data.refreshToken;
   session.user = data.user;
+  accorderLangue();
   // Ancien compte sans adresse e-mail (maj44) : on la demande avant d'ouvrir
   // l'application. S'il se déconnecte à cet écran, on s'arrête là.
   if(!(await exigerAdresseEmail(data))) return;
@@ -3865,13 +4097,13 @@ let regState = { phone: null, email: null, ticket: null, firstName: null, lastNa
 // Canal du code (maj42) : « sms » ou « email », réglé sur le serveur
 // (OTP_CHANNEL). En « email », on demande l'adresse dès le premier écran.
 let otpChannel = 'sms';
-function libelleBoutonCode(){ return otpChannel === 'email' ? 'Recevoir le code par e-mail' : 'Recevoir le code par SMS'; }
+function libelleBoutonCode(){ return otpChannel === 'email' ? trad('Recevoir le code par e-mail') : trad('Recevoir le code par SMS'); }
 function appliquerCanalCode(){
   const parEmail = otpChannel === 'email';
   document.getElementById('regEmailField').hidden = !parEmail;
   document.getElementById('regEmail').required = parEmail;
   document.getElementById('regSendOtpBtn').textContent = libelleBoutonCode();
-  document.getElementById('regOtpLabel').textContent = parEmail ? 'Code reçu par e-mail' : 'Code reçu par SMS';
+  document.getElementById('regOtpLabel').textContent = parEmail ? trad('Code reçu par e-mail') : trad('Code reçu par SMS');
 }
 const canalCodePret = rawApiFetch('/auth/otp-channel').then((d)=>{
   if(d && (d.channel === 'email' || d.channel === 'sms')){ otpChannel = d.channel; appliquerCanalCode(); }
@@ -3884,7 +4116,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e)=>{
   const pin = document.getElementById('loginPin').value.trim();
   const rememberMe = document.getElementById('loginRemember').checked;
   const btn = document.getElementById('loginSubmitBtn');
-  btn.disabled = true; btn.textContent = 'Connexion...';
+  btn.disabled = true; btn.textContent = trad('Connexion...');
   try {
     const data = await rawApiFetch('/auth/login', { method:'POST', body:{
       phone, pin, rememberMe, device: { fingerprint: deviceFingerprint, name: 'Navigateur web', platform: 'web' },
@@ -3898,7 +4130,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e)=>{
     if(estPanneReseau(err)) offrirSaisieHorsReseau();
     else showAuthMsg(authErrorMessage(err));
   } finally {
-    btn.disabled = false; btn.textContent = 'Se connecter';
+    btn.disabled = false; btn.textContent = trad('Se connecter');
   }
 });
 
@@ -3913,14 +4145,14 @@ document.getElementById('registerIdentityForm').addEventListener('submit', async
   const email = otpChannel === 'email' ? document.getElementById('regEmail').value.trim() : '';
   regState.email = email || null;
   const btn = document.getElementById('regSendOtpBtn');
-  btn.disabled = true; btn.textContent = 'Envoi...';
+  btn.disabled = true; btn.textContent = trad('Envoi...');
   try {
     const body = { phone, purpose:'registration' };
     if(email) body.email = email;
     await rawApiFetch('/auth/request-otp', { method:'POST', body });
     showAuthMsg(email
-      ? `Un code de vérification a été envoyé à ${email}. Pensez à regarder dans les courriers indésirables (spams).`
-      : `Un code de vérification a été envoyé au ${phone}.`, 'info');
+      ? trad('Un code de vérification a été envoyé à {email}. Pensez à regarder dans les courriers indésirables (spams).', { email })
+      : trad('Un code de vérification a été envoyé au {phone}.', { phone }), 'info');
     setAuthStep('registerOtpForm');
   } catch(err){
     showAuthMsg(authErrorMessage(err));
@@ -3934,7 +4166,7 @@ document.getElementById('registerOtpForm').addEventListener('submit', async (e)=
   showAuthMsg('');
   const code = document.getElementById('regOtpCode').value.trim();
   const btn = document.getElementById('regVerifyOtpBtn');
-  btn.disabled = true; btn.textContent = 'Vérification...';
+  btn.disabled = true; btn.textContent = trad('Vérification...');
   try {
     const data = await rawApiFetch('/auth/verify-otp', { method:'POST', body:{ phone: regState.phone, purpose:'registration', code } });
     regState.ticket = data.otpVerificationTicket;
@@ -3943,7 +4175,7 @@ document.getElementById('registerOtpForm').addEventListener('submit', async (e)=
   } catch(err){
     showAuthMsg(authErrorMessage(err));
   } finally {
-    btn.disabled = false; btn.textContent = 'Vérifier le code';
+    btn.disabled = false; btn.textContent = trad('Vérifier le code');
   }
 });
 
@@ -3953,7 +4185,7 @@ document.getElementById('registerPinForm').addEventListener('submit', async (e)=
   const pin = document.getElementById('regPin').value.trim();
   const pinConfirmation = document.getElementById('regPinConfirm').value.trim();
   const btn = document.getElementById('regCreateAccountBtn');
-  btn.disabled = true; btn.textContent = 'Création...';
+  btn.disabled = true; btn.textContent = trad('Création...');
   try {
     const data = await rawApiFetch('/auth/register', { method:'POST', body:{
       otpVerificationTicket: regState.ticket,
@@ -3963,11 +4195,13 @@ document.getElementById('registerPinForm').addEventListener('submit', async (e)=
       pin, pinConfirmation,
       device: { fingerprint: deviceFingerprint, name: 'Navigateur web', platform: 'web' },
     }});
+    // Le compte naît en français : la langue choisie ici doit le rejoindre.
+    if(langue !== 'fr') storageSet(LANGUE_A_ENVOYER_KEY, '1');
     await onAuthenticated(data);
   } catch(err){
     showAuthMsg(authErrorMessage(err));
   } finally {
-    btn.disabled = false; btn.textContent = 'Créer mon compte';
+    btn.disabled = false; btn.textContent = trad('Créer mon compte');
   }
 });
 
@@ -3992,18 +4226,18 @@ document.getElementById('forgotPinForm').addEventListener('submit', async (e)=>{
   showAuthMsg('');
   const phone = document.getElementById('forgotPinPhone').value.trim();
   const btn = document.getElementById('forgotPinSubmitBtn');
-  btn.disabled = true; btn.textContent = 'Envoi...';
+  btn.disabled = true; btn.textContent = trad('Envoi...');
   try {
     const data = await rawApiFetch('/auth/forgot-pin-link', { method:'POST', body:{ phone } });
     const minutes = Math.round(((data && data.expiresInSeconds) || 1800) / 60);
-    showAuthMsg(`Si ce numéro a un compte POOSSER avec une adresse e-mail, un lien vient d'y être envoyé. `
-      + `Il est valable ${minutes} minutes. Pensez à regarder dans les courriers indésirables (spams). `
-      + `Votre compte n'a pas d'adresse e-mail ? Écrivez à contact@poosser.com.`, 'info');
+    showAuthMsg(trad("Si ce numéro a un compte POOSSER avec une adresse e-mail, un lien vient d'y être envoyé. "
+      + 'Il est valable {minutes} minutes. Pensez à regarder dans les courriers indésirables (spams). '
+      + "Votre compte n'a pas d'adresse e-mail ? Écrivez à contact@poosser.com.", { minutes }), 'info');
     setAuthStep('loginForm');
   } catch(err){
     showAuthMsg(authErrorMessage(err));
   } finally {
-    btn.disabled = false; btn.textContent = 'Recevoir le lien par e-mail';
+    btn.disabled = false; btn.textContent = trad('Recevoir le lien par e-mail');
   }
 });
 
@@ -4018,7 +4252,7 @@ function lireLienNouveauPin(){
   rawApiFetch('/auth/pin-reset-link/check', { method:'POST', body:{ token: pinResetToken } }).then((d)=>{
     if(d && d.valid === false){
       pinResetToken = null;
-      showAuthMsg("Ce lien n'est plus valable (expiré ou déjà utilisé). Demandez-en un nouveau ci-dessous.");
+      showAuthMsg(trad("Ce lien n'est plus valable (expiré ou déjà utilisé). Demandez-en un nouveau ci-dessous."));
       setAuthStep('forgotPinForm');
     }
   }).catch(()=>{ /* hors ligne : l'envoi du formulaire dira ce qu'il en est */ });
@@ -4033,11 +4267,11 @@ document.getElementById('resetPinForm').addEventListener('submit', async (e)=>{
   showAuthMsg('');
   const newPin = document.getElementById('resetPin').value.trim();
   const newPinConfirmation = document.getElementById('resetPinConfirm').value.trim();
-  if(!/^\d{6}$/.test(newPin)) return showAuthMsg('Le PIN doit contenir exactement 6 chiffres.');
-  if(newPin !== newPinConfirmation) return showAuthMsg('Les deux PIN ne sont pas identiques.');
-  if(!pinResetToken){ setAuthStep('forgotPinForm'); return showAuthMsg("Ce lien n'est plus valable. Demandez-en un nouveau ci-dessous."); }
+  if(!/^\d{6}$/.test(newPin)) return showAuthMsg(trad('Le PIN doit contenir exactement 6 chiffres.'));
+  if(newPin !== newPinConfirmation) return showAuthMsg(trad('Les deux PIN ne sont pas identiques.'));
+  if(!pinResetToken){ setAuthStep('forgotPinForm'); return showAuthMsg(trad("Ce lien n'est plus valable. Demandez-en un nouveau ci-dessous.")); }
   const btn = document.getElementById('resetPinSubmitBtn');
-  btn.disabled = true; btn.textContent = 'Enregistrement...';
+  btn.disabled = true; btn.textContent = trad('Enregistrement...');
   try {
     const data = await rawApiFetch('/auth/pin-reset-link', { method:'POST', body:{
       token: pinResetToken, newPin, newPinConfirmation,
@@ -4057,7 +4291,7 @@ document.getElementById('resetPinForm').addEventListener('submit', async (e)=>{
     }
     showAuthMsg(authErrorMessage(err));
   } finally {
-    btn.disabled = false; btn.textContent = 'Enregistrer mon nouveau PIN';
+    btn.disabled = false; btn.textContent = trad('Enregistrer mon nouveau PIN');
   }
 });
 
@@ -4082,18 +4316,18 @@ document.getElementById('addEmailForm').addEventListener('submit', async (e)=>{
   showAuthMsg('');
   const email = document.getElementById('addEmailInput').value.trim();
   const btn = document.getElementById('addEmailSubmitBtn');
-  btn.disabled = true; btn.textContent = 'Envoi...';
+  btn.disabled = true; btn.textContent = trad('Envoi...');
   try {
     const pin = document.getElementById('addEmailPin').value.trim();
     await apiFetchAvecPin('/auth/email/request-code', { method:'POST', auth:true, body:{ email, pin } });
     document.getElementById('addEmailPin').value = '';
-    showAuthMsg(`Un code a été envoyé à ${email}. Pensez à regarder dans les courriers indésirables (spams).`, 'info');
+    showAuthMsg(trad('Un code a été envoyé à {email}. Pensez à regarder dans les courriers indésirables (spams).', { email }), 'info');
     document.getElementById('addEmailCode').value = '';
     setAuthStep('addEmailCodeForm');
   } catch(err){
-    showAuthMsg(err.code === 'INVALID_CREDENTIALS' ? 'Le code PIN est incorrect.' : authErrorMessage(err));
+    showAuthMsg(err.code === 'INVALID_CREDENTIALS' ? trad('Le code PIN est incorrect.') : authErrorMessage(err));
   } finally {
-    btn.disabled = false; btn.textContent = 'Recevoir le code par e-mail';
+    btn.disabled = false; btn.textContent = trad('Recevoir le code par e-mail');
   }
 });
 document.getElementById('addEmailCodeForm').addEventListener('submit', async (e)=>{
@@ -4101,7 +4335,7 @@ document.getElementById('addEmailCodeForm').addEventListener('submit', async (e)
   showAuthMsg('');
   const code = document.getElementById('addEmailCode').value.trim();
   const btn = document.getElementById('addEmailCodeSubmitBtn');
-  btn.disabled = true; btn.textContent = 'Vérification...';
+  btn.disabled = true; btn.textContent = trad('Vérification...');
   try {
     const { user } = await apiFetch('/auth/email/confirm', { method:'POST', auth:true, body:{ code } });
     session.user = user;
@@ -4111,7 +4345,7 @@ document.getElementById('addEmailCodeForm').addEventListener('submit', async (e)
   } catch(err){
     showAuthMsg(authErrorMessage(err));
   } finally {
-    btn.disabled = false; btn.textContent = 'Confirmer mon adresse';
+    btn.disabled = false; btn.textContent = trad('Confirmer mon adresse');
   }
 });
 document.getElementById('addEmailBack').addEventListener('click', ()=>{
@@ -4261,7 +4495,7 @@ function applyCurrencyLabels(){
   const set = (id, text) => { const el = document.getElementById(id); if(el) el.textContent = text; };
   set('revDepSubLabel', `6 derniers mois, en ${u}`);
   set('txAmountUnit', u);
-  set('ocAmountLabel', `Montant (${u})`);
+  set('ocAmountLabel', trad('Montant ({u})', { u }));
   set('projTargetLabel', `Objectif (${u}, optionnel)`);
   set('projEditTargetLabel', `Objectif (${u}, optionnel)`);
   set('rubPlannedLabel', `Enveloppe (${u}, optionnel)`);
@@ -5133,7 +5367,7 @@ document.getElementById('planDialogSee').addEventListener('click', () => {
       await rawApiFetch('/auth/delete-account', { method: 'POST', auth: true, body: { pin: pin.value.trim(), confirmation: 'SUPPRIMER' } });
       dlg.close();
       forceLogout();
-      showAuthMsg('Votre compte et toutes vos données ont été supprimés.', 'info');
+      showAuthMsg(trad('Votre compte et toutes vos données ont été supprimés.'), 'info');
     } catch(err){
       if(err && err.code === 'INVALID_CREDENTIALS') bad('PIN incorrect. Rien n\'a été supprimé.');
       else bad(authErrorMessage(err) + ' Rien n\'a été supprimé.');
@@ -6670,7 +6904,7 @@ function renderPreloginCount(){
   if(!el) return;
   const n = preloginLire().length;
   el.textContent = n
-    ? `${n} saisie(s) en attente sur ce téléphone. Elles partiront à votre prochaine connexion.`
+    ? trad('{n} saisie(s) en attente sur ce téléphone. Elles partiront à votre prochaine connexion.', { n })
     : '';
 }
 
@@ -6701,8 +6935,8 @@ window.addEventListener('online', ()=>{
   setOfflineCapture(false);
   if(enAttente){
     showToast({
-      title: '📶 Le réseau est revenu',
-      body: `Connectez-vous : ${enAttente} saisie(s) notée(s) hors connexion partiront aussitôt.`,
+      title: trad('📶 Le réseau est revenu'),
+      body: trad('Connectez-vous : {n} saisie(s) notée(s) hors connexion partiront aussitôt.', { n: enAttente }),
       timeout: 10000,
     });
   }
@@ -6749,7 +6983,7 @@ function outboxAdopterPrelogin(user){
     const echo = document.getElementById('ocAmountEcho');
     const v = parseMontantSaisi(document.getElementById('ocAmount').value);
     echo.textContent = document.getElementById('ocAmount').value.trim()
-      ? (v === null ? 'Montant non compris — tapez des chiffres.' : fmtExact(v))
+      ? (v === null ? trad('Montant non compris — tapez des chiffres.') : fmtExact(v))
       : '';
     echo.style.color = v === null && document.getElementById('ocAmount').value.trim() ? 'var(--critical)' : '';
   });
@@ -6774,8 +7008,8 @@ function outboxAdopterPrelogin(user){
     items.push({ clientKey, queuedAt: Date.now(), body });
     if(!preloginEcrire(items)){
       showToast({
-        title: '⚠️ Impossible de garder cette dépense ici',
-        body: "Le stockage de ce navigateur refuse d'écrire (navigation privée, ou mémoire pleine). Notez-la ailleurs : POOSSER ne peut pas la garder.",
+        title: trad('⚠️ Impossible de garder cette dépense ici'),
+        body: trad("Le stockage de ce navigateur refuse d'écrire (navigation privée, ou mémoire pleine). Notez-la ailleurs : POOSSER ne peut pas la garder."),
         tone: 'alerte',
       });
       return;
@@ -6785,8 +7019,8 @@ function outboxAdopterPrelogin(user){
     document.getElementById('ocAmountEcho').textContent = '';
     renderPreloginCount();
     showToast({
-      title: '⏳ Gardée sur ce téléphone',
-      body: `${fmtExact(amount)} partira dès votre prochaine connexion. Elle sera rattachée à votre compte par défaut : vous pourrez la corriger ensuite.`,
+      title: trad('⏳ Gardée sur ce téléphone'),
+      body: trad('{montant} partira dès votre prochaine connexion. Elle sera rattachée à votre compte par défaut : vous pourrez la corriger ensuite.', { montant: fmtExact(amount) }),
       timeout: 7000,
     });
     document.getElementById('ocAmount').focus();
@@ -13475,7 +13709,7 @@ if ('serviceWorker' in navigator) {
   if (pinResetToken) return; // ouvert depuis un lien « nouveau PIN » : on reste sur cet écran
 
   window.addEventListener('DOMContentLoaded', async () => {
-    showAuthMsg('Reconnexion automatique…', 'info');
+    showAuthMsg(trad('Reconnexion automatique…'), 'info');
     try {
       const tokens = await rawApiFetch('/auth/refresh', { method: 'POST', body: {} });
       session.accessToken = tokens.accessToken;

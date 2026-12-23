@@ -198,17 +198,19 @@ l'exige à la connexion quand `OTP_CHANNEL=email`.
 
 ## PATCH /auth/me
 
-🔒 Change la devise du compte. Pas un PATCH profil générique : pour l'instant
-`currency` est le seul champ accepté. Une seule devise à la fois par compte
-(pas de multi-devises par transaction) — elle s'applique à l'affichage de
-tous les montants déjà enregistrés, qui ne sont PAS convertis (même nombre
-brut, juste une autre unité affichée à partir de maintenant).
+🔒 Change la devise, la langue et/ou le prénom, le nom, le type de profil. Au
+moins un champ ; tout autre champ (e-mail, téléphone…) est refusé.
 
-- **Body** : `{ currency }` — un code parmi `XAF`, `XOF`, `EUR`, `USD`, `GBP`, `CAD`.
+Une seule devise à la fois par compte : elle s'applique à l'affichage de tous
+les montants déjà enregistrés, qui ne sont PAS convertis.
+
+- **Body** : `{ currency?, locale?, firstName?, lastName?, profileTypeCode? }` —
+  `currency` parmi `XAF`, `XOF`, `EUR`, `USD`, `GBP`, `CAD` ; `locale` parmi
+  `fr`, `en`.
 - **Réponse 200** : `{ user }` (même forme que la réponse de `/auth/login`,
   contrairement à `GET /me` qui renvoie l'objet nu).
-- **Erreurs** : `VALIDATION_ERROR` (400) si `currency` est absent ou hors de
-  la liste supportée.
+- **Erreurs** : `VALIDATION_ERROR` (400) si aucun champ n'est fourni, ou si une valeur
+  est hors de la liste supportée.
 
 ## GET /auth/devices
 

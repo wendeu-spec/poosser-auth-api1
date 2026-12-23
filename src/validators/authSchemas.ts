@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SUPPORTED_CURRENCIES } from "../services/userService.js";
+import { SUPPORTED_CURRENCIES, SUPPORTED_LOCALES } from "../services/userService.js";
 
 const phoneSchema = z.string().min(6).max(20);
 const pinSchema = z.string().regex(/^\d{6}$/, "Le PIN doit contenir exactement 6 chiffres");
@@ -128,6 +128,7 @@ export const stepUpSchema = z.object({
 export const updateProfileSchema = z
   .object({
     currency: z.enum(SUPPORTED_CURRENCIES).optional(),
+    locale: z.enum(SUPPORTED_LOCALES).optional(),
     firstName: z.string().trim().min(1).max(80).optional(),
     lastName: z.string().trim().min(1).max(80).optional(),
     profileTypeCode: z.string().min(1).max(40).optional(),
