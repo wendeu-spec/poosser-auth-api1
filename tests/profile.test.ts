@@ -85,6 +85,29 @@ describe("Devise du compte (GET/PATCH /auth/me)", () => {
   });
 });
 
+describe("Langue du compte (PATCH /auth/me)", () => {
+  it("un compte naît en français, passe en anglais et le reste au prochain GET /me", async () => {
+    const { body } = await registerFreshUser();
+    expect(body.user.locale).toBe("fr");
+    const auth = `Bearer ${body.accessToken}`;
+    const res = await request(app).patch("/auth/me").set("Authorization", auth).send({ locale: "en" }).expect(200);
+    expect(res.body.user.locale).toBe("en");
+    expect(res.body.user.currency).toBe(body.user.currency);
+    const me = await request(app).get("/auth/me").set("Authorization", auth).expect(200);
+    expect(me.body.locale).toBe("en");
+  });
+
+  it("refuse une langue non prise en charge", async () => {
+    const { body } = await registerFreshUser();
+    const res = await request(app)
+      .patch("/auth/me")
+      .set("Authorization", `Bearer ${body.accessToken}`)
+      .send({ locale: "de" })
+      .expect(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+  });
+});
+
 describe("Modifier mon profil : prénom, nom, type de profil (PATCH /auth/me)", () => {
   it("change le prénom, le nom et le type de profil, et les garde au prochain GET /me", async () => {
     const { body } = await registerFreshUser();

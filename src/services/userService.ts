@@ -37,6 +37,10 @@ export interface PublicUser {
 export const SUPPORTED_CURRENCIES = ["XAF", "XOF", "EUR", "USD", "GBP", "CAD"] as const;
 export type SupportedCurrency = (typeof SUPPORTED_CURRENCIES)[number];
 
+// Langues du compte — synchronisé avec le CHECK de migrations/004_user_profiles.sql.
+export const SUPPORTED_LOCALES = ["fr", "en"] as const;
+export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
+
 export async function findUserByPhone(phoneE164: string): Promise<UserRow | null> {
   const { rows } = await pool.query<UserRow>(`SELECT * FROM users WHERE phone_e164 = $1`, [phoneE164]);
   return rows[0] ?? null;
@@ -78,7 +82,7 @@ export async function getPublicUser(
 }
 
 /**
- * Écran « Modifier mon profil » : prénom, nom, type de profil (et devise).
+ * Écran « Modifier mon profil » : prénom, nom, type de profil (et devise, langue).
  * Les montants déjà enregistrés ne sont jamais convertis quand la devise
  * change : POOSSER reste « devise unique par compte ».
  * Ne met à jour QUE les champs fournis, et uniquement sur la ligne de
@@ -87,6 +91,7 @@ export async function getPublicUser(
  */
 export interface ProfileUpdate {
   currency?: SupportedCurrency;
+  locale?: SupportedLocale;
   firstName?: string;
   lastName?: string;
   profileTypeCode?: string;
@@ -106,6 +111,7 @@ export async function updateUserProfile(
 
   const columns: Record<keyof ProfileUpdate, string> = {
     currency: "currency",
+    locale: "locale",
     firstName: "first_name",
     lastName: "last_name",
     profileTypeCode: "profile_type_code",

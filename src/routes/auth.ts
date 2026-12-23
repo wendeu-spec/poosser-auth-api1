@@ -431,7 +431,7 @@ authRouter.get("/me", requireAccessToken, async (req, res) => {
 
 // ---------------------------------------------------------------------------
 // PATCH /auth/me   🔒
-// Change la devise et/ou le prénom, le nom, le type de profil (écran
+// Change la devise, la langue et/ou le prénom, le nom, le type de profil (écran
 // « Modifier mon profil »). Jamais l'e-mail ni le téléphone : le schéma
 // strict les refuse. Réponse
 // enveloppée `{ user }` comme /auth/login et /auth/register (contrairement à
