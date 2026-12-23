@@ -983,7 +983,7 @@
     </div>
     <!-- Traduction en cours : on prévient AVANT l'inscription, pour que
          personne ne découvre après coup une application encore en français. -->
-    <div class="auth-msg info" id="langNotice" lang="en" style="margin-bottom:14px;" hidden>The English version is in progress. After you sign in, the menu, Home and My transactions are in English; the other screens are still in French.</div>
+    <div class="auth-msg info" id="langNotice" lang="en" style="margin-bottom:14px;" hidden>The English version is in progress. After you sign in, Home, My transactions, Accounts, Budget and “Where my money goes” are in English; the other screens are still in French.</div>
 
     <div class="auth-tabs">
       <button type="button" class="auth-tab active" id="authTabLogin">Connexion</button>
@@ -1613,10 +1613,10 @@
           <div class="field">
             <label>Méthode</label>
             <select id="accountOpMethod">
-              <option>Mobile Money</option>
-              <option>Espèces</option>
-              <option>Virement bancaire</option>
-              <option>Autre</option>
+              <option value="Mobile Money">Mobile Money</option>
+              <option value="Espèces">Espèces</option>
+              <option value="Virement bancaire">Virement bancaire</option>
+              <option value="Autre">Autre</option>
             </select>
           </div>
           <div class="field" style="grid-column: span 3;">
@@ -3252,8 +3252,8 @@ function authErrorMessage(err){
  * renvoie 'Last name' en anglais, 'Nom' en français, et le français quand la
  * traduction manque (jamais une clé technique à l'écran).
  *
- * Traduit pour l'instant : #authScreen, le menu, l'accueil, « Mes opérations »
- * et les fenêtres communes. Pour ajouter un module : compléter TEXTES_EN,
+ * Traduit pour l'instant : #authScreen, le menu, l'accueil, « Mes opérations »,
+ * Comptes, Budget, « Où va mon argent » et les fenêtres communes. Pour ajouter un module : compléter TEXTES_EN,
  * passer ses textes JS par trad(), puis ajouter son conteneur à ZONES_APPLI.
  *
  * Le choix est gardé sur l'appareil (l'écran de connexion n'a pas encore de
@@ -3265,7 +3265,7 @@ const ZONES_TRADUITES = ['authScreen'];
 // Écrans qui affichent des données (notes, noms de comptes…) : on n'y touche
 // qu'aux textes FIXES relevés au démarrage, avant toute donnée. Une note
 // « Transport » écrite par la personne ne doit jamais être traduite.
-const ZONES_APPLI = ['appSidebar', 'mobileTabbar', 'budgetProposalBanner', 'view-dashboard', 'view-transactions', 'planDialog', 'catDialog'];
+const ZONES_APPLI = ['appSidebar', 'mobileTabbar', 'budgetProposalBanner', 'view-dashboard', 'view-transactions', 'view-comptes', 'view-budget', 'view-stats', 'planDialog', 'catDialog'];
 const TEXTES_EN = {
   "Où va votre argent": "Where your money goes",
   "Connexion": "Sign in",
@@ -3460,7 +3460,7 @@ const TEXTES_EN = {
   "Au": "To",
   "Toutes": "All",
   "Compte": "Account",
-  "Tous": "All accounts",
+  "Tous": "All",
   "Montant min.": "Min. amount",
   "Montant max.": "Max. amount",
   "Ex: 5000": "E.g. 5000",
@@ -3766,7 +3766,241 @@ const TEXTES_EN = {
   "Généré le {date} — {n} mouvement(s)": "Created on {date} — {n} transaction(s)",
   "Montant non compris — tapez des chiffres, par exemple 15000.": "Amount not understood. Use digits, for example 15000.",
   "Plus de choix…": "More choices…",
-  "Enregistrée dans votre profil. L'anglais est en cours : la connexion, le menu, l'accueil et « Mes opérations » sont traduits, les autres écrans pas encore.": "Saved to your profile. English is in progress: sign-in, the menu, Home and My transactions are translated; the other screens are not yet.",
+  // Comptes, Budget, « Où va mon argent »
+  "Enregistrée dans votre profil. L'anglais est en cours : Projets, Épargne, Échéances, Assistant et Paramètres sont encore en français.": "Saved to your profile. English is in progress: Projects, Savings, Due dates, Assistant and Settings are still in French.",
+  "Où se trouve votre argent : le solde de chaque compte, et les virements entre eux.": "Where your money is: the balance of each account, and transfers between them.",
+  "+ Nouveau compte": "+ New account",
+  "Nouveau compte": "New account",
+  "Nom du compte": "Account name",
+  "Ex: MTN MoMo": "E.g. MTN MoMo",
+  "Solde actuel (FCFA)": "Current balance (FCFA)",
+  "Solde actuel ({u})": "Current balance ({u})",
+  "Ex: 25000": "E.g. 25000",
+  "Créer le compte": "Create the account",
+  "Le solde actuel sert de point de départ : les mouvements et virements enregistrés ensuite le font évoluer.": "The current balance is the starting point: whatever you record afterwards changes it.",
+  "Mes tontines": "My njangi groups",
+  "Ce que vous avez déjà cotisé et ce qu'il vous reste à verser. Cet argent n'est pas compté dans votre disponible : vous ne pouvez pas le dépenser.": "What you have already contributed and what you still have to pay. This money is not counted as available, because you cannot spend it.",
+  "Virement entre comptes": "Transfer between accounts",
+  "Un retrait Mobile Money, un dépôt à la banque… Un virement n'est ni un revenu ni une dépense. Les frais éventuels sont enregistrés comme dépense « Frais Mobile Money », « Frais bancaires » ou « Frais » selon le compte débité.": "A Mobile Money withdrawal, a bank deposit… A transfer is neither income nor an expense. Any fee is recorded as an expense under “Mobile Money fees”, “Bank fees” or “Fees”, depending on the account the money leaves.",
+  "Depuis": "From",
+  "Vers": "To",
+  "Ex: 30000": "E.g. 30000",
+  "Frais (FCFA, optionnel)": "Fee (FCFA, optional)",
+  "Frais ({u}, optionnel)": "Fee ({u}, optional)",
+  "Ex: 450": "E.g. 450",
+  "Ex: Retrait pour le marché": "E.g. Withdrawal for the market",
+  "Enregistrer le virement": "Save the transfer",
+  "Derniers virements": "Latest transfers",
+  "Depuis → Vers": "From → To",
+  "← Tous les comptes": "← All accounts",
+  "Nouvelle opération sur ce compte": "New transaction on this account",
+  "Enregistrez une entrée ou une sortie d'argent : le solde du compte se met à jour aussitôt.": "Record money in or money out: the account balance updates at once.",
+  "Ex: Courses au marché": "E.g. Market shopping",
+  "Enregistrer la dépense": "Save the expense",
+  "Enregistrer le revenu": "Save the income",
+  "Ce compte est archivé : réactivez-le pour y enregistrer de nouvelles opérations.": "This account is archived: restore it to record new transactions on it.",
+  "Mouvements du compte": "Account activity",
+  "Revenus, dépenses et virements, du plus récent au plus ancien, avec le solde du compte après chaque opération.": "Income, expenses and transfers, newest first, with the balance after each one.",
+  "Opération": "Transaction",
+  "Détail": "Details",
+  "Entrée": "Money in",
+  "Sortie": "Money out",
+  "Solde après": "Balance after",
+  "Disponible au total": "Available in total",
+  "{total} sur {n} compte(s) − {epargne} réservé(s)": "{total} in {n} account(s) − {epargne} set aside",
+  "{n} compte(s) actif(s)": "{n} active account(s)",
+  "{n} compte(s)": "{n} account(s)",
+  "Dans les caisses de projet": "In project funds",
+  "Mis de côté, pas encore dépensé": "Set aside, not spent yet",
+  "Sur Mobile Money": "On Mobile Money",
+  "Frais payés ce mois": "Fees paid this month",
+  "Mobile Money, banque et virements": "Mobile Money, bank and transfers",
+  "Virements ce mois": "Transfers this month",
+  "{montant} déplacés": "{montant} moved",
+  "Voir le détail et les mouvements de ce compte": "See this account's details and activity",
+  "Compte utilisé quand aucun compte n'est précisé": "Account used when you do not choose one",
+  "Par défaut": "Default",
+  "Archivé": "Archived",
+  "Solde de départ {montant}": "Starting balance {montant}",
+  "Solde de départ : {montant}": "Starting balance: {montant}",
+  "{montant} réservé(s) pour vos objectifs": "{montant} set aside for your goals",
+  "{montant} libre(s)": "{montant} free",
+  "↺ Réactiver": "↺ Restore",
+  "Archiver": "Archive",
+  "Aucun compte pour le moment.": "No accounts yet.",
+  "Suppr.": "Delete",
+  "Aucun virement pour le moment.": "No transfers yet.",
+  "Créez au moins deux comptes pour faire un virement": "Create at least two accounts to make a transfer",
+  "Caisse de secours": "Emergency fund",
+  "Caisse de projet": "Project fund",
+  "Le groupe vous doit {montant}": "The group owes you {montant}",
+  "Il vous reste {montant} à cotiser": "You still have {montant} to contribute",
+  "À jour": "Up to date",
+  "rien à verser, rien à recevoir": "nothing to pay, nothing to receive",
+  "moi :": "me:",
+  "non configurée": "not set up",
+  "Modifier le compte": "Edit the account",
+  "Impossible d'enregistrer le compte : ": "Could not save the account: ",
+  "Action impossible : ": "Could not do that: ",
+  "Supprimer le compte « {nom} » ?": "Delete the account “{nom}”?",
+  "Ce compte n'a aucun mouvement : rien ne sera perdu de votre historique.": "Nothing is recorded on this account, so you lose nothing from your history.",
+  "Supprimer le compte": "Delete the account",
+  "Choisissez deux comptes différents": "Choose two different accounts",
+  "Un virement va d'un compte vers un autre : le compte de départ et celui d'arrivée ne peuvent pas être le même.": "A transfer goes from one account to another: they cannot be the same.",
+  "Impossible d'enregistrer le virement : ": "Could not save the transfer: ",
+  "Supprimer ce virement ?": "Delete this transfer?",
+  "Les frais qui lui sont attachés seront supprimés avec lui, et les soldes des deux comptes reviendront à leur état précédent.": "Its fee will be deleted too, and both account balances will go back to what they were.",
+  "Supprimer le virement": "Delete the transfer",
+  "Frais de virement": "Transfer fee",
+  "Frais de l'opération": "Transaction fee",
+  "Virement reçu": "Transfer in",
+  "Virement émis": "Transfer out",
+  "Depuis {nom}": "From {nom}",
+  "Vers {nom}": "To {nom}",
+  "Virement": "Transfer",
+  "Virements": "Transfers",
+  "− Dépense": "− Expense",
+  "+ Revenu": "+ Income",
+  "Solde actuel": "Current balance",
+  "Compte archivé": "Archived account",
+  "Disponible sur ce compte": "Available in this account",
+  "Entrées ce mois": "Money in this month",
+  "Sorties ce mois": "Money out this month",
+  "{n} opération(s)": "{n} transaction(s)",
+  "Mouvements": "Activity",
+  "Depuis l'ouverture du compte": "Since the account was opened",
+  "Entrées": "Money in",
+  "Sorties": "Money out",
+  "Aucun mouvement pour ce filtre.": "Nothing matches this filter.",
+  "Aucun mouvement sur ce compte pour le moment.": "Nothing recorded on this account yet.",
+  "Impossible d'enregistrer l'opération : ": "Could not save the transaction: ",
+  "Fixez une limite par catégorie et suivez les écarts en temps réel.": "Set a limit for each category and see how you are doing as you spend.",
+  "Suivi par catégorie": "By category",
+  "Mois en cours — dépenses réelles vs prévision (hors mouvements rattachés à un Projet, suivis dans la vue Projets)": "This month: what you spent against your limit (project expenses are not counted here; see Projects)",
+  "Définir une limite": "Set a limit",
+  "Ajoutez ou mettez à jour un budget": "Add or update a budget",
+  "Limite mensuelle (FCFA)": "Monthly limit (FCFA)",
+  "Limite mensuelle ({u})": "Monthly limit ({u})",
+  "Enregistrer la limite": "Save the limit",
+  "Impossible d'enregistrer le budget : ": "Could not save the budget: ",
+  "Dépassé": "Over",
+  "Atteint": "Reached",
+  "Presque atteint": "Almost there",
+  "À surveiller": "Watch",
+  "Sous contrôle": "On track",
+  "Aucun budget défini pour le moment.": "No budgets set yet.",
+  "Attention :": "Careful:",
+  "pensez à ajuster vos dépenses ou votre limite.": "think about adjusting your spending or your limit.",
+  "Analyses détaillées": "Detailed analysis",
+  "Score, tendances, projections, projets": "Score, trends, projections, projects",
+  "Aucun revenu noté ce mois-ci.": "No income recorded this month.",
+  "Aucun revenu noté ce mois-là.": "No income recorded that month.",
+  "sur {montant} reçus.": "out of {montant} received.",
+  "Il reste {montant}.": "You have {montant} left.",
+  "C'est {montant} de plus que reçu.": "That is {montant} more than you received.",
+  "Mois précédent": "Previous month",
+  "Mois suivant": "Next month",
+  "Vous avez dépensé": "You spent",
+  "comme en {mois}": "same as in {mois}",
+  "comme au {jour} {mois}": "same as up to {jour} {mois}",
+  "{montant} de plus qu'en {mois}": "{montant} more than in {mois}",
+  "{montant} de plus qu'au {jour} {mois}": "{montant} more than up to {jour} {mois}",
+  "{montant} de moins qu'en {mois}": "{montant} less than in {mois}",
+  "{montant} de moins qu'au {jour} {mois}": "{montant} less than up to {jour} {mois}",
+  "Aucune dépense notée ce mois-là.": "No expenses recorded that month.",
+  "Vos dépenses, de la plus grosse à la plus petite": "Your expenses, biggest first",
+  "Touchez une ligne pour voir le détail.": "Tap a line to see the details.",
+  "{n} % du total": "{n}% of the total",
+  "moins de 1": "less than 1",
+  "Voir les {n} autres": "See the other {n}",
+  "Voir l'autre opération": "See the other transaction",
+  "Solde mensuel — réel et moyenne mobile (3 mois)": "Monthly balance: actual and 3-month average",
+  "Jusqu'aux 12 derniers mois avec des données, pour lisser les à-coups d'un mois isolé.": "Up to the last 12 months with data, so that one unusual month does not mislead you.",
+  "Variation mensuelle des dépenses": "Change in spending from month to month",
+  "Évolution en % par rapport au mois précédent (hausse = rouge, baisse = vert).": "Change in % from the month before (up = red, down = green).",
+  "Volatilité des dépenses par catégorie": "How much each category varies",
+  "Coefficient de variation (écart-type ÷ moyenne) des totaux mensuels sur la période — plus c'est haut, moins la catégorie est prévisible d'un mois à l'autre.": "Coefficient of variation (standard deviation ÷ average) of the monthly totals. The higher it is, the harder the category is to predict from month to month.",
+  "Concentration des dépenses (Pareto)": "Where spending concentrates (Pareto)",
+  "Part de chaque catégorie dans le total des dépenses, triée par ordre décroissant, et part cumulée.": "Each category's share of total spending, biggest first, and the running total.",
+  "Dépenses moyennes par jour de la semaine": "Average spending by day of the week",
+  "Montant moyen dépensé selon le jour de la semaine, sur la période analysée.": "Average amount spent on each day of the week over the period.",
+  "Transactions atypiques": "Unusual transactions",
+  "Dépenses nettement au-dessus de l'habitude de leur catégorie (écart de plus de 2 écarts-types par rapport à la moyenne de la catégorie).": "Expenses far from what is usual for their category (more than 2 standard deviations from the category average).",
+  "Rythme d'épargne par objectif": "Saving pace for each goal",
+  "Épargne réelle sur les 3 derniers mois comparée au rythme nécessaire pour atteindre l'objectif à temps.": "What you saved over the last 3 months compared with the pace needed to reach the goal on time.",
+  "Ponctualité des cotisations tontine": "Njangi contributions on time",
+  "Délai de cotisation depuis le début du tour en cours, par membre — limité au tour actuel.": "Days to contribute since the current round started, per member. Current round only.",
+  "Écarts budgétaires des projets": "Projects: actual vs planned",
+  "Comparaison entre dépenses réelles et budget prévu par rubrique, tous projets confondus.": "What was spent against the planned budget for each section, across all projects.",
+  "Lun": "Mon",
+  "Mar": "Tue",
+  "Mer": "Wed",
+  "Jeu": "Thu",
+  "Ven": "Fri",
+  "Sam": "Sat",
+  "Dim": "Sun",
+  "Dépenses — moyenne mobile 3 mois": "Expenses: 3-month average",
+  "Mois en cours : {montant}": "This month: {montant}",
+  "Variation vs mois précédent": "Change from last month",
+  "Historique insuffisant": "Not enough history",
+  "Dépenses stables": "Spending is steady",
+  "Dépenses en hausse": "Spending is up",
+  "Dépenses en baisse": "Spending is down",
+  "Catégorie la plus volatile": "Category that varies most",
+  "Aucune": "None",
+  "Coefficient de variation : {n}%": "Coefficient of variation: {n}%",
+  "Vos dépenses sont régulières": "Your spending is regular",
+  "Transactions atypiques détectées": "Unusual transactions found",
+  "Sur les 12 derniers mois": "Over the last 12 months",
+  "Rien d'inhabituel détecté": "Nothing unusual found",
+  "Pas encore assez d'historique pour tracer une tendance.": "Not enough history yet to draw a trend.",
+  "solde": "balance",
+  "Solde mensuel réel": "Actual monthly balance",
+  "Moyenne mobile (3 mois)": "3-month average",
+  "Pas encore assez de mois consécutifs avec des dépenses pour calculer une variation.": "Not enough consecutive months with expenses yet to work out a change.",
+  "vs mois précédent": "vs the month before",
+  "Pas encore assez de mois de dépenses par catégorie pour mesurer une volatilité.": "Not enough months of expenses per category yet to measure this.",
+  "CV {n}% · moy. {montant}": "CV {n}% · avg. {montant}",
+  "Aucune dépense enregistrée sur la période.": "No expenses recorded over the period.",
+  "Cumul jusqu'à {nom} : {n}%": "Running total up to {nom}: {n}%",
+  "du total": "of the total",
+  "Part cumulée (%)": "Running share (%)",
+  "{montant} en moyenne": "{montant} on average",
+  "Rien d'inhabituel détecté sur les 12 derniers mois.": "Nothing unusual found over the last 12 months.",
+  "écart-type": "standard deviations",
+  "Habituellement autour de {montant} (± {ecart})": "Usually around {montant} (± {ecart})",
+  "Score de santé financière": "Financial health score",
+  "Pas encore assez de données (revenus du mois, budgets définis ou historique de dépenses) pour calculer un score.": "Not enough data yet (this month's income, budgets or past expenses) to work out a score.",
+  "Bonne santé financière": "Good financial health",
+  "Santé financière fragile": "Fragile financial health",
+  "Santé financière critique": "Critical financial health",
+  "Taux d'épargne (mois en cours)": "Savings rate (this month)",
+  "Régularité des dépenses (mois terminés)": "Steady spending (past months)",
+  "Respect des budgets (mois en cours)": "Keeping to budgets (this month)",
+  "Combine la part de vos revenus que vous gardez ce mois-ci (20 % ou plus = 100/100), la régularité de vos dépenses sur les mois terminés et le respect de vos budgets.": "Combines the share of income you keep this month (20% or more = 100/100), how steady your spending was over past months, and how well you keep to your budgets.",
+  "Donnée insuffisante": "Not enough data",
+  "Objectif atteint": "Goal reached",
+  "Aucune contribution récente": "Nothing added recently",
+  "Au rythme nécessaire": "On pace",
+  "Rythme insuffisant": "Too slow",
+  "Très en retard": "Far behind",
+  "Aucun objectif d'épargne pour le moment.": "No savings goals yet.",
+  "Échéance atteignable vers {date}": "Can be reached around {date}",
+  "Au rythme actuel, l'objectif ne sera jamais atteint": "At this pace, the goal will never be reached",
+  "Rythme actuel (3 derniers mois) : {actuel}/mois · Nécessaire : {requis}/mois": "Current pace (last 3 months): {actuel}/month · Needed: {requis}/month",
+  "Solde projeté (+{n} mois)": "Projected balance (+{n} month(s))",
+  "Tendance à la hausse vs ce mois": "Heading up compared with this month",
+  "Tendance à la baisse vs ce mois": "Heading down compared with this month",
+  "Projection du solde": "Balance projection",
+  "Pas encore assez d'historique": "Not enough history yet",
+  "Autonomie financière": "Financial cushion",
+  "{n} mois": "{n} month(s)",
+  "Épargne réservée ÷ dépense mensuelle moyenne des 3 derniers mois": "Savings set aside ÷ average monthly spending over the last 3 months",
+  "Aucune tontine avec des membres pour le moment.": "No njangi groups with members yet.",
+  "A cotisé après {n} j": "Contributed after {n} day(s)",
+  "En retard — {n} j écoulés": "Late: {n} day(s) so far",
+  "En attente — {n} j écoulés": "Waiting: {n} day(s) so far",
+  "Aucune rubrique avec un budget prévisionnel défini pour le moment.": "No sections with a planned budget yet.",
 };
 let langue = storageGet(LANGUE_KEY) === 'en' ? 'en' : 'fr';
 // Texte affiché -> sa source, pour retraduire ce qui est déjà à l'écran
@@ -3865,7 +4099,7 @@ function appliquerLangue(){
   document.getElementById('langSelect').value = langue;
   const hint = document.getElementById('langHint');
   hint.lang = langue;
-  hint.textContent = trad("Enregistrée dans votre profil. L'anglais est en cours : la connexion, le menu, l'accueil et « Mes opérations » sont traduits, les autres écrans pas encore.");
+  hint.textContent = trad("Enregistrée dans votre profil. L'anglais est en cours : Projets, Épargne, Échéances, Assistant et Paramètres sont encore en français.");
 }
 function definirLangue(l){
   langue = l === 'en' ? 'en' : 'fr';
@@ -4953,16 +5187,16 @@ function applyCurrencyLabels(){
   set('projTargetLabel', `Objectif (${u}, optionnel)`);
   set('projEditTargetLabel', `Objectif (${u}, optionnel)`);
   set('rubPlannedLabel', `Enveloppe (${u}, optionnel)`);
-  set('budgetLimitLabel', `Limite mensuelle (${u})`);
+  set('budgetLimitLabel', trad('Limite mensuelle ({u})', { u }));
   set('goalTargetLabel', `Montant cible (${u})`);
   set('tonAmountLabel', `Cotisation (${u} / tour)`);
   set('evAmountLabel', `Montant (${u})`);
-  set('accountOpeningLabel', `Solde actuel (${u})`);
-  set('transferAmountLabel', `Montant (${u})`);
-  set('transferFeeLabel', `Frais (${u}, optionnel)`);
-  set('accountOpAmountLabel', `Montant (${u})`);
+  set('accountOpeningLabel', trad('Solde actuel ({u})', { u }));
+  set('transferAmountLabel', trad('Montant ({u})', { u }));
+  set('transferFeeLabel', trad('Frais ({u}, optionnel)', { u }));
+  set('accountOpAmountLabel', trad('Montant ({u})', { u }));
   set('txFeeLabel', trad('Frais ({u})', { u }));
-  set('accountOpFeeLabel', `Frais (${u})`);
+  set('accountOpFeeLabel', trad('Frais ({u})', { u }));
 }
 function monthLabel(offset){
   // Mois réel (aujourd'hui + offset) — l'ancienne version partait d'un
@@ -6429,24 +6663,24 @@ function renderWhere(){
   let ym = whereMonth || now;
   if(ym > now) ym = now;
   if(ym < first) ym = first;
-  const title = new Date(ym + '-01T00:00:00').toLocaleDateString('fr-FR', { month:'long', year:'numeric' });
+  const title = new Date(ym + '-01T00:00:00').toLocaleDateString(localeDate(), { month:'long', year:'numeric' });
   const received = ownTx().filter(t=>t.type==='revenu' && t.date.slice(0,7)===ym).reduce((a,t)=>a+t.amount,0);
   const groups = whereGroups(ym);
   const total = groups.reduce((a,g)=>a+g.total,0);
   const left = received - total;
-  const leftHtml = received === 0 ? `Aucun revenu noté ${ym === now ? 'ce mois-ci' : 'ce mois-là'}.`
-    : `sur ${fmt(received)} reçus. ${left >= 0
-        ? `<b class="amt-pos">Il reste ${fmt(left)}.</b>`
-        : `<b class="amt-neg">C'est ${fmt(-left)} de plus que reçu.</b>`}`;
+  const leftHtml = received === 0 ? trad(ym === now ? 'Aucun revenu noté ce mois-ci.' : 'Aucun revenu noté ce mois-là.')
+    : `${trad('sur {montant} reçus.', { montant: fmt(received) })} ${left >= 0
+        ? `<b class="amt-pos">${trad('Il reste {montant}.', { montant: fmt(left) })}</b>`
+        : `<b class="amt-neg">${trad("C'est {montant} de plus que reçu.", { montant: fmt(-left) })}</b>`}`;
 
   const card = document.getElementById('whereMonthCard');
   card.innerHTML = `
     <div class="wm-month">
-      <button type="button" class="btn btn-ghost" data-step="-1" aria-label="Mois précédent" ${ym <= first ? 'disabled' : ''}>‹</button>
+      <button type="button" class="btn btn-ghost" data-step="-1" aria-label="${trad('Mois précédent')}" ${ym <= first ? 'disabled' : ''}>‹</button>
       <b>${escapeHtml(title.charAt(0).toUpperCase() + title.slice(1))}</b>
-      <button type="button" class="btn btn-ghost" data-step="1" aria-label="Mois suivant" ${ym >= now ? 'disabled' : ''}>›</button>
+      <button type="button" class="btn btn-ghost" data-step="1" aria-label="${trad('Mois suivant')}" ${ym >= now ? 'disabled' : ''}>›</button>
     </div>
-    <div class="sub" style="margin:0;">Vous avez dépensé</div>
+    <div class="sub" style="margin:0;">${trad('Vous avez dépensé')}</div>
     <div class="wm-big">${fmt(total)}</div>
     <div class="wm-left">${leftHtml}</div>`;
   card.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click', ()=>{
@@ -6467,21 +6701,23 @@ function renderWhere(){
   const hasPrev = ownTx().some(t=>t.date.slice(0,7) === prev);
   const prevTotals = new Map(whereGroups(prev, untilDay).map(g=>[g.key, g.total]));
   const curTotals = new Map(whereGroups(ym, untilDay).map(g=>[g.key, g.total]));
-  const prevName = new Date(prev + '-01T00:00:00').toLocaleDateString('fr-FR', { month:'short' });
+  const prevName = new Date(prev + '-01T00:00:00').toLocaleDateString(localeDate(), { month:'short' });
   const whole = untilDay >= prevLast;
   const compare = g => {
     if(!hasPrev) return '';
     const diff = Math.round((curTotals.get(g.key) || 0) - (prevTotals.get(g.key) || 0));
-    const ref = whole ? `en ${prevName}` : `au ${untilDay === 1 ? '1er' : untilDay} ${prevName}`;
-    if(diff === 0) return `<span>comme ${ref}</span>`;
-    return `<span class="${diff > 0 ? 'up' : 'down'}">${fmt(Math.abs(diff))} de ${diff > 0 ? 'plus' : 'moins'} qu'${ref}</span>`;
+    const quand = { montant: fmt(Math.abs(diff)), mois: prevName, jour: untilDay === 1 && langue === 'fr' ? '1er' : untilDay };
+    if(diff === 0) return `<span>${trad(whole ? 'comme en {mois}' : 'comme au {jour} {mois}', quand)}</span>`;
+    return `<span class="${diff > 0 ? 'up' : 'down'}">${trad(diff > 0
+      ? (whole ? "{montant} de plus qu'en {mois}" : "{montant} de plus qu'au {jour} {mois}")
+      : (whole ? "{montant} de moins qu'en {mois}" : "{montant} de moins qu'au {jour} {mois}"), quand)}</span>`;
   };
 
   const list = document.getElementById('whereListCard');
-  if(!groups.length){ list.innerHTML = `<div class="empty-state">Aucune dépense notée ${ym === now ? 'ce mois-ci' : 'ce mois-là'}.</div>`; return; }
+  if(!groups.length){ list.innerHTML = `<div class="empty-state">${trad(ym === now ? 'Aucune dépense notée ce mois-ci.' : 'Aucune dépense notée ce mois-là.')}</div>`; return; }
   list.innerHTML = `
-    <h3>Vos dépenses, de la plus grosse à la plus petite</h3>
-    <div class="sub">Touchez une ligne pour voir le détail.</div>
+    <h3>${trad('Vos dépenses, de la plus grosse à la plus petite')}</h3>
+    <div class="sub">${trad('Touchez une ligne pour voir le détail.')}</div>
     ${groups.map((g,i)=>{
       const open = g.key === whereOpenKey;
       const pct = total > 0 ? g.total/total*100 : 0;
@@ -6491,13 +6727,13 @@ function renderWhere(){
         <button type="button" class="wm-line" data-i="${i}" aria-expanded="${open}">
           <span class="wm-top"><span>${escapeHtml(g.name)}</span><span>${fmt(g.total)}</span></span>
           ${whereBar(g, groups[0].total)}
-          <span class="wm-sub"><span>${pct > 0 && pct < 1 ? 'moins de 1' : Math.round(pct)} % du total</span>${compare(g)}</span>
+          <span class="wm-sub"><span>${trad('{n} % du total', { n: pct > 0 && pct < 1 ? trad('moins de 1') : Math.round(pct) })}</span>${compare(g)}</span>
         </button>
         ${open ? `<div class="wm-ops">${txs.slice(0, whereOpsShown).map(t=>`
           <button type="button" class="wm-op" data-op="${t.feeParentId || t.id}">
             <span>${escapeHtml(txDayLabel(t.date))}<small>${escapeHtml([t.projectId && txClassement(t) !== '—' && txClassement(t), t.note, accountName(t.accountId)].filter(Boolean).join(' · '))}</small></span>
             <strong>${fmt(t.amount)}</strong>
-          </button>`).join('')}${rest > 0 ? `<button type="button" class="wm-op" data-rest><b>Voir ${rest > 1 ? `les ${rest} autres` : "l'autre opération"}</b></button>` : ''}</div>` : ''}
+          </button>`).join('')}${rest > 0 ? `<button type="button" class="wm-op" data-rest><b>${rest > 1 ? trad('Voir les {n} autres', { n: rest }) : trad("Voir l'autre opération")}</b></button>` : ''}</div>` : ''}
       </div>`;
     }).join('')}`;
   list.querySelectorAll('.wm-line').forEach(b=>b.addEventListener('click', ()=>{
@@ -8649,11 +8885,11 @@ function renderAccounts(){
     // « Disponible » est net des réservations d'épargne, comme sur le tableau
     // de bord : l'argent mis de côté est encore sur les comptes, mais il n'est
     // plus disponible pour autre chose.
-    { label: 'Disponible au total', value: fmt(totalFree()), delta: totalEpargne() > 0 ? `${fmt(totalAvailable())} sur ${list.length} compte(s) − ${fmt(totalEpargne())} réservé(s)` : `${list.length} compte(s) actif(s)`, cls: totalFree() >= 0 ? 'good' : 'bad' },
-    ...(totalProjectCaisses() > 0 ? [{ label: 'Dans les caisses de projet', value: fmt(totalProjectCaisses()), delta: 'Mis de côté, pas encore dépensé', cls: '' }] : []),
-    { label: 'Sur Mobile Money', value: fmt(mobile), delta: `${list.filter(a=>a.type==='mobile_money').length} compte(s)`, cls: '' },
-    { label: 'Frais payés ce mois', value: fmt(monthTransferFees()), delta: 'Mobile Money, banque et virements', cls: monthTransferFees() > 0 ? 'bad' : '' },
-    { label: 'Virements ce mois', value: String(monthTransfers.length), delta: `${fmt(monthTransfers.reduce((s, tr) => s + tr.amount, 0))} déplacés`, cls: '' },
+    { label: trad('Disponible au total'), value: fmt(totalFree()), delta: totalEpargne() > 0 ? trad('{total} sur {n} compte(s) − {epargne} réservé(s)', { total: fmt(totalAvailable()), n: list.length, epargne: fmt(totalEpargne()) }) : trad('{n} compte(s) actif(s)', { n: list.length }), cls: totalFree() >= 0 ? 'good' : 'bad' },
+    ...(totalProjectCaisses() > 0 ? [{ label: trad('Dans les caisses de projet'), value: fmt(totalProjectCaisses()), delta: trad('Mis de côté, pas encore dépensé'), cls: '' }] : []),
+    { label: trad('Sur Mobile Money'), value: fmt(mobile), delta: trad('{n} compte(s)', { n: list.filter(a=>a.type==='mobile_money').length }), cls: '' },
+    { label: trad('Frais payés ce mois'), value: fmt(monthTransferFees()), delta: trad('Mobile Money, banque et virements'), cls: monthTransferFees() > 0 ? 'bad' : '' },
+    { label: trad('Virements ce mois'), value: String(monthTransfers.length), delta: trad('{montant} déplacés', { montant: fmt(monthTransfers.reduce((s, tr) => s + tr.amount, 0)) }), cls: '' },
   ];
   document.getElementById('accountTiles').innerHTML = tiles.map(t=>`
     <div class="tile">
@@ -8677,31 +8913,31 @@ function renderAccounts(){
     // toujours sur ce compte, mais elle n'est plus libre (migrations/033).
     const reserved = reservedOnAccount(a.id);
     return `
-    <div class="goal-card project-card" style="${a.archived ? 'opacity:.6;' : ''}" data-account-card="${a.id}" title="Voir le détail et les mouvements de ce compte">
+    <div class="goal-card project-card" style="${a.archived ? 'opacity:.6;' : ''}" data-account-card="${a.id}" title="${trad('Voir le détail et les mouvements de ce compte')}">
       <div class="project-card-top">
         <div style="display:flex; gap:12px; align-items:center;">
           <div class="project-icon-badge">${ACCOUNT_TYPE_ICONS[a.type] || '📁'}</div>
           <div>
-            <h4 style="margin:0 0 4px;">${escapeHtml(a.name)}</h4>
-            <span class="pill">${ACCOUNT_TYPE_LABELS[a.type] || a.type}</span>
-            ${a.id===defId ? '<span class="pill" title="Compte utilisé quand aucun compte n\'est précisé">Par défaut</span>' : ''}
-            ${a.archived ? '<span class="pill">Archivé</span>' : ''}
+            <h4 style="margin:0 0 4px;">${escapeHtml(libelleCompte(a))}</h4>
+            <span class="pill">${trad(ACCOUNT_TYPE_LABELS[a.type] || a.type)}</span>
+            ${a.id===defId ? `<span class="pill" title="${trad("Compte utilisé quand aucun compte n'est précisé")}">${trad('Par défaut')}</span>` : ''}
+            ${a.archived ? `<span class="pill">${trad("Archivé")}</span>` : ''}
           </div>
         </div>
       </div>
       <div class="project-balance ${bal>=0?'amt-pos':'amt-neg'}">${fmt(bal)}</div>
       <div class="project-stats-row">
-        <span>${used} mouvement(s)</span>
-        <span>Solde de départ ${fmt(a.openingBalance)}</span>
+        <span>${trad('{n} mouvement(s)', { n: used })}</span>
+        <span>${trad('Solde de départ {montant}', { montant: fmt(a.openingBalance) })}</span>
       </div>
-      ${reserved > 0 ? `<div class="project-stats-row"><span>🐷 ${fmt(reserved)} réservé(s) pour vos objectifs</span><span>${fmt(bal - reserved)} libre(s)</span></div>` : ''}
+      ${reserved > 0 ? `<div class="project-stats-row"><span>🐷 ${trad('{montant} réservé(s) pour vos objectifs', { montant: fmt(reserved) })}</span><span>${trad('{montant} libre(s)', { montant: fmt(bal - reserved) })}</span></div>` : ''}
       <div class="project-card-actions">
-        <button type="button" class="btn btn-ghost" data-acc-edit="${a.id}">✏️ Modifier</button>
-        <button type="button" class="btn btn-ghost" data-acc-archive="${a.id}">${a.archived ? '↺ Réactiver' : 'Archiver'}</button>
-        ${used === 0 ? `<button type="button" class="btn-danger" data-acc-del="${a.id}">Supprimer</button>` : ''}
+        <button type="button" class="btn btn-ghost" data-acc-edit="${a.id}">${trad('✏️ Modifier')}</button>
+        <button type="button" class="btn btn-ghost" data-acc-archive="${a.id}">${a.archived ? trad('↺ Réactiver') : trad('Archiver')}</button>
+        ${used === 0 ? `<button type="button" class="btn-danger" data-acc-del="${a.id}">${trad('Supprimer')}</button>` : ''}
       </div>
     </div>`;
-  }).join('') || '<div class="empty-state">Aucun compte pour le moment.</div>';
+  }).join('') || `<div class="empty-state">${trad("Aucun compte pour le moment.")}</div>`;
 
   // Clic sur une carte (hors boutons) = fiche détaillée du compte.
   grid.querySelectorAll('[data-account-card]').forEach(card=>card.addEventListener('click', (e)=>{
@@ -8722,14 +8958,14 @@ function renderAccounts(){
       <td>${tr.note ? escapeHtml(tr.note) : '—'}</td>
       <td style="text-align:right" class="${tr.fee>0?'amt-neg':''}">${tr.fee>0 ? '- ' + fmt(tr.fee) : '—'}</td>
       <td style="text-align:right">${fmt(tr.amount)}</td>
-      <td><button type="button" class="btn-danger" data-transfer-del="${tr.id}">Suppr.</button></td>
-    </tr>`).join('') || '<tr><td colspan="6" class="empty-state">Aucun virement pour le moment.</td></tr>';
+      <td><button type="button" class="btn-danger" data-transfer-del="${tr.id}">${trad('Suppr.')}</button></td>
+    </tr>`).join('') || `<tr><td colspan="6" class="empty-state">${trad("Aucun virement pour le moment.")}</td></tr>`;
   document.querySelectorAll('[data-transfer-del]').forEach(btn=>btn.addEventListener('click', ()=> deleteTransfer(btn.dataset.transferDel, btn)));
 
   // Un virement exige deux comptes actifs.
   const canTransfer = list.length >= 2;
   document.getElementById('transferSubmit').disabled = !canTransfer;
-  document.getElementById('transferSubmit').title = canTransfer ? '' : 'Créez au moins deux comptes pour faire un virement';
+  document.getElementById('transferSubmit').title = canTransfer ? '' : trad('Créez au moins deux comptes pour faire un virement');
   if(!document.getElementById('transferDate').value) document.getElementById('transferDate').value = todayISO(0);
 
   if(selectedAccountId) renderAccountDetail();
@@ -8737,8 +8973,8 @@ function renderAccounts(){
 
 function openAccountForm(account){
   editingAccountId = account ? account.id : null;
-  document.getElementById('accountFormTitle').textContent = account ? 'Modifier le compte' : 'Nouveau compte';
-  document.getElementById('accountFormSubmit').textContent = account ? 'Enregistrer' : 'Créer le compte';
+  document.getElementById('accountFormTitle').textContent = account ? trad('Modifier le compte') : trad('Nouveau compte');
+  document.getElementById('accountFormSubmit').textContent = account ? trad('Enregistrer') : trad('Créer le compte');
   document.getElementById('accountName').value = account ? account.name : '';
   document.getElementById('accountType').value = account ? account.type : 'mobile_money';
   document.getElementById('accountOpening').value = account ? account.openingBalance : 0;
@@ -8772,7 +9008,7 @@ document.getElementById('accountForm').addEventListener('submit', async (e)=>{
     populateAccountSelects();
     renderAll();
   } catch(err){
-    reportError("Impossible d'enregistrer le compte : ", err);
+    reportError(trad("Impossible d'enregistrer le compte : "), err);
   } finally {
     btn.disabled = false;
   }
@@ -8789,7 +9025,7 @@ async function toggleAccountArchived(id, btn){
     populateAccountSelects();
     renderAll();
   } catch(err){
-    reportError('Action impossible : ', err);
+    reportError(trad('Action impossible : '), err);
     btn.disabled = false;
   }
 }
@@ -8798,9 +9034,9 @@ async function deleteAccountWithConfirm(id, btn){
   const account = accountById(id);
   if(!account) return;
   const ok = await demanderConfirmation({
-    titre: `Supprimer le compte « ${account.name} » ?`,
-    corps: "Ce compte n'a aucun mouvement : rien ne sera perdu de votre historique.",
-    confirmer: 'Supprimer le compte', danger: true,
+    titre: trad('Supprimer le compte « {nom} » ?', { nom: libelleCompte(account) }),
+    corps: trad("Ce compte n'a aucun mouvement : rien ne sera perdu de votre historique."),
+    confirmer: trad('Supprimer le compte'), danger: true,
   });
   if(!ok) return;
   btn.disabled = true;
@@ -8811,7 +9047,7 @@ async function deleteAccountWithConfirm(id, btn){
     populateAccountSelects();
     renderAll();
   } catch(err){
-    reportError('Suppression impossible : ', err);
+    reportError(trad('Suppression impossible : '), err);
     btn.disabled = false;
   }
 }
@@ -8826,7 +9062,7 @@ document.getElementById('transferForm').addEventListener('submit', async (e)=>{
   const occurredOn = document.getElementById('transferDate').value || todayISO(0);
   const note = document.getElementById('transferNote').value.trim();
   if(fromAccountId === toAccountId){
-    showToast({ title: 'Choisissez deux comptes différents', body: "Un virement va d'un compte vers un autre : le compte de départ et celui d'arrivée ne peuvent pas être le même.", tone: 'alerte', timeout: 7000 });
+    showToast({ title: trad('Choisissez deux comptes différents'), body: trad("Un virement va d'un compte vers un autre : le compte de départ et celui d'arrivée ne peuvent pas être le même."), tone: 'alerte', timeout: 7000 });
     flashField('transferFrom'); flashField('transferTo');
     return;
   }
@@ -8844,7 +9080,7 @@ document.getElementById('transferForm').addEventListener('submit', async (e)=>{
     document.getElementById('transferNote').value = '';
     renderAll();
   } catch(err){
-    reportError("Impossible d'enregistrer le virement : ", err);
+    reportError(trad("Impossible d'enregistrer le virement : "), err);
   } finally {
     btn.disabled = activeAccounts().length < 2;
   }
@@ -8852,9 +9088,9 @@ document.getElementById('transferForm').addEventListener('submit', async (e)=>{
 
 async function deleteTransfer(id, btn){
   const ok = await demanderConfirmation({
-    titre: 'Supprimer ce virement ?',
-    corps: 'Les frais qui lui sont attachés seront supprimés avec lui, et les soldes des deux comptes reviendront à leur état précédent.',
-    confirmer: 'Supprimer le virement', danger: true,
+    titre: trad('Supprimer ce virement ?'),
+    corps: trad('Les frais qui lui sont attachés seront supprimés avec lui, et les soldes des deux comptes reviendront à leur état précédent.'),
+    confirmer: trad('Supprimer le virement'), danger: true,
   });
   if(!ok) return;
   btn.disabled = true;
@@ -8864,7 +9100,7 @@ async function deleteTransfer(id, btn){
     state.transactions = state.transactions.filter(t=>t.transferId !== id);
     renderAll();
   } catch(err){
-    reportError('Suppression impossible : ', err);
+    reportError(trad('Suppression impossible : '), err);
     btn.disabled = false;
   }
 }
@@ -9610,16 +9846,16 @@ function accountMovements(id){
     rows.push({ key: 'tx-' + t.id, date: t.date,
       seq: t.transferId ? transferSeq(t.transferId) + 0.5 : parentIdx !== -1 ? parentIdx + 0.5 : i,
       kind: (t.transferId || t.feeParentId) ? 'fee' : t.type, label: txClassement(t),
-      detail: t.transferId ? 'Frais de virement' : t.feeParentId ? "Frais de l'opération" : (t.note || ''), projectId: t.projectId, inflow, outflow });
+      detail: t.transferId ? trad('Frais de virement') : t.feeParentId ? trad("Frais de l'opération") : (t.note || ''), projectId: t.projectId, inflow, outflow });
   });
   state.transfers.forEach((tr, i)=>{
     if(tr.toAccountId === id){
-      rows.push({ key: 'tr-in-' + tr.id, date: tr.date, seq: 100000 + i, kind: 'transfer-in', label: 'Virement reçu',
-        detail: 'Depuis ' + accountName(tr.fromAccountId) + (tr.note ? ' · ' + tr.note : ''), inflow: tr.amount, outflow: 0 });
+      rows.push({ key: 'tr-in-' + tr.id, date: tr.date, seq: 100000 + i, kind: 'transfer-in', label: trad('Virement reçu'),
+        detail: trad('Depuis {nom}', { nom: accountName(tr.fromAccountId) }) + (tr.note ? ' · ' + tr.note : ''), inflow: tr.amount, outflow: 0 });
     }
     if(tr.fromAccountId === id){
-      rows.push({ key: 'tr-out-' + tr.id, date: tr.date, seq: 100000 + i, kind: 'transfer-out', label: 'Virement émis',
-        detail: 'Vers ' + accountName(tr.toAccountId) + (tr.note ? ' · ' + tr.note : ''), inflow: 0, outflow: tr.amount });
+      rows.push({ key: 'tr-out-' + tr.id, date: tr.date, seq: 100000 + i, kind: 'transfer-out', label: trad('Virement émis'),
+        detail: trad('Vers {nom}', { nom: accountName(tr.toAccountId) }) + (tr.note ? ' · ' + tr.note : ''), inflow: 0, outflow: tr.amount });
     }
   });
   rows.sort((a,b)=> a.date.localeCompare(b.date) || a.seq - b.seq);
@@ -9631,7 +9867,7 @@ function accountMovements(id){
 const ACCOUNT_MOVE_KIND_LABELS = { revenu: 'Revenu', depense: 'Dépense', fee: 'Frais', 'transfer-in': 'Virement', 'transfer-out': 'Virement' };
 
 function renderAccountOpForm(account){
-  document.getElementById('accountOpTypeChips').innerHTML = [['depense','− Dépense'],['revenu','+ Revenu']].map(([v,l])=>
+  document.getElementById('accountOpTypeChips').innerHTML = [['depense',trad('− Dépense')],['revenu',trad('+ Revenu')]].map(([v,l])=>
     `<button type="button" class="chip ${accountOpType===v?'active':''}" data-op-type="${v}">${l}</button>`).join('');
   document.querySelectorAll('#accountOpTypeChips [data-op-type]').forEach(btn=>btn.addEventListener('click', ()=>{
     accountOpType = btn.dataset.opType;
@@ -9640,12 +9876,14 @@ function renderAccountOpForm(account){
   const catSel = document.getElementById('accountOpCategory');
   const previous = catSel.value;
   const cats = accountOpType === 'revenu' ? revenuCategories() : depenseCategories().filter(c => !isFeeCategory(c));
-  catSel.innerHTML = cats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-  if(cats.includes(previous)) catSel.value = previous;
+  // Toujours la même catégorie d'office, quel que soit l'ordre d'affichage.
+  const parDefaut = cats.filter(c=>c !== 'Autres').sort(parNom)[0];
+  catSel.innerHTML = cats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(libelleCategorie(c))}</option>`).join('');
+  catSel.value = cats.includes(previous) ? previous : parDefaut;
   const methodSel = document.getElementById('accountOpMethod');
   if(!methodSel.dataset.touched) methodSel.value = METHOD_BY_ACCOUNT_TYPE[account.type] || 'Autre';
   if(!document.getElementById('accountOpDate').value) document.getElementById('accountOpDate').value = todayISO(0);
-  document.getElementById('accountOpSubmit').textContent = accountOpType === 'revenu' ? 'Enregistrer le revenu' : 'Enregistrer la dépense';
+  document.getElementById('accountOpSubmit').textContent = accountOpType === 'revenu' ? trad('Enregistrer le revenu') : trad('Enregistrer la dépense');
 }
 document.getElementById('accountOpMethod').addEventListener('change', (e)=>{ e.target.dataset.touched = '1'; });
 
@@ -9656,16 +9894,16 @@ function renderAccountDetail(){
   const isDefault = a.id === defaultAccountId();
   document.getElementById('accountDetailHead').innerHTML = `
     <div>
-      <h1><span class="project-icon-badge" style="width:34px; height:34px; font-size:17px;">${ACCOUNT_TYPE_ICONS[a.type] || '📁'}</span> ${escapeHtml(a.name)}
-        <span class="pill">${ACCOUNT_TYPE_LABELS[a.type] || a.type}</span>
-        ${isDefault ? '<span class="pill">Par défaut</span>' : ''}
-        ${a.archived ? '<span class="pill">Archivé</span>' : ''}
+      <h1><span class="project-icon-badge" style="width:34px; height:34px; font-size:17px;">${ACCOUNT_TYPE_ICONS[a.type] || '📁'}</span> ${escapeHtml(libelleCompte(a))}
+        <span class="pill">${trad(ACCOUNT_TYPE_LABELS[a.type] || a.type)}</span>
+        ${isDefault ? `<span class="pill">${trad("Par défaut")}</span>` : ''}
+        ${a.archived ? `<span class="pill">${trad("Archivé")}</span>` : ''}
       </h1>
-      <p style="margin:0; color:var(--text-secondary); font-size:13px;">Solde de départ : ${fmt(a.openingBalance)}</p>
+      <p style="margin:0; color:var(--text-secondary); font-size:13px;">${trad('Solde de départ : {montant}', { montant: fmt(a.openingBalance) })}</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button type="button" class="btn btn-ghost" id="accDetailEdit">✏️ Modifier</button>
-      <button type="button" class="btn btn-ghost" id="accDetailArchive">${a.archived ? '↺ Réactiver' : 'Archiver'}</button>
+      <button type="button" class="btn btn-ghost" id="accDetailEdit">${trad('✏️ Modifier')}</button>
+      <button type="button" class="btn btn-ghost" id="accDetailArchive">${a.archived ? trad('↺ Réactiver') : trad('Archiver')}</button>
     </div>`;
   document.getElementById('accDetailEdit').addEventListener('click', ()=>{ backToAccountList(); openAccountForm(a); });
   document.getElementById('accDetailArchive').addEventListener('click', (e)=> toggleAccountArchived(a.id, e.currentTarget));
@@ -9676,10 +9914,10 @@ function renderAccountDetail(){
   const monthIn = month.reduce((sum, r) => sum + r.inflow, 0);
   const monthOut = month.reduce((sum, r) => sum + r.outflow, 0);
   const tiles = [
-    { label: 'Solde actuel', value: fmt(balance), delta: a.archived ? 'Compte archivé' : 'Disponible sur ce compte', cls: balance >= 0 ? 'good' : 'bad' },
-    { label: 'Entrées ce mois', value: fmt(monthIn), delta: `${month.filter(r=>r.inflow>0).length} opération(s)`, cls: '' },
-    { label: 'Sorties ce mois', value: fmt(monthOut), delta: `${month.filter(r=>r.outflow>0).length} opération(s)`, cls: '' },
-    { label: 'Mouvements', value: String(all.length), delta: 'Depuis l\'ouverture du compte', cls: '' },
+    { label: trad('Solde actuel'), value: fmt(balance), delta: a.archived ? trad('Compte archivé') : trad('Disponible sur ce compte'), cls: balance >= 0 ? 'good' : 'bad' },
+    { label: trad('Entrées ce mois'), value: fmt(monthIn), delta: trad('{n} opération(s)', { n: month.filter(r=>r.inflow>0).length }), cls: '' },
+    { label: trad('Sorties ce mois'), value: fmt(monthOut), delta: trad('{n} opération(s)', { n: month.filter(r=>r.outflow>0).length }), cls: '' },
+    { label: trad('Mouvements'), value: String(all.length), delta: trad('Depuis l\'ouverture du compte'), cls: '' },
   ];
   document.getElementById('accountDetailTiles').innerHTML = tiles.map(t=>`
     <div class="tile">
@@ -9692,7 +9930,7 @@ function renderAccountDetail(){
   document.getElementById('accountOpArchivedNote').style.display = a.archived ? '' : 'none';
   if(!a.archived) renderAccountOpForm(a);
 
-  document.getElementById('accountMovesFilters').innerHTML = [['all','Tous'],['in','Entrées'],['out','Sorties'],['transfer','Virements']].map(([v,l])=>
+  document.getElementById('accountMovesFilters').innerHTML = [['all',trad('Tous')],['in',trad('Entrées')],['out',trad('Sorties')],['transfer',trad('Virements')]].map(([v,l])=>
     `<button type="button" class="chip ${accountMovesFilter===v?'active':''}" data-moves-filter="${v}">${l}</button>`).join('');
   document.querySelectorAll('#accountMovesFilters [data-moves-filter]').forEach(btn=>btn.addEventListener('click', ()=>{
     accountMovesFilter = btn.dataset.movesFilter;
@@ -9703,16 +9941,16 @@ function renderAccountDetail(){
     (accountMovesFilter === 'in' && r.inflow > 0) ||
     (accountMovesFilter === 'out' && r.outflow > 0) ||
     (accountMovesFilter === 'transfer' && (r.kind === 'transfer-in' || r.kind === 'transfer-out' || r.kind === 'fee')));
-  document.getElementById('accountMovesCount').textContent = accountMovesFilter === 'all' ? `${all.length} mouvement(s)` : `${rows.length} / ${all.length} mouvement(s)`;
+  document.getElementById('accountMovesCount').textContent = accountMovesFilter === 'all' ? trad('{n} mouvement(s)', { n: all.length }) : trad('{n} mouvement(s)', { n: rows.length + ' / ' + all.length });
   document.querySelector('#accountMovesTable tbody').innerHTML = rows.map(r=>`
     <tr>
       <td>${escapeHtml(r.date)}</td>
-      <td><span class="pill">${ACCOUNT_MOVE_KIND_LABELS[r.kind] || ''}</span> ${escapeHtml(r.label)}${r.projectId ? projectTag(r.projectId) : ''}</td>
+      <td><span class="pill">${trad(ACCOUNT_MOVE_KIND_LABELS[r.kind] || '')}</span> ${escapeHtml(r.label)}${r.projectId ? projectTag(r.projectId) : ''}</td>
       <td>${r.detail ? escapeHtml(r.detail) : '—'}</td>
       <td style="text-align:right" class="${r.inflow ? 'amt-pos' : ''}">${r.inflow ? '+ ' + fmt(r.inflow) : ''}</td>
       <td style="text-align:right" class="${r.outflow ? 'amt-neg' : ''}">${r.outflow ? '- ' + fmt(r.outflow) : ''}</td>
       <td style="text-align:right; font-weight:600;" class="${r.balanceAfter >= 0 ? '' : 'amt-neg'}">${fmt(r.balanceAfter)}</td>
-    </tr>`).join('') || `<tr><td colspan="6" class="empty-state">${all.length ? 'Aucun mouvement pour ce filtre.' : 'Aucun mouvement sur ce compte pour le moment.'}</td></tr>`;
+    </tr>`).join('') || `<tr><td colspan="6" class="empty-state">${all.length ? trad('Aucun mouvement pour ce filtre.') : trad('Aucun mouvement sur ce compte pour le moment.')}</td></tr>`;
 }
 
 document.getElementById('accountOpForm').addEventListener('submit', async (e)=>{
@@ -9741,7 +9979,7 @@ document.getElementById('accountOpForm').addEventListener('submit', async (e)=>{
     renderAll();
     if(type === 'depense') checkBudgetAlertAfterAdd(category);
   } catch(err){
-    reportError("Impossible d'enregistrer l'opération : ", err);
+    reportError(trad("Impossible d'enregistrer l'opération : "), err);
   } finally {
     btn.disabled = false;
   }
@@ -9772,7 +10010,7 @@ document.getElementById('budgetForm').addEventListener('submit', async (e)=>{
     renderAll();
     if(guideBackHome){ guideBackHome = false; switchToView('dashboard'); window.scrollTo(0, 0); }
   } catch(err){
-    reportError("Impossible d'enregistrer le budget : ", err);
+    reportError(trad("Impossible d'enregistrer le budget : "), err);
   } finally {
     if(btn) btn.disabled = false;
   }
@@ -9780,11 +10018,11 @@ document.getElementById('budgetForm').addEventListener('submit', async (e)=>{
 
 function statusForPct(pct){
   // Atteindre sa limite (un loyer de 60 000 pour 60 000 prévus) n'est pas la dépasser.
-  if(pct > 1) return {cls:'critical', label:'Dépassé', color:'var(--critical)'};
-  if(pct === 1) return {cls:'serious', label:'Atteint', color:'var(--serious)'};
-  if(pct >= 0.9) return {cls:'serious', label:'Presque atteint', color:'var(--serious)'};
-  if(pct >= 0.7) return {cls:'warning', label:'À surveiller', color:'var(--warning)'};
-  return {cls:'good', label:'Sous contrôle', color:'var(--good)'};
+  if(pct > 1) return {cls:'critical', label:trad('Dépassé'), color:'var(--critical)'};
+  if(pct === 1) return {cls:'serious', label:trad('Atteint'), color:'var(--serious)'};
+  if(pct >= 0.9) return {cls:'serious', label:trad('Presque atteint'), color:'var(--serious)'};
+  if(pct >= 0.7) return {cls:'warning', label:trad('À surveiller'), color:'var(--warning)'};
+  return {cls:'good', label:trad('Sous contrôle'), color:'var(--good)'};
 }
 
 // Alerte "temps réel" : contrairement à la bannière passive du module Budget
@@ -9811,7 +10049,7 @@ function checkBudgetAlertAfterAdd(category){
 
 function renderBudget(){
   const list = document.getElementById('budgetList');
-  if(!state.budgets.length){ list.innerHTML = '<div class="empty-state">Aucun budget défini pour le moment.</div>'; }
+  if(!state.budgets.length){ list.innerHTML = `<div class="empty-state">${trad("Aucun budget défini pour le moment.")}</div>`; }
   else {
     list.innerHTML = state.budgets.map(b=>{
       const spent = spentByCategory(b.category);
@@ -9820,7 +10058,7 @@ function renderBudget(){
       return `
       <div class="budget-item">
         <div class="budget-top">
-          <div class="cat"><span class="swatch" style="background:${categoryColor(b.category)}"></span>${escapeHtml(b.category)} <span class="status-tag status-${st.cls}">${st.label}</span></div>
+          <div class="cat"><span class="swatch" style="background:${categoryColor(b.category)}"></span>${escapeHtml(libelleCategorie(b.category))} <span class="status-tag status-${st.cls}">${st.label}</span></div>
           <div class="nums">${fmt(spent)} / ${fmt(b.limit)}</div>
         </div>
         <div class="bar-track"><div class="bar-fill" style="width:${Math.min(pct*100,100)}%; background:${st.color};"></div></div>
@@ -9830,7 +10068,7 @@ function renderBudget(){
 
   const over = state.budgets.filter(b=> spentByCategory(b.category)/b.limit >= 0.9);
   const alertEl = document.getElementById('budgetAlert');
-  alertEl.innerHTML = over.length ? `<div class="alert-banner">⚠️ <div><strong>Attention :</strong> ${over.map(b=>escapeHtml(b.category)+' ('+Math.round(spentByCategory(b.category)/b.limit*100)+'%)').join(', ')} — pensez à ajuster vos dépenses ou votre limite.</div></div>` : '';
+  alertEl.innerHTML = over.length ? `<div class="alert-banner">⚠️ <div><strong>${trad('Attention :')}</strong> ${over.map(b=>escapeHtml(libelleCategorie(b.category))+' ('+Math.round(spentByCategory(b.category)/b.limit*100)+'%)').join(', ')} — ${trad('pensez à ajuster vos dépenses ou votre limite.')}</div></div>` : '';
 }
 
 /* ===================== EPARGNE VIEW ===================== */
@@ -11729,12 +11967,12 @@ function renderTontinePositions(){
   list.innerHTML = groupes.map(t=>{
     const pos = accountBalance(t.accountId);
     const label = pos > 0
-      ? `Le groupe vous doit <b class="amt-pos">${fmt(pos)}</b>`
+      ? `${trad('Le groupe vous doit {montant}', { montant: `<b class="amt-pos">${fmt(pos)}</b>` })}`
       : pos < 0
-        ? `Il vous reste <b class="amt-neg">${fmt(-pos)}</b> à cotiser`
-        : '<b>À jour</b> — rien à verser, rien à recevoir';
+        ? `${trad('Il vous reste {montant} à cotiser', { montant: `<b class="amt-neg">${fmt(-pos)}</b>` })}`
+        : `<b>${trad('À jour')}</b> — ${trad('rien à verser, rien à recevoir')}`;
     return `<div class="legend-row">
-      <span class="lname">🤝 ${escapeHtml(t.name)}${t.myMemberName ? ` · moi : ${escapeHtml(t.myMemberName)}` : ' · <span style="color:var(--accent);">non configurée</span>'}</span>
+      <span class="lname">🤝 ${escapeHtml(t.name)}${t.myMemberName ? ` · ${trad('moi :')} ${escapeHtml(t.myMemberName)}` : ` · <span style="color:var(--accent);">${trad('non configurée')}</span>`}</span>
       <span class="lval">${label}</span>
     </div>`;
   }).join('');
@@ -13311,7 +13549,7 @@ function statsMonthKeys(n){
 function statsMonthLabel(key){
   const [y,m] = key.split('-').map(Number);
   const d = new Date(Date.UTC(y, m-1, 1));
-  return new Intl.DateTimeFormat('fr-FR', {month:'short', year:'2-digit', timeZone:'UTC'}).format(d).replace('.', '');
+  return new Intl.DateTimeFormat(localeDate(), {month:'short', year:'2-digit', timeZone:'UTC'}).format(d).replace('.', '');
 }
 
 function statsMean(arr){ return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
@@ -13470,7 +13708,7 @@ function computeWeekdayAverages(){
     totals[(d.getUTCDay()+6)%7] += t.amount;
   });
 
-  return STATS_WEEKDAY_LABELS.map((label,i)=>({ label, avg: occurrences[i] ? totals[i]/occurrences[i] : 0 }));
+  return STATS_WEEKDAY_LABELS.map((label,i)=>({ label: trad(label), avg: occurrences[i] ? totals[i]/occurrences[i] : 0 }));
 }
 
 function lineSwatchSvg(color, dashed){
@@ -13504,14 +13742,14 @@ function renderStatsTiles(){
   const anomalies = computeAnomalies();
 
   const tiles = [
-    { label: 'Dépenses — moyenne mobile 3 mois', value: fmt(ma3[lastIdx]), delta: `Mois en cours : ${fmt(lastDep)}` },
-    { label: 'Variation vs mois précédent', value: variation===null ? '—' : `${variation>=0?'+':''}${variation.toFixed(1)}%`,
-      delta: variation===null ? 'Historique insuffisant' : (Math.abs(variation) < 0.05 ? 'Dépenses stables' : (variation>0 ? 'Dépenses en hausse' : 'Dépenses en baisse')),
+    { label: trad('Dépenses — moyenne mobile 3 mois'), value: fmt(ma3[lastIdx]), delta: trad('Mois en cours : {montant}', { montant: fmt(lastDep) }) },
+    { label: trad('Variation vs mois précédent'), value: variation===null ? '—' : `${variation>=0?'+':''}${variation.toFixed(1)}%`,
+      delta: variation===null ? trad('Historique insuffisant') : (Math.abs(variation) < 0.05 ? trad('Dépenses stables') : (variation>0 ? trad('Dépenses en hausse') : trad('Dépenses en baisse'))),
       cls: variation===null || Math.abs(variation) < 0.05 ? '' : (variation>0 ? 'bad' : 'good') },
-    { label: 'Catégorie la plus volatile', value: mostVolatile ? mostVolatile.category : (volatility.length ? 'Aucune' : '—'),
-      delta: mostVolatile ? `Coefficient de variation : ${Math.round(mostVolatile.cv*100)}%` : (volatility.length ? 'Vos dépenses sont régulières' : 'Historique insuffisant') },
-    { label: 'Transactions atypiques détectées', value: String(anomalies.length),
-      delta: anomalies.length ? 'Sur les 12 derniers mois' : "Rien d'inhabituel détecté",
+    { label: trad('Catégorie la plus volatile'), value: mostVolatile ? libelleCategorie(mostVolatile.category) : (volatility.length ? trad('Aucune') : '—'),
+      delta: mostVolatile ? trad('Coefficient de variation : {n}%', { n: Math.round(mostVolatile.cv*100) }) : (volatility.length ? trad('Vos dépenses sont régulières') : trad('Historique insuffisant')) },
+    { label: trad('Transactions atypiques détectées'), value: String(anomalies.length),
+      delta: anomalies.length ? trad('Sur les 12 derniers mois') : trad("Rien d'inhabituel détecté"),
       cls: anomalies.length ? 'bad' : 'good' },
   ];
   document.getElementById('statsTiles').innerHTML = tiles.map(t=>`
@@ -13526,7 +13764,7 @@ function renderStatsTrendChart(){
   const wrap = document.getElementById('statsTrendChartWrap');
   const series = buildMonthlySeries();
   if(!series.some(s=>s.rev>0 || s.dep>0)){
-    wrap.innerHTML = '<div class="empty-state">Pas encore assez d\'historique pour tracer une tendance.</div>';
+    wrap.innerHTML = `<div class="empty-state">${trad("Pas encore assez d'historique pour tracer une tendance.")}</div>`;
     return;
   }
 
@@ -13567,7 +13805,7 @@ function renderStatsTrendChart(){
 
   let dots = '';
   series.forEach((s,i)=>{
-    dots += `<circle class="stat-pt" data-tip="${escapeHtml(s.label)} : solde ${fmt(s.solde)}" cx="${xFor(i)}" cy="${yFor(s.solde)}" r="9" fill="transparent"/>`;
+    dots += `<circle class="stat-pt" data-tip="${escapeHtml(s.label)} : ${trad('solde')} ${fmt(s.solde)}" cx="${xFor(i)}" cy="${yFor(s.solde)}" r="9" fill="transparent"/>`;
     dots += `<circle cx="${xFor(i)}" cy="${yFor(s.solde)}" r="3.5" fill="${s1}" stroke="${surface}" stroke-width="2" pointer-events="none"/>`;
   });
 
@@ -13582,8 +13820,8 @@ function renderStatsTrendChart(){
   </svg>
   <div class="chart-tooltip" id="statsTrendTip"></div>
   <div class="legend" style="flex-direction:row; flex-wrap:wrap; gap:18px; margin-top:10px;">
-    <div class="legend-row" style="flex:none;">${lineSwatchSvg(s1,false)}<span class="lname">Solde mensuel réel</span></div>
-    <div class="legend-row" style="flex:none;">${lineSwatchSvg(s1,true)}<span class="lname">Moyenne mobile (3 mois)</span></div>
+    <div class="legend-row" style="flex:none;">${lineSwatchSvg(s1,false)}<span class="lname">${trad('Solde mensuel réel')}</span></div>
+    <div class="legend-row" style="flex:none;">${lineSwatchSvg(s1,true)}<span class="lname">${trad('Moyenne mobile (3 mois)')}</span></div>
   </div>`;
 
   bindChartTooltip(wrap, document.getElementById('statsTrendTip'), '.stat-pt');
@@ -13598,7 +13836,7 @@ function renderStatsVariationChart(){
     variations.push({ label: series[i].label, pct: prev>0 ? (cur-prev)/prev*100 : null });
   }
   if(variations.filter(v=>v.pct!==null).length < 2){
-    wrap.innerHTML = '<div class="empty-state">Pas encore assez de mois consécutifs avec des dépenses pour calculer une variation.</div>';
+    wrap.innerHTML = `<div class="empty-state">${trad("Pas encore assez de mois consécutifs avec des dépenses pour calculer une variation.")}</div>`;
     return;
   }
 
@@ -13622,7 +13860,7 @@ function renderStatsVariationChart(){
     const h = Math.max(Math.abs(v.pct)/maxAbs * (chartH/2), 1);
     const y = v.pct>=0 ? zeroY-h : zeroY;
     const color = v.pct>=0 ? critical : good; // hausse des dépenses = défavorable, baisse = favorable
-    bars += `<rect class="bar" data-tip="${escapeHtml(v.label)} : ${v.pct>=0?'+':''}${v.pct.toFixed(1)}% vs mois précédent" x="${cx-barW/2}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${color}"/>`;
+    bars += `<rect class="bar" data-tip="${escapeHtml(v.label)} : ${v.pct>=0?'+':''}${v.pct.toFixed(1)}% ${trad('vs mois précédent')}" x="${cx-barW/2}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${color}"/>`;
   });
 
   wrap.innerHTML = `
@@ -13639,15 +13877,15 @@ function renderStatsVolatility(){
   const wrap = document.getElementById('statsVolatilityList');
   const data = computeCategoryVolatility();
   if(!data.length){
-    wrap.innerHTML = '<div class="empty-state">Pas encore assez de mois de dépenses par catégorie pour mesurer une volatilité.</div>';
+    wrap.innerHTML = `<div class="empty-state">${trad("Pas encore assez de mois de dépenses par catégorie pour mesurer une volatilité.")}</div>`;
     return;
   }
   const maxCv = Math.max(...data.map(d=>d.cv||0), 0.01);
   wrap.innerHTML = data.map(d=>`
     <div class="hbar-row">
-      <div class="hbar-label">${escapeHtml(d.category)}</div>
+      <div class="hbar-label">${escapeHtml(libelleCategorie(d.category))}</div>
       <div class="hbar-track"><div class="hbar-fill" style="width:${Math.min(100,(d.cv||0)/maxCv*100)}%; background:${categoryColor(d.category)};"></div></div>
-      <div class="hbar-value">CV ${Math.round((d.cv||0)*100)}% · moy. ${fmt(d.mean)}</div>
+      <div class="hbar-value">${trad('CV {n}% · moy. {montant}', { n: Math.round((d.cv||0)*100), montant: fmt(d.mean) })}</div>
     </div>`).join('');
 }
 
@@ -13655,7 +13893,7 @@ function renderStatsPareto(){
   const wrap = document.getElementById('statsParetoChartWrap');
   const data = computeParetoCategories();
   if(!data.length){
-    wrap.innerHTML = '<div class="empty-state">Aucune dépense enregistrée sur la période.</div>';
+    wrap.innerHTML = `<div class="empty-state">${trad("Aucune dépense enregistrée sur la période.")}</div>`;
     return;
   }
 
@@ -13682,14 +13920,14 @@ function renderStatsPareto(){
   data.forEach((d,i)=>{
     const cx = padL + i*groupW + groupW/2;
     const h = (d.share/100)*chartH;
-    bars += `<rect class="bar" data-tip="${escapeHtml(d.category)} : ${fmt(d.value)} (${d.share.toFixed(1)}% du total)" x="${cx-barW/2}" y="${padT+chartH-h}" width="${barW}" height="${h}" rx="4" fill="${categoryColor(d.category)}"/>`;
-    bars += `<text x="${cx}" y="${H-28}" font-size="10" fill="${muted}" text-anchor="middle">${escapeHtml(d.category)}</text>`;
+    bars += `<rect class="bar" data-tip="${escapeHtml(libelleCategorie(d.category))} : ${fmt(d.value)} (${d.share.toFixed(1)}% ${trad('du total')})" x="${cx-barW/2}" y="${padT+chartH-h}" width="${barW}" height="${h}" rx="4" fill="${categoryColor(d.category)}"/>`;
+    bars += `<text x="${cx}" y="${H-28}" font-size="10" fill="${muted}" text-anchor="middle">${escapeHtml(libelleCategorie(d.category))}</text>`;
     linePoints.push([cx, padT+chartH-(chartH*d.cumulative/100), d]);
   });
 
   let cumDots = '';
   linePoints.forEach(([cx,cy,d])=>{
-    cumDots += `<circle class="stat-pt" data-tip="Cumul jusqu'à ${escapeHtml(d.category)} : ${d.cumulative.toFixed(1)}%" cx="${cx}" cy="${cy}" r="9" fill="transparent"/>`;
+    cumDots += `<circle class="stat-pt" data-tip="${trad("Cumul jusqu'à {nom} : {n}%", { nom: escapeHtml(libelleCategorie(d.category)), n: d.cumulative.toFixed(1) })}" cx="${cx}" cy="${cy}" r="9" fill="transparent"/>`;
     cumDots += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="${s1}" stroke="${surface}" stroke-width="2" pointer-events="none"/>`;
   });
 
@@ -13705,7 +13943,7 @@ function renderStatsPareto(){
   </svg>
   <div class="chart-tooltip" id="statsParetoTip"></div>
   <div class="legend" style="flex-direction:row; gap:18px; margin-top:10px;">
-    <div class="legend-row" style="flex:none;">${lineSwatchSvg(s1,false)}<span class="lname">Part cumulée (%)</span></div>
+    <div class="legend-row" style="flex:none;">${lineSwatchSvg(s1,false)}<span class="lname">${trad('Part cumulée (%)')}</span></div>
   </div>`;
 
   bindChartTooltip(wrap, document.getElementById('statsParetoTip'), '.bar, .stat-pt');
@@ -13715,7 +13953,7 @@ function renderStatsWeekday(){
   const wrap = document.getElementById('statsWeekdayChartWrap');
   const data = computeWeekdayAverages();
   if(!data){
-    wrap.innerHTML = '<div class="empty-state">Aucune dépense enregistrée sur la période.</div>';
+    wrap.innerHTML = `<div class="empty-state">${trad("Aucune dépense enregistrée sur la période.")}</div>`;
     return;
   }
 
@@ -13742,7 +13980,7 @@ function renderStatsWeekday(){
   data.forEach((d,i)=>{
     const cx = padL + i*groupW + groupW/2;
     const h = (d.avg/maxVal)*chartH;
-    bars += `<rect class="bar" data-tip="${d.label} : ${fmt(d.avg)} en moyenne" x="${cx-barW/2}" y="${padT+chartH-h}" width="${barW}" height="${Math.max(h,0)}" rx="4" fill="${s2}"/>`;
+    bars += `<rect class="bar" data-tip="${d.label} : ${trad('{montant} en moyenne', { montant: fmt(d.avg) })}" x="${cx-barW/2}" y="${padT+chartH-h}" width="${barW}" height="${Math.max(h,0)}" rx="4" fill="${s2}"/>`;
     bars += `<text x="${cx}" y="${H-8}" font-size="10.5" fill="${muted}" text-anchor="middle">${d.label}</text>`;
   });
 
@@ -13761,7 +13999,7 @@ function renderStatsAnomalies(){
   const wrap = document.getElementById('statsAnomaliesList');
   const anomalies = computeAnomalies();
   if(!anomalies.length){
-    wrap.innerHTML = '<div class="empty-state">Rien d\'inhabituel détecté sur les 12 derniers mois.</div>';
+    wrap.innerHTML = `<div class="empty-state">${trad("Rien d'inhabituel détecté sur les 12 derniers mois.")}</div>`;
     return;
   }
   wrap.innerHTML = anomalies.map(a=>{
@@ -13769,8 +14007,8 @@ function renderStatsAnomalies(){
     return `
     <div class="event-row">
       <div class="event-info">
-        <div class="event-title">${escapeHtml(a.note) || escapeHtml(a.category)} <span class="status-tag status-${cls}">${a.z>=0?'+':''}${a.z.toFixed(1)} écart-type</span></div>
-        <div class="event-meta">${escapeHtml(a.date)} · ${escapeHtml(a.category)} · Habituellement autour de ${fmt(a.categoryMean)} (± ${fmt(a.categoryStdDev)})</div>
+        <div class="event-title">${escapeHtml(a.note) || escapeHtml(libelleCategorie(a.category))} <span class="status-tag status-${cls}">${a.z>=0?'+':''}${a.z.toFixed(1)} ${trad('écart-type')}</span></div>
+        <div class="event-meta">${escapeHtml(a.date)} · ${escapeHtml(libelleCategorie(a.category))} · ${trad('Habituellement autour de {montant} (± {ecart})', { montant: fmt(a.categoryMean), ecart: fmt(a.categoryStdDev) })}</div>
       </div>
       <div class="event-amount amt-neg">- ${fmt(a.amount)}</div>
     </div>`;
@@ -13856,23 +14094,23 @@ function renderStatsHealthScore(){
   const h = computeHealthScore();
   if(h.overall === null){
     card.innerHTML = `
-      <h3>Score de santé financière</h3>
-      <div class="empty-state">Pas encore assez de données (revenus du mois, budgets définis ou historique de dépenses) pour calculer un score.</div>`;
+      <h3>${trad('Score de santé financière')}</h3>
+      <div class="empty-state">${trad('Pas encore assez de données (revenus du mois, budgets définis ou historique de dépenses) pour calculer un score.')}</div>`;
     return;
   }
   const score = Math.round(h.overall);
   const cls = score >= 70 ? 'good' : (score >= 40 ? 'warning' : 'critical');
-  const label = score >= 70 ? 'Bonne santé financière' : (score >= 40 ? 'Santé financière fragile' : 'Santé financière critique');
+  const label = score >= 70 ? trad('Bonne santé financière') : (score >= 40 ? trad('Santé financière fragile') : trad('Santé financière critique'));
 
   const parts = [
-    { label: "Taux d'épargne (mois en cours)", score: h.savingsRateScore, color: 'var(--s1)' },
-    { label: 'Régularité des dépenses (mois terminés)', score: h.stabilityScore, color: 'var(--s2)' },
-    { label: 'Respect des budgets (mois en cours)', score: h.budgetScore, color: 'var(--s3)' },
+    { label: trad("Taux d'épargne (mois en cours)"), score: h.savingsRateScore, color: 'var(--s1)' },
+    { label: trad('Régularité des dépenses (mois terminés)'), score: h.stabilityScore, color: 'var(--s2)' },
+    { label: trad('Respect des budgets (mois en cours)'), score: h.budgetScore, color: 'var(--s3)' },
   ];
 
   card.innerHTML = `
-    <h3>Score de santé financière</h3>
-    <div class="sub">Combine la part de vos revenus que vous gardez ce mois-ci (20 % ou plus = 100/100), la régularité de vos dépenses sur les mois terminés et le respect de vos budgets.</div>
+    <h3>${trad('Score de santé financière')}</h3>
+    <div class="sub">${trad('Combine la part de vos revenus que vous gardez ce mois-ci (20 % ou plus = 100/100), la régularité de vos dépenses sur les mois terminés et le respect de vos budgets.')}</div>
     <div style="display:flex; gap:32px; flex-wrap:wrap; align-items:center;">
       <div style="text-align:center; min-width:130px;">
         <div style="font-size:52px; font-weight:700; line-height:1; color:var(--${cls});">${score}</div>
@@ -13883,7 +14121,7 @@ function renderStatsHealthScore(){
           <div class="hbar-row">
             <div class="hbar-label">${escapeHtml(p.label)}</div>
             <div class="hbar-track"><div class="hbar-fill" style="width:${p.score===null?0:Math.round(p.score)}%; background:${p.color};"></div></div>
-            <div class="hbar-value">${p.score===null ? 'Donnée insuffisante' : Math.round(p.score)+'/100'}</div>
+            <div class="hbar-value">${p.score===null ? trad('Donnée insuffisante') : Math.round(p.score)+'/100'}</div>
           </div>`).join('')}
       </div>
     </div>`;
@@ -13915,11 +14153,11 @@ function computeSavingsPace(){
     }
 
     let cls, statusLabel;
-    if(reached){ cls = 'good'; statusLabel = 'Objectif atteint'; }
-    else if(actualPace <= 0){ cls = 'critical'; statusLabel = 'Aucune contribution récente'; }
-    else if(ratio >= 1){ cls = 'good'; statusLabel = 'Au rythme nécessaire'; }
-    else if(ratio >= 0.5){ cls = 'warning'; statusLabel = 'Rythme insuffisant'; }
-    else { cls = 'critical'; statusLabel = 'Très en retard'; }
+    if(reached){ cls = 'good'; statusLabel = trad('Objectif atteint'); }
+    else if(actualPace <= 0){ cls = 'critical'; statusLabel = trad('Aucune contribution récente'); }
+    else if(ratio >= 1){ cls = 'good'; statusLabel = trad('Au rythme nécessaire'); }
+    else if(ratio >= 0.5){ cls = 'warning'; statusLabel = trad('Rythme insuffisant'); }
+    else { cls = 'critical'; statusLabel = trad('Très en retard'); }
 
     const sortKey = reached ? 999 : (actualPace <= 0 ? -1 : ratio);
     return { goal: g, reached, requiredPace, actualPace, monthsNeeded, completionDate, cls, statusLabel, sortKey };
@@ -13929,7 +14167,7 @@ function computeSavingsPace(){
 function renderStatsSavingsPace(){
   const wrap = document.getElementById('statsSavingsPaceList');
   if(!state.goals.length){
-    wrap.innerHTML = "<div class=\"empty-state\">Aucun objectif d'épargne pour le moment.</div>";
+    wrap.innerHTML = `<div class="empty-state">${trad("Aucun objectif d'épargne pour le moment.")}</div>`;
     return;
   }
   const data = computeSavingsPace();
@@ -13937,14 +14175,14 @@ function renderStatsSavingsPace(){
     let completionText = '';
     if(!d.reached){
       completionText = d.completionDate
-        ? `Échéance atteignable vers ${new Intl.DateTimeFormat('fr-FR',{month:'short', year:'numeric'}).format(d.completionDate)}`
-        : "Au rythme actuel, l'objectif ne sera jamais atteint";
+        ? trad('Échéance atteignable vers {date}', { date: new Intl.DateTimeFormat(localeDate(),{month:'short', year:'numeric'}).format(d.completionDate) })
+        : trad("Au rythme actuel, l'objectif ne sera jamais atteint");
     }
     return `
     <div class="event-row">
       <div class="event-info">
         <div class="event-title">${escapeHtml(d.goal.name)} <span class="status-tag status-${d.cls}">${d.statusLabel}</span></div>
-        <div class="event-meta">Rythme actuel (3 derniers mois) : ${fmt(d.actualPace)}/mois · Nécessaire : ${fmt(d.requiredPace)}/mois${completionText ? ' · '+completionText : ''}</div>
+        <div class="event-meta">${trad('Rythme actuel (3 derniers mois) : {actuel}/mois · Nécessaire : {requis}/mois', { actuel: fmt(d.actualPace), requis: fmt(d.requiredPace) })}${completionText ? ' · '+completionText : ''}</div>
       </div>
       <div class="event-amount">${fmt(d.goal.current)} / ${fmt(d.goal.target)}</div>
     </div>`;
@@ -13985,20 +14223,20 @@ function renderStatsProjectionTiles(){
   if(proj){
     proj.projections.forEach(p=>{
       tiles.push({
-        label: `Solde projeté (+${p.monthsAhead} mois)`,
+        label: trad('Solde projeté (+{n} mois)', { n: p.monthsAhead }),
         value: fmt(p.value),
-        delta: p.value >= proj.lastSolde ? 'Tendance à la hausse vs ce mois' : 'Tendance à la baisse vs ce mois',
+        delta: p.value >= proj.lastSolde ? trad('Tendance à la hausse vs ce mois') : trad('Tendance à la baisse vs ce mois'),
         cls: p.value >= 0 ? 'good' : 'bad',
       });
     });
   } else {
-    tiles.push({ label: 'Projection du solde', value: '—', delta: "Pas encore assez d'historique", cls: '' });
+    tiles.push({ label: trad('Projection du solde'), value: '—', delta: trad("Pas encore assez d'historique"), cls: '' });
   }
 
   tiles.push({
-    label: 'Autonomie financière',
-    value: autonomy.months !== null ? `${autonomy.months.toFixed(1)} mois` : (autonomy.unlimited ? '∞' : '—'),
-    delta: `Épargne réservée ÷ dépense mensuelle moyenne des 3 derniers mois${autonomy.avgDep ? ' ('+fmt(autonomy.avgDep)+')' : ''}`,
+    label: trad('Autonomie financière'),
+    value: autonomy.months !== null ? trad('{n} mois', { n: autonomy.months.toFixed(1) }) : (autonomy.unlimited ? '∞' : '—'),
+    delta: `${trad('Épargne réservée ÷ dépense mensuelle moyenne des 3 derniers mois')}${autonomy.avgDep ? ' ('+fmt(autonomy.avgDep)+')' : ''}`,
     cls: '',
   });
 
@@ -14037,15 +14275,15 @@ function renderStatsTontinePunctuality(){
   const wrap = document.getElementById('statsTontinePunctuality');
   const rows = computeTontinePunctuality();
   if(!rows.length){
-    wrap.innerHTML = '<div class="empty-state">Aucune tontine avec des membres pour le moment.</div>';
+    wrap.innerHTML = `<div class="empty-state">${trad("Aucune tontine avec des membres pour le moment.")}</div>`;
     return;
   }
   const maxDelay = Math.max(...rows.map(r=>r.delayDays), 1);
   wrap.innerHTML = rows.map(r=>{
     const color = r.paid ? 'var(--good)' : (r.overdue ? 'var(--critical)' : 'var(--warning)');
     const valueText = r.paid
-      ? `A cotisé après ${Math.round(r.delayDays)} j`
-      : (r.overdue ? `En retard — ${Math.round(r.delayDays)} j écoulés` : `En attente — ${Math.round(r.delayDays)} j écoulés`);
+      ? trad('A cotisé après {n} j', { n: Math.round(r.delayDays) })
+      : (r.overdue ? trad('En retard — {n} j écoulés', { n: Math.round(r.delayDays) }) : trad('En attente — {n} j écoulés', { n: Math.round(r.delayDays) }));
     return `
     <div class="hbar-row">
       <div class="hbar-label">${escapeHtml(r.member)}</div>
@@ -14077,7 +14315,7 @@ function renderStatsProjectVariance(){
   const wrap = document.getElementById('statsProjectVariance');
   const data = computeProjectVariance();
   if(!data.length){
-    wrap.innerHTML = '<div class="empty-state">Aucune rubrique avec un budget prévisionnel défini pour le moment.</div>';
+    wrap.innerHTML = `<div class="empty-state">${trad("Aucune rubrique avec un budget prévisionnel défini pour le moment.")}</div>`;
     return;
   }
   const maxAbs = Math.max(...data.map(d=>Math.abs(d.variancePct)), 1);
