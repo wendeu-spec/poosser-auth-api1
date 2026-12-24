@@ -253,6 +253,8 @@ générique `checkRateLimit(key, limit, windowSeconds)` adossée à `rate_limit_
 Tous les messages utilisateur sont externalisés dans `src/i18n/{fr,en}.json`, jamais codés
 en dur dans la logique métier. La locale est déterminée par un en-tête `Accept-Language`
 ou le champ `locale` du profil, avec repli sur le français.
+Les e-mails suivent la même règle : code d'inscription dans la langue de l'écran,
+autres messages dans celle du compte. L'assistant répond dans la langue de l'écran.
 
 ## 12. Ce que ce chantier NE couvre PAS (délimitation explicite du périmètre)
 

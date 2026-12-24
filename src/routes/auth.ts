@@ -65,7 +65,7 @@ authRouter.post("/request-otp", validateBody(requestOtpSchema), async (req, res)
   const phone = normalizePhone(req.body.phone);
   if (!phone) throw Errors.validation({ field: "phone" });
 
-  const result = await requestOtp(phone, req.body.purpose, clientIp(req), clientUserAgent(req), req.body.email);
+  const result = await requestOtp(phone, req.body.purpose, clientIp(req), clientUserAgent(req), req.body.email, resolveLocale(req));
   res.json(result);
 });
 
@@ -331,7 +331,7 @@ authRouter.post("/pin-reset-link", validateBody(pinResetLinkSchema), async (req,
 // ---------------------------------------------------------------------------
 authRouter.post("/email/request-code", requireAccessToken, validateBody(emailRequestCodeSchema), async (req, res) => {
   await assertLoginPin(req, req.body.pin);
-  res.json(await requestEmailCode(req.auth!.userId, req.body.email));
+  res.json(await requestEmailCode(req.auth!.userId, req.body.email, resolveLocale(req)));
 });
 
 authRouter.post("/email/confirm", requireAccessToken, validateBody(emailConfirmSchema), async (req, res) => {

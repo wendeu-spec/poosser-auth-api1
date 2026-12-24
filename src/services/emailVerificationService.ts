@@ -4,6 +4,7 @@ import { generateOtpCode, hashShortSecret, verifyShortSecret } from "../lib/cryp
 import { Errors } from "../lib/errors.js";
 import { checkRateLimit, reserveCodeAttempt } from "./rateLimiter.js";
 import { emailProvider } from "./email/index.js";
+import type { Locale } from "../i18n/index.js";
 import { recordSmsFailed, recordSmsSent } from "../lib/healthMonitor.js";
 
 /**
@@ -33,7 +34,11 @@ async function emailTakenByOther(email: string, userId: string): Promise<boolean
   return rows.length > 0;
 }
 
-export async function requestEmailCode(userId: string, rawEmail: string): Promise<EmailCodeRequestResult> {
+export async function requestEmailCode(
+  userId: string,
+  rawEmail: string,
+  locale: Locale = "fr",
+): Promise<EmailCodeRequestResult> {
   const email = rawEmail.trim().toLowerCase();
   if (await currentEmail(userId)) throw Errors.emailAlreadySet();
 
@@ -68,7 +73,7 @@ export async function requestEmailCode(userId: string, rawEmail: string): Promis
   });
 
   try {
-    await emailProvider.sendOtp(email, code, "email_verification");
+    await emailProvider.sendOtp(email, code, "email_verification", locale);
     recordSmsSent();
   } catch (err) {
     recordSmsFailed((err as { code?: string }).code);
