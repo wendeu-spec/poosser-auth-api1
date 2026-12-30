@@ -276,28 +276,12 @@
   #txForm select.chip-src { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; border: 0; opacity: 0; pointer-events: none; }
   #txForm > .field { position: relative; }
   .tx-more-toggle { background: none; border: 0; padding: 12px; font: 600 14px var(--font-ui); color: var(--primary); cursor: pointer; }
-  .tx-shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; max-width: 668px; }
-  .tx-shortcuts .btn { justify-content: center; text-align: center; padding: 13px 8px; }
+  .tx-shortcuts { margin: 0 0 14px; max-width: 668px; }
   .tx-shortcuts .voice-status { grid-column: 1 / -1; }
   .tx-shortcuts .voice-status:empty { display: none; }
 
   /* Historique rangé par jour, sur téléphone ; le tableau reste sur ordinateur. */
   #txList, #txSearchToggle { display: none; }
-  .tx-day { display: flex; justify-content: space-between; gap: 10px; padding: 18px 2px 4px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
-  .tx-day span:last-child { white-space: nowrap; }
-  .tx-item { border-bottom: 1px solid var(--border); }
-  .tx-line { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; border: 0; background: none; text-align: left; font: inherit; color: var(--text-primary); cursor: pointer; }
-  .tx-line .swatch { flex: none; }
-  .tx-line .what { flex: 1; min-width: 0; }
-  .tx-line .what b { display: block; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-  .tx-line .what small { display: block; font-size: 12.5px; color: var(--text-muted); overflow-wrap: anywhere; }
-  .tx-line strong { white-space: nowrap; font-size: 15px; }
-  .tx-line strong.in { color: var(--in); }
-  .tx-line:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
-  .tx-acts { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 12px; }
-  .tx-acts[hidden] { display: none; }
-  .tx-acts button { flex: 1 1 40%; border-radius: 10px; margin: 0 !important; padding: 10px 8px !important; }
-  .tx-list > :last-child { border-bottom: 0; }
 
   /* « Où va mon argent » : une ligne par poste de dépense. */
   .wm-month { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
@@ -360,9 +344,9 @@
   .guide-err:empty { display: none; }
   .tx-item.row-flash { animation: rowFlash 2.4s ease-out 1; }
   @media (max-width: 900px) {
-    #txTable { display: none; }
+    #txTableCard { display: none; }
     #txList { display: block; }
-    #txSearchToggle { display: inline-flex; }
+    #txSearchToggle { display: block; }
     #txSearchBox:not(.open) { display: none; }
   }
 
@@ -384,7 +368,7 @@
     background: none; border: 0; padding: 16px 0; cursor: pointer; text-align: left;
     font: inherit; font-size: 15px; font-weight: 700; color: var(--text-primary); }
   .set-acc-danger .set-acc-head { color: var(--critical); }
-  .set-acc-chev { transition: transform .2s; color: var(--text-muted); font-size: 1rem; }
+  .set-acc-chev { transition: transform .2s; }
   .set-acc-head[aria-expanded="true"] .set-acc-chev { transform: rotate(90deg); }
   .set-acc-body { padding-bottom: 18px; }
   .set-acc-body[hidden] { display: none; }
@@ -463,15 +447,6 @@
   .alert-banner strong { color: var(--text-primary); }
 
   /* savings goals */
-  .goals-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-  .goal-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
-  .goal-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
-  .goal-head h4 { margin: 0 0 2px; font-size: 14.5px; }
-  .goal-head .tag { font-size: 11.5px; color: var(--text-muted); }
-  .goal-amounts { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-muted); margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
-  .goal-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
-  .goal-foot .suggestion { font-size: 12px; color: var(--text-secondary); }
-  .goal-foot .suggestion b { color: var(--text-primary); }
 
   /* projets */
   .project-stats-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -538,26 +513,18 @@
   .status-neutral { color: var(--s1); background: color-mix(in srgb, var(--s1) 14%, transparent); }
 
   /* assistant IA */
-  .insight-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
-  .insight-card { display: flex; gap: 12px; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
-  .insight-icon { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
-  .insight-icon.good { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
-  .insight-icon.warning { background: color-mix(in srgb, var(--warning) 22%, transparent); color: #8a6300; }
-  [data-theme="dark"] .insight-icon.warning { color: var(--warning); }
-  .insight-icon.critical { background: color-mix(in srgb, var(--critical) 16%, transparent); color: var(--critical); }
-  .insight-icon.info { background: color-mix(in srgb, var(--s1) 16%, transparent); color: var(--s1); }
-  .insight-body h4 { margin: 0 0 4px; font-size: 13.5px; }
-  .insight-body p { margin: 0; font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; }
 
-  .chat-card { display: flex; flex-direction: column; height: 460px; }
-  .chat-disclaimer { font-size: 11.5px; color: var(--text-muted); background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px; margin-bottom: 12px; }
-  .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; margin-bottom: 12px; }
-  .chat-bubble { max-width: 78%; padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.5; }
+  .chat-card { display: flex; flex-direction: column; }
+  .chat-disclaimer { font-size: 12px; line-height: 1.45; color: var(--text-muted); margin: 12px 0 0; }
+  .chat-messages { max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+  .chat-bubble { max-width: 86%; padding: 11px 14px; border-radius: 16px; font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
   .chat-bubble.assistant { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
   .chat-bubble.user { align-self: flex-end; background: var(--s1); color: white; border-bottom-right-radius: 4px; }
   .chat-suggestions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   .chat-input-row { display: flex; gap: 8px; }
-  .chat-input-row input { flex: 1; }
+  .chat-input-row input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); color: var(--text-primary); font: 16px var(--font-ui); }
+  .chat-input-row input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .chat-suggestions .chip { text-align: left; }
 
   /* voice input */
   .voice-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; flex-wrap: wrap; }
@@ -586,9 +553,7 @@
   @media (max-width: 980px) {
     .tiles { grid-template-columns: repeat(2, 1fr); }
     .grid-2 { grid-template-columns: 1fr; }
-    .goals-grid { grid-template-columns: 1fr; }
     .form-grid { grid-template-columns: 1fr 1fr; }
-    .insight-grid { grid-template-columns: 1fr; }
       }
 
   /* ---------- Auth screen ---------- */
@@ -736,7 +701,7 @@
   .nav-btn .ic svg { width: 18px; height: 18px; }
   .nav-btn.active .ic { color: var(--accent); }
 
-  .card, .tile, .goal-card, .tontine-card { border-color: var(--border); box-shadow: var(--shadow); }
+  .card, .tile, .tontine-card { border-color: var(--border); box-shadow: var(--shadow); }
   .tile { position: relative; overflow: hidden; }
   .btn-primary { background: var(--primary); }
   .chip.active { background: var(--primary); border-color: var(--primary); }
@@ -1149,10 +1114,49 @@
     :is(#projectListState, #view-planner) > .page-head :is(p, .btn) { display: none; }
     #projectDetailState .dash-hero { margin: 0; padding: 18px; border-radius: 24px; }
   }
+  /* Mes opérations, Épargne, Assistant, Paramètres */
+  #txHistoryCard, .set-acc { scroll-margin-top: 76px; }
+  #txFilters { margin: 0 0 12px; }
+  #txSearchBox { margin-bottom: 14px; }
+  .tx-month { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; margin: 18px 4px 8px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+  .tx-month span + span { font-size: 13px; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  #txList > .tx-month:first-child { margin-top: 0; }
+  #txMoreWrap { padding-top: 14px; text-align: center; font-size: 13px; color: var(--text-muted); }
+  #txMoreWrap:empty { display: none; }
+  #txTable td .btn { padding: 5px 10px; margin: 0 6px 4px 0; font-size: 12px; }
+  .tx-chips button svg { flex: none; width: 17px; height: 17px; margin: -3px 7px -4px 0; opacity: .75; }
+  .hr-main .w > .wm-bar { margin: 8px 0 5px; }
+  #goalsGrid .hr { align-items: center; }
+  .set-group > .set-acc { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .set-group > .set-acc + .set-acc { border-top: 1px solid var(--grid); }
+  .set-group .set-acc-head { font-weight: 400; padding: 12px 0; justify-content: flex-start; }
+  .set-group .set-acc-body { padding: 2px 0 18px; }
+  .set-row { flex-wrap: nowrap; align-items: center; }
+  .set-row .btn { flex: none; }
+  .set-group .set-acc-head { font-family: var(--font-ui); letter-spacing: 0; }
+  #txSearchValueWrap > * { width: 100%; }
+  #txTable td:first-child { white-space: nowrap; }
+  .set-row .sub { overflow-wrap: anywhere; }
+  .set-row > div:first-child { flex-basis: 0; }
+  #setAccountsList .tr-acts { padding-left: 55px; }
+  @media (max-width: 900px) {
+    /* « Noter une opération » et le lien vers la liste tiennent sur une ligne. */
+    #view-transactions > .page-head { flex-wrap: nowrap; align-items: center; margin-bottom: 10px; }
+    #view-transactions > .page-head h1 { margin: 0; font-size: 17px; }
+    :is(#view-epargne, #view-assistant, #view-parametres) > .page-head { display: contents; }
+    :is(#view-epargne, #view-assistant, #view-parametres) > .page-head :is(p, .btn) { display: none; }
+    #txList .tr-acts, #goalsGrid .tr-acts { padding-left: 0; }
+    #txList .am small { display: none; }
+    /* Long texte et long bouton : l'un sous l'autre. */
+    .set-row.stack { display: block; }
+    .set-row.stack .btn { width: 100%; margin-top: 10px; min-height: 44px; justify-content: center; }
+    #view-parametres > .page-head + .home-head { margin-top: 0; }
+    #view-assistant .home-box.top { margin-top: 0; }
+  }
   /* Très petit téléphone : le nom du compte garde sa place, même avec un très gros solde. */
   @media (max-width: 370px) {
-    :is(#accountsGrid, #view-projets, #view-planner) .hr { gap: 10px; }
-    :is(#accountsGrid, #view-projets) .am small { display: none; }
+    :is(#accountsGrid, #view-projets, #view-planner, #txList, #goalsGrid) .hr, #txList .hr-main, #goalsGrid .hr-main { gap: 10px; }
+    :is(#accountsGrid, #view-projets, #goalsGrid) .am small { display: none; }
     .two-btns .wide-btn { font-size: 14px; gap: 6px; padding: 0 6px; }
   }
 </style>
@@ -1459,7 +1463,7 @@
       <div>
         <h1>Noter une opération</h1>
       </div>
-      <button type="button" class="btn btn-ghost" id="txGoHistory">Voir mes opérations ↓</button>
+      <button type="button" class="wm-link" id="txGoHistory">Voir mes opérations ↓</button>
     </div>
 
     <!-- File d'attente hors réseau (maj33) : placée au-dessus de tout le
@@ -1468,14 +1472,14 @@
     <div class="card" id="outboxBanner" role="status" style="margin-bottom:18px; display:none; border-color:var(--s2, var(--s1));"></div>
 
     <div class="card" id="favCard" style="margin-bottom:18px; display:none;">
-      <h3>⭐ Favoris</h3>
+      <h3>Favoris</h3>
       <div class="sub">Un tap remplit le formulaire</div>
       <div id="favChips" class="filters"></div>
     </div>
 
-    <div class="tx-shortcuts">
-      <button type="button" class="btn btn-ghost" id="smsOpenBtn" aria-controls="smsPanel" aria-expanded="false">📋 Coller un SMS</button>
-      <button type="button" class="btn btn-ghost mic-btn" id="txMicBtn">🎤 Dicter</button>
+    <div class="tx-shortcuts two-btns">
+      <button type="button" class="wide-btn" id="smsOpenBtn" data-icon="message" aria-controls="smsPanel" aria-expanded="false"><span>Coller un SMS</span></button>
+      <button type="button" class="wide-btn mic-btn" id="txMicBtn" data-icon="mic"><span>Dicter</span></button>
       <div class="voice-status" id="txVoiceStatus" role="status"></div>
     </div>
       <!-- Coller un SMS MTN MoMo / Orange Money : le texte est lu par
@@ -1493,7 +1497,7 @@
         <div id="smsResult" class="sms-result" role="status"></div>
       </div>
 
-    <div class="card" style="margin-bottom:26px;">
+    <div class="card">
       <div class="sub" id="txEditBanner" style="display:none; color:var(--accent,#b8860b);">
         ✏️ Modification du mouvement sélectionné — les changements remplacent l'ancienne saisie.
         <button type="button" id="txCancelEdit" class="btn btn-ghost" style="padding:2px 10px; font-size:12px; margin-left:8px;">Annuler</button>
@@ -1571,22 +1575,16 @@
       </form>
     </div>
 
-    <div class="card" id="txHistoryCard">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-        <h3 style="margin:0;">Mes opérations</h3>
-        <button type="button" class="btn btn-ghost" id="txSearchToggle" aria-expanded="false" aria-controls="txSearchBox" style="padding:8px 14px; font-size:13px;">Rechercher</button>
+    <div id="txHistoryCard">
+      <div class="home-head">
+        <h2>Mes opérations</h2>
+        <button type="button" class="wm-link" id="txSearchToggle" aria-expanded="false" aria-controls="txSearchBox">Rechercher</button>
       </div>
       <div class="filters" id="txFilters"></div>
 
-      <!-- Recherche, filtres et exports : repliés derrière « Rechercher » sur
-           téléphone, toujours visibles sur ordinateur. -->
-      <div id="txSearchBox">
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-ghost" id="txExportPdf" style="padding:6px 12px; font-size:12.5px;">📄 Export PDF</button>
-        <button type="button" class="btn btn-ghost" id="txExportExcel" style="padding:6px 12px; font-size:12.5px;">📊 Export Excel</button>
-      </div>
-      <div class="sub" style="margin-top:6px;">Les exports reprennent tous les mouvements qui correspondent aux filtres et à la recherche, y compris ceux pas encore affichés.</div>
-
+      <!-- Recherche et filtres : repliés derrière « Rechercher » sur téléphone,
+           toujours visibles sur ordinateur. -->
+      <div class="card" id="txSearchBox">
       <div class="tx-search-row">
         <div class="field" style="min-width:150px;">
           <label>Rechercher par</label>
@@ -1650,8 +1648,13 @@
       </div><!-- /#txSearchBox -->
 
       <div id="txList"></div>
-      <table id="txTable"><thead><tr><th>Date</th><th>Type</th><th>Catégorie</th><th>Compte</th><th>Méthode</th><th>Note</th><th style="text-align:right">Montant</th><th></th></tr></thead><tbody></tbody></table>
-      <div id="txMoreWrap" style="text-align:center; padding:14px 0 0;"></div>
+      <div class="card" id="txTableCard"><table id="txTable"><thead><tr><th>Date</th><th>Type</th><th>Catégorie</th><th>Compte</th><th>Méthode</th><th>Note</th><th style="text-align:right">Montant</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div id="txMoreWrap"></div>
+      <div class="two-btns">
+        <button type="button" class="wide-btn" id="txExportPdf" data-icon="file"><span>Export PDF</span></button>
+        <button type="button" class="wide-btn" id="txExportExcel" data-icon="file"><span>Export Excel</span></button>
+      </div>
+      <p class="list-hint">Les exports reprennent tous les mouvements qui correspondent aux filtres et à la recherche, y compris ceux pas encore affichés.</p>
     </div>
   </section>
 
@@ -2153,10 +2156,12 @@
         <h1>Épargne</h1>
         <p>Définissez vos objectifs — POOSSER calcule le versement mensuel nécessaire.</p>
       </div>
-      <button class="btn btn-primary" id="openGoalForm">+ Nouvel objectif</button>
+      <button type="button" class="btn btn-primary" id="openGoalForm">+ Nouvel objectif</button>
     </div>
 
-    <div class="card" id="goalFormCard" style="margin-bottom:18px; display:none;">
+    <div class="dash-hero" id="savingsHero"></div>
+
+    <div class="card form-card" id="goalFormCard" hidden>
       <h3>Nouvel objectif d'épargne</h3>
       <form id="goalForm" class="form-grid">
         <div class="field">
@@ -2184,11 +2189,14 @@
         </div>
         <div class="field">
           <button type="submit" class="btn btn-primary">Créer l'objectif</button>
+          <button type="button" class="btn btn-ghost" id="goalFormCancel">Annuler</button>
         </div>
       </form>
     </div>
 
-    <div class="goals-grid" id="goalsGrid"></div>
+    <div class="home-head"><h2>Mes objectifs</h2></div>
+    <div class="home-box" id="goalsGrid"></div>
+    <p class="list-hint" id="goalsHint">Touchez un objectif pour voir où est l'argent ou en retirer.</p>
   </section>
 
   <!-- ================= TONTINE ================= -->
@@ -2382,7 +2390,7 @@
     <div class="card form-card" id="plannerFormCard" style="display:none;">
       <h3 id="plannerFormTitle">Nouvelle échéance</h3>
       <div class="voice-bar">
-        <button type="button" class="btn btn-ghost mic-btn" id="evMicBtn">🎤 Dicter une échéance</button>
+        <button type="button" class="btn btn-ghost mic-btn" id="evMicBtn" data-icon="mic"><span>Dicter une échéance</span></button>
         <div class="voice-status" id="evVoiceStatus">Ex : « Paiement du loyer, dépense de 60000 FCFA pour Logement »</div>
       </div>
       <form id="plannerForm" class="form-grid">
@@ -2477,18 +2485,18 @@
       </div>
     </div>
 
-    <div class="insight-grid" id="insightGrid"></div>
-
-    <div class="card chat-card">
-      <h3>Poser une question</h3>
-      <div class="chat-disclaimer">💡 Les réponses s'appuient sur les données de votre compte. Si un assistant IA est activé sur ce serveur, votre question et un résumé de vos finances (jamais le détail de vos transactions) lui sont transmis ; sinon, tout reste calculé localement.</div>
-      <div class="chat-messages" id="chatMessages"></div>
+    <div class="home-box pad top chat-card">
+      <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
       <div class="chat-suggestions" id="chatSuggestions"></div>
       <form class="chat-input-row" id="chatForm">
-        <input type="text" id="chatInput" placeholder="Ex: Comment se porte mon budget Alimentation ?" autocomplete="off">
+        <input type="text" id="chatInput" placeholder="Votre question" aria-label="Votre question" autocomplete="off">
         <button type="submit" class="btn btn-primary">Envoyer</button>
       </form>
+      <p class="chat-disclaimer">Les réponses s'appuient sur les données de votre compte. Si un assistant IA est activé sur ce serveur, votre question et un résumé de vos finances (jamais le détail de vos transactions) lui sont transmis ; sinon, tout reste calculé localement.</p>
     </div>
+
+    <div class="home-head"><h2>Conseils pour ce mois</h2></div>
+    <div class="home-box" id="insightGrid"></div>
   </section>
 
   <!-- ================= STATISTIQUES ================= -->
@@ -2629,15 +2637,17 @@
     <!-- Mon profil : prénom, nom, type de profil modifiables ici (PATCH
          /auth/me). L'e-mail et le téléphone servent à se connecter : ils
          sont affichés mais auront leur propre parcours protégé (PIN + code). -->
+    <div class="home-head"><h2>Vous</h2></div>
+    <div class="home-box set-group">
     <div class="card set-acc" data-set-section="profil" id="setProfileCard">
-      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-profil"><span>Mon profil</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head hr" data-tile="user" data-couleur="var(--s1)" aria-expanded="false" aria-controls="setAcc-profil"><span class="w"><b>Mon profil</b><small>Nom, téléphone, e-mail</small></span><span class="go set-acc-chev" data-icon="next" aria-hidden="true"></span></button></h3>
       <div class="set-acc-body" id="setAcc-profil" hidden>
       <div class="sub">Vos informations personnelles.</div>
 
       <div id="setProfileView">
         <div class="set-row">
           <div><strong id="setProfileNameLabel">Nom</strong><div class="sub" id="setProfileName">—</div></div>
-          <button type="button" class="btn btn-ghost" id="setProfileEdit" aria-expanded="false" aria-controls="setProfileForm">Modifier mon profil</button>
+          <button type="button" class="btn btn-ghost" id="setProfileEdit" aria-expanded="false" aria-controls="setProfileForm">Modifier</button>
         </div>
         <div class="set-row">
           <div><strong>Type de profil</strong><div class="sub" id="setProfileType">—</div></div>
@@ -2707,9 +2717,8 @@
       <div class="sub" id="setProfileMsg" role="status" style="margin-top:8px; min-height:18px;"></div>
       </div>
     </div>
-
     <div class="card set-acc" data-set-section="securite">
-      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-securite"><span>Sécurité</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head hr" data-tile="lock" data-couleur="var(--s3)" aria-expanded="false" aria-controls="setAcc-securite"><span class="w"><b>Sécurité</b><small>Vos codes et vos appareils</small></span><span class="go set-acc-chev" data-icon="next" aria-hidden="true"></span></button></h3>
       <div class="set-acc-body" id="setAcc-securite" hidden>
       <div class="sub">Deux codes différents : celui qui ouvre l'application, et celui qui autorisera les opérations sensibles.</div>
 
@@ -2749,7 +2758,7 @@
       <div class="sub" id="setTxPinMsg" role="status" style="margin-top:8px; min-height:18px;"></div>
 
       <div style="margin-top:18px; border-top:1px solid var(--border); padding-top:14px;">
-        <div class="set-row" style="border:0; padding:0;">
+        <div class="set-row stack" style="border:0; padding:0;">
           <div>
             <strong>Appareils connectés</strong>
             <div class="sub">Chaque téléphone ou ordinateur où vous êtes resté connecté. Si vous en reconnaissez un qui n'est pas à vous, déconnectez-le.</div>
@@ -2760,9 +2769,19 @@
       </div>
       </div>
     </div>
+    <div class="card set-acc" data-set-section="abonnement">
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head hr" data-tile="star" data-couleur="var(--s4)" aria-expanded="false" aria-controls="setAcc-abonnement"><span class="w"><b>Abonnement</b><small>Votre forfait et ce qu'il inclut</small></span><span class="go set-acc-chev" data-icon="next" aria-hidden="true"></span></button></h3>
+      <div class="set-acc-body" id="setAcc-abonnement" hidden>
+      <div class="sub">Votre forfait, ce qu'il inclut, et ce que vous avez consommé ce mois-ci.</div>
+      <button type="button" class="btn btn-ghost" id="setOpenSubscription" style="margin-top:12px;">Voir mon abonnement</button>
+      </div>
+    </div>
+    </div>
 
+    <div class="home-head"><h2>L'application</h2></div>
+    <div class="home-box set-group">
     <div class="card set-acc" data-set-section="preferences">
-      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-preferences"><span>Préférences</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head hr" data-tile="sliders" data-couleur="var(--s5)" aria-expanded="false" aria-controls="setAcc-preferences"><span class="w"><b>Préférences</b><small>Devise, langue, thème</small></span><span class="go set-acc-chev" data-icon="next" aria-hidden="true"></span></button></h3>
       <div class="set-acc-body" id="setAcc-preferences" hidden>
       <div class="sub">La devise s'applique partout : saisie, totaux, exports. Changer de devise ne convertit aucun montant déjà enregistré.</div>
       <div class="form-grid" style="margin-top:14px; margin-bottom:0;">
@@ -2794,25 +2813,15 @@
       </div>
       </div>
     </div>
-
-    <div class="card set-acc" data-set-section="abonnement">
-      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-abonnement"><span>Abonnement</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
-      <div class="set-acc-body" id="setAcc-abonnement" hidden>
-      <div class="sub">Votre forfait, ce qu'il inclut, et ce que vous avez consommé ce mois-ci.</div>
-      <button type="button" class="btn btn-ghost" id="setOpenSubscription" style="margin-top:12px;">Voir mon abonnement</button>
-      </div>
-    </div>
-
     <div class="card set-acc" data-set-section="comptes">
-      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-comptes"><span>Vos comptes</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head hr" data-tile="wallet" data-couleur="var(--s2)" aria-expanded="false" aria-controls="setAcc-comptes"><span class="w"><b>Vos comptes</b><small>Archiver ou supprimer un compte</small></span><span class="go set-acc-chev" data-icon="next" aria-hidden="true"></span></button></h3>
       <div class="set-acc-body" id="setAcc-comptes" hidden>
       <div class="sub">Archiver met un compte hors service sans rien effacer : son historique reste, il ne peut simplement plus recevoir de mouvement. Supprimer n'est possible que s'il ne porte aucune opération.</div>
       <div id="setAccountsList" style="margin-top:14px;"></div>
       </div>
     </div>
-
     <div class="card set-acc" data-set-section="categories">
-      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-categories"><span>Catégories et rubriques</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head hr" data-tile="tag" data-couleur="var(--s7)" aria-expanded="false" aria-controls="setAcc-categories"><span class="w"><b>Catégories et rubriques</b><small>Votre façon de classer</small></span><span class="go set-acc-chev" data-icon="next" aria-hidden="true"></span></button></h3>
       <div class="set-acc-body" id="setAcc-categories" hidden>
       <div class="cls-tabs" role="tablist" aria-label="Catégories ou rubriques">
         <button type="button" role="tab" id="clsTabCategories" aria-controls="clsCategories" aria-selected="true">Catégories</button>
@@ -2851,9 +2860,12 @@
       </div>
       </div>
     </div>
+    </div>
 
+    <div class="home-head"><h2>Aide</h2></div>
+    <div class="home-box set-group">
     <div class="card set-acc" data-set-section="avis">
-      <h3 class="set-acc-title"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-avis"><span>Votre avis</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head hr" data-tile="message" data-couleur="var(--s1)" aria-expanded="false" aria-controls="setAcc-avis"><span class="w"><b>Votre avis</b><small>Un problème, une question, une idée</small></span><span class="go set-acc-chev" data-icon="next" aria-hidden="true"></span></button></h3>
       <div class="set-acc-body" id="setAcc-avis" hidden>
       <div class="sub">Un problème, une question, une idée ? Écrivez-nous ici : l'équipe POOSSER lit chaque message. N'y mettez jamais votre code PIN.</div>
       <form id="setFeedbackForm" class="form-grid" style="margin-top:14px; margin-bottom:0;">
@@ -2881,19 +2893,19 @@
       <div class="sub" id="setFeedbackMsg" role="status" style="margin-top:8px; min-height:18px;"></div>
       </div>
     </div>
-
     <!-- Suppression du compte : tout en bas, à part, et en rouge. Le serveur
          redemande le PIN et le mot SUPPRIMER (POST /auth/delete-account). -->
-    <div class="card set-acc" data-set-section="supprimer" style="border-color: color-mix(in srgb, var(--critical) 45%, var(--border));">
-      <h3 class="set-acc-title set-acc-danger"><button type="button" class="set-acc-head" aria-expanded="false" aria-controls="setAcc-supprimer"><span>Supprimer mon compte</span><span class="set-acc-chev" aria-hidden="true">▸</span></button></h3>
+    <div class="card set-acc" data-set-section="supprimer">
+      <h3 class="set-acc-title set-acc-danger"><button type="button" class="set-acc-head hr" data-tile="trash" data-couleur="var(--critical)" aria-expanded="false" aria-controls="setAcc-supprimer"><span class="w"><b>Supprimer mon compte</b><small>Efface toutes vos données</small></span><span class="go set-acc-chev" data-icon="next" aria-hidden="true"></span></button></h3>
       <div class="set-acc-body" id="setAcc-supprimer" hidden>
-      <div class="set-row" style="border:0; padding-bottom:0;">
+      <div class="set-row stack" style="border:0; padding:0;">
         <div>
           <div class="sub">Efface définitivement votre compte et <strong>toutes</strong> vos données : opérations, comptes, budgets, épargne, tontines, projets, agenda. Personne ne pourra les récupérer, ni vous, ni POOSSER.</div>
         </div>
         <button type="button" class="btn btn-danger" id="setDeleteAccount" style="font-size:13px; padding:8px 14px;">Supprimer mon compte</button>
       </div>
       </div>
+    </div>
     </div>
   </section>
 
@@ -3285,6 +3297,13 @@ const ICONS = {
   car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
   wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
   file: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  sliders: '<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  mic: '<path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/>',
   warn: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
 };
 function icon(name){
@@ -3294,6 +3313,9 @@ const CATEGORY_ICONS = { "Alimentation": 'food', "Transport": 'bus', "Logement":
   "Tontine": 'group', "Frais Mobile Money": 'fee', "Frais bancaires": 'fee', "Frais": 'fee', "Autres": 'other', "Salaire": 'cash', "Commerce": 'shop', "Freelance": 'work' };
 const ACCOUNT_ICONS = { especes: ['cash', 'var(--s3)'], mobile_money: ['phone', 'var(--s2)'], banque: ['bank', 'var(--s1)'], epargne: ['pig', 'var(--s5)'], projet: ['folder', 'var(--s1)'], tontine: ['group', 'var(--s7)'] };
 function iconTile(name, color){ return `<span class="ic-tile" style="--c:${escapeHtml(color)}">${icon(name)}</span>`; }
+// Boutons écrits dans la page : le texte y reste (il est traduit), le dessin est posé ici.
+document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
+document.querySelectorAll('[data-tile]').forEach(el => el.insertAdjacentHTML('afterbegin', iconTile(el.dataset.tile, el.dataset.couleur)));
 function categoryTile(category, type){
   const base = Object.hasOwn(CATEGORY_ICONS, category);
   return iconTile(base ? CATEGORY_ICONS[category] : 'tag', type === 'revenu' ? 'var(--in)' : categoryColor(category));
@@ -3730,10 +3752,7 @@ const TEXTES_EN = {
   "Dépenses": "Expenses",
   "Noter une opération": "Record a transaction",
   "Voir mes opérations ↓": "See my transactions ↓",
-  "⭐ Favoris": "⭐ Favourites",
   "Un tap remplit le formulaire": "One tap fills in the form",
-  "📋 Coller un SMS": "📋 Paste an SMS",
-  "🎤 Dicter": "🎤 Dictate",
   "Message de confirmation MTN MoMo ou Orange Money": "MTN MoMo or Orange Money confirmation message",
   "Appuyez longuement ici puis « Coller » : le formulaire se remplit tout seul.": "Press and hold here, then “Paste”: the form fills itself in.",
   "Remplir le formulaire": "Fill in the form",
@@ -3763,8 +3782,6 @@ const TEXTES_EN = {
   "Plus de détails (date, note, projet)": "More details (date, note, project)",
   "Moins de détails": "Fewer details",
   "Rechercher": "Search",
-  "📄 Export PDF": "📄 Export PDF",
-  "📊 Export Excel": "📊 Export Excel",
   "Les exports reprennent tous les mouvements qui correspondent aux filtres et à la recherche, y compris ceux pas encore affichés.": "Exports include every transaction that matches your filters and search, even those not shown yet.",
   "Rechercher par": "Search by",
   "Note": "Note",
@@ -3800,7 +3817,6 @@ const TEXTES_EN = {
   "Freelance": "Freelance",
   "Dictée vocale non prise en charge par ce navigateur — essayez Google Chrome.": "This browser does not support dictation. Try Google Chrome.",
   "🎙️ Dictée vocale non disponible sur ce navigateur (essayez Chrome).": "🎙️ Dictation is not available in this browser (try Chrome).",
-  "⏹ Écoute en cours…": "⏹ Listening…",
   "Parlez maintenant…": "Speak now…",
   "⚠️ Impossible de démarrer le micro. Réessayez.": "⚠️ The microphone did not start. Try again.",
   "✅ Compris : « {texte} » — vérifiez les champs pré-remplis avant de valider.": "✅ Heard: “{texte}”. Check the filled-in fields before you save.",
@@ -4030,14 +4046,11 @@ const TEXTES_EN = {
   "— Choisir —": "— Choose —",
   "Rechercher dans les notes…": "Search in notes…",
   "Enregistrée sur ce téléphone, pas encore envoyée au serveur": "Saved on this phone, not sent to the server yet",
-  "⏳ En attente d'envoi": "⏳ Waiting to be sent",
   "Retirer cette opération de la file : elle ne sera jamais envoyée": "Remove this transaction from the queue: it will never be sent",
   "Retirer de la file": "Remove from the queue",
   "Frais payés pour une opération : ils se modifient avec elle": "Fee paid on a transaction: edit it with that transaction",
-  "⤷ Frais de l'opération": "⤷ Transaction fee",
   "Voir l'opération": "See the transaction",
   "Ces frais suivent leur virement : gérez-les depuis l'onglet Comptes": "This fee belongs to a transfer: manage it under Accounts",
-  "↔ Frais de virement": "↔ Transfer fee",
   "Voir le virement": "See the transfer",
   "Modifier ce mouvement": "Edit this transaction",
   "✏️ Modifier": "✏️ Edit",
@@ -4285,11 +4298,7 @@ const TEXTES_EN = {
   "mise de côté": "set aside",
   "sur un de vos comptes. Le montant réservé est donc retiré de votre « disponible », mais il reste bien sur le compte choisi.": "in one of your accounts. The amount set aside no longer counts as “available”, but it stays in the account you choose.",
   "Créer l'objectif": "Create the goal",
-  "Échéance :": "Target date:",
-  "{montant} épargné": "{montant} saved",
-  "Objectif : {montant}": "Goal: {montant}",
   "Réservé sur": "Set aside in",
-  "⚠️ Aucun compte rattaché": "⚠️ No linked account",
   "Objectif dépassé de {montant}": "{montant} over the goal",
   "Versement suggéré : {montant} / mois": "Suggested: {montant} / month",
   "Objectif atteint 🎉": "Goal reached 🎉",
@@ -4528,7 +4537,6 @@ const TEXTES_EN = {
   "Vos préférences, la sécurité de votre compte, et le rangement de vos comptes et catégories.": "Your preferences, your account security, and how your accounts and categories are organised.",
   "Mon profil": "My profile",
   "Vos informations personnelles.": "Your personal details.",
-  "Modifier mon profil": "Edit my profile",
   "Type de profil": "Profile type",
   "Téléphone": "Phone",
   "Changer": "Change",
@@ -5022,9 +5030,6 @@ const TEXTES_EN = {
   "Supprimer le groupe": "Delete the group",
   "Rien de ce groupe ne pourra être retrouvé.": "Nothing from this group can be recovered.",
   "Analyse de vos habitudes financières et recommandations personnalisées.": "A look at your money habits, with suggestions for you.",
-  "Poser une question": "Ask a question",
-  "💡 Les réponses s'appuient sur les données de votre compte. Si un assistant IA est activé sur ce serveur, votre question et un résumé de vos finances (jamais le détail de vos transactions) lui sont transmis ; sinon, tout reste calculé localement.": "💡 Answers are based on your account's data. If an AI assistant is active on this server, your question and a summary of your finances (never the details of your transactions) are sent to it; otherwise everything is worked out on your device.",
-  "Ex: Comment se porte mon budget Alimentation ?": "E.g. How is my Food budget doing?",
   "Budget {nom} dépassé": "{nom} budget exceeded",
   "Vous avez dépensé {montant} sur une limite de {limite} ({pct}%). Ajustez vos dépenses ou révisez la limite pour le mois prochain.": "You have spent {montant} out of a limit of {limite} ({pct}%). Adjust your spending, or change the limit for next month.",
   "Budget {nom} atteint": "{nom} budget reached",
@@ -5090,7 +5095,6 @@ const TEXTES_EN = {
   "+ Nouvelle échéance": "+ New due date",
   "Nouvelle échéance": "New due date",
   "Modifier l'échéance": "Edit the due date",
-  "🎤 Dicter une échéance": "🎤 Dictate a due date",
   "Heure du rappel": "Reminder time",
   "Déjà passées": "Already dealt with",
   "Pour aller plus loin": "More tools",
@@ -5143,6 +5147,40 @@ const TEXTES_EN = {
   "Impossible d'enregistrer l'échéance : ": "Could not save the due date: ",
   "Impossible de valider cette échéance : ": "Could not confirm this due date: ",
   "Impossible de mettre à jour cette échéance : ": "Could not update this due date: ",
+  "Favoris": "Favourites",
+  "Coller un SMS": "Paste an SMS",
+  "Dicter": "Dictate",
+  "Dicter une échéance": "Dictate a due date",
+  "Écoute en cours…": "Listening…",
+  "Export PDF": "PDF export",
+  "Export Excel": "Excel export",
+  "Répéter": "Repeat",
+  "Mettre en favori": "Add to favourites",
+  "En attente d'envoi": "Waiting to be sent",
+  "Mes objectifs": "My goals",
+  "Touchez un objectif pour voir où est l'argent ou en retirer.": "Tap a goal to see where the money is or take some out.",
+  "Mis de côté": "Set aside",
+  "sur {montant} visés": "of the {montant} you are aiming for",
+  "Fixez un but et une date : POOSSER calcule combien mettre de côté chaque mois.": "Set a goal and a date: POOSSER works out how much to put aside each month.",
+  "Pour tenir vos dates : {montant} par mois": "To meet your dates: {montant} per month",
+  "Réservé sur {compte}": "Set aside in {compte}",
+  "Aucun compte rattaché": "No linked account",
+  "pour le {date}": "by {date}",
+  "Retirer de l'argent": "Take money out",
+  "Votre question": "Your question",
+  "Conseils pour ce mois": "Advice for this month",
+  "Les réponses s'appuient sur les données de votre compte. Si un assistant IA est activé sur ce serveur, votre question et un résumé de vos finances (jamais le détail de vos transactions) lui sont transmis ; sinon, tout reste calculé localement.": "Answers are based on the data in your account. If an AI assistant is turned on for this server, your question and a summary of your finances (never the details of your transactions) are sent to it; otherwise everything is worked out locally.",
+  "Vous": "You",
+  "L'application": "The app",
+  "Aide": "Help",
+  "Nom, téléphone, e-mail": "Name, phone, email",
+  "Vos codes et vos appareils": "Your codes and devices",
+  "Votre forfait et ce qu'il inclut": "Your plan and what it includes",
+  "Devise, langue, thème": "Currency, language, theme",
+  "Archiver ou supprimer un compte": "Archive or delete an account",
+  "Votre façon de classer": "How you sort things",
+  "Un problème, une question, une idée": "A problem, a question, an idea",
+  "Efface toutes vos données": "Deletes all your data",
 };
 let langue = storageGet(LANGUE_KEY) === 'en' ? 'en' : 'fr';
 // Texte affiché -> sa source, pour retraduire ce qui est déjà à l'écran
@@ -6541,6 +6579,7 @@ function initVoiceInput(btnId, statusId, onParsed){
     return;
   }
 
+  const label = btn.querySelector('span'); // l'icône du bouton ne bouge pas
   let idleLabel = '';
   let listening = false;
   let rec = null;
@@ -6554,10 +6593,10 @@ function initVoiceInput(btnId, statusId, onParsed){
     rec.maxAlternatives = 1;
     rec.continuous = false;
 
-    idleLabel = btn.textContent; // lu ici : la langue a pu changer depuis
+    idleLabel = label.textContent; // lu ici : la langue a pu changer depuis
     listening = true;
     btn.classList.add('listening');
-    btn.textContent = trad('⏹ Écoute en cours…');
+    label.textContent = trad('Écoute en cours…');
     status.textContent = trad('Parlez maintenant…');
 
     rec.onresult = (e)=>{
@@ -6577,13 +6616,13 @@ function initVoiceInput(btnId, statusId, onParsed){
     rec.onend = ()=>{
       listening = false;
       btn.classList.remove('listening');
-      btn.textContent = idleLabel;
+      label.textContent = idleLabel;
     };
     try { rec.start(); }
     catch(err){
       listening = false;
       btn.classList.remove('listening');
-      btn.textContent = idleLabel;
+      label.textContent = idleLabel;
       status.textContent = trad("⚠️ Impossible de démarrer le micro. Réessayez.");
     }
   });
@@ -6638,7 +6677,7 @@ function renderTopbarHome(){
 }
 // Téléphone : le bouton d'ajout de la rubrique est dans la barre du haut. Il
 // presse celui de la page, qui reste seul à savoir quoi faire.
-const TOPBAR_ADD = { comptes: ['openAccountForm', 'Compte'], budget: ['openBudgetForm', 'Limite'], projets: ['openProjectForm', 'Projet'], planner: ['openPlannerForm', 'Échéance'] };
+const TOPBAR_ADD = { comptes: ['openAccountForm', 'Compte'], budget: ['openBudgetForm', 'Limite'], projets: ['openProjectForm', 'Projet'], planner: ['openPlannerForm', 'Échéance'], epargne: ['openGoalForm', 'Objectif'] };
 function renderTopbarAdd(){
   const add = TOPBAR_ADD[document.body.dataset.view];
   const btn = document.getElementById('topbarAdd');
@@ -9712,17 +9751,17 @@ function filteredTransactionRows(){
 /** Actions possibles sur une opération, communes au tableau et à la liste. */
 function txActionsHtml(t){
   return t.pending ? `
-        <span class="pill" title="${trad('Enregistrée sur ce téléphone, pas encore envoyée au serveur')}">${trad('⏳ En attente d\'envoi')}</span>
-        ${t.feeParentId ? '' : `<button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 6px 0 0;" data-outbox-del="${t.id.slice(5)}" title="${trad('Retirer cette opération de la file : elle ne sera jamais envoyée')}">${trad('Retirer de la file')}</button>`}`
+        <span class="pill" title="${trad('Enregistrée sur ce téléphone, pas encore envoyée au serveur')}">${trad('En attente d\'envoi')}</span>
+        ${t.feeParentId ? '' : `<button type="button" class="btn btn-ghost" data-outbox-del="${t.id.slice(5)}" title="${trad('Retirer cette opération de la file : elle ne sera jamais envoyée')}">${trad('Retirer de la file')}</button>`}`
         : t.feeParentId ? `
-        <span class="pill" title="${trad('Frais payés pour une opération : ils se modifient avec elle')}">${trad('⤷ Frais de l\'opération')}</span>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 0 0 0;" data-goto-parent="${t.feeParentId}">${trad('Voir l\'opération')}</button>` : t.transferId ? `
-        <span class="pill" title="${trad('Ces frais suivent leur virement : gérez-les depuis l\'onglet Comptes')}">${trad('↔ Frais de virement')}</span>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:4px 0 0 0;" data-goto-comptes="1">${trad('Voir le virement')}</button>` : `
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-edit="${t.id}" title="${trad('Modifier ce mouvement')}">${trad('✏️ Modifier')}</button>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-repeat="${t.id}" title="${trad('Pré-remplir le formulaire avec ce mouvement')}">${trad('↻ Répéter')}</button>
-        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px; margin:0 6px 4px 0;" data-save-fav="${t.id}" title="${trad('Enregistrer comme favori pour le rejouer en un tap')}">${trad('☆ Favori')}</button>
-        <button class="btn-danger" style="margin:0 0 4px 0;" data-del="${t.id}">${trad('Supprimer')}</button>`;
+        <span class="pill" title="${trad('Frais payés pour une opération : ils se modifient avec elle')}">${trad('Frais de l\'opération')}</span>
+        <button type="button" class="btn btn-ghost" data-goto-parent="${t.feeParentId}">${trad('Voir l\'opération')}</button>` : t.transferId ? `
+        <span class="pill" title="${trad('Ces frais suivent leur virement : gérez-les depuis l\'onglet Comptes')}">${trad('Frais de virement')}</span>
+        <button type="button" class="btn btn-ghost" data-goto-comptes="1">${trad('Voir le virement')}</button>` : `
+        <button type="button" class="btn btn-ghost" data-edit="${t.id}" title="${trad('Modifier ce mouvement')}">${trad('Modifier')}</button>
+        <button type="button" class="btn btn-ghost" data-repeat="${t.id}" title="${trad('Pré-remplir le formulaire avec ce mouvement')}">${trad('Répéter')}</button>
+        <button type="button" class="btn btn-ghost" data-save-fav="${t.id}" title="${trad('Enregistrer comme favori pour le rejouer en un tap')}">${trad('Mettre en favori')}</button>
+        <button type="button" class="btn btn-ghost bad" data-del="${t.id}">${trad('Supprimer')}</button>`;
 }
 
 /** « Aujourd'hui », « Hier, 21 décembre », « Dimanche 20 décembre »… */
@@ -9739,42 +9778,47 @@ function txDayLabel(iso){
 let txOpenRowId = null; // opération dont les actions sont dépliées (téléphone)
 
 /**
- * Historique du téléphone : une ligne par opération, rangée par jour, montant
- * toujours visible. `allRows` sert aux totaux : un jour coupé par « Voir les
+ * Historique du téléphone : une ligne par opération, rangée par mois, montant
+ * toujours visible. `allRows` sert aux totaux : un mois coupé par « Voir les
  * suivantes » affiche quand même son vrai total.
  */
 function renderTxList(rows, allRows){
-  const signed = n => `${n < 0 ? '−' : '+'} ${fmt(Math.abs(n))}`;
   const totals = {};
-  allRows.forEach(t=>{ totals[t.date] = (totals[t.date]||0) + (t.type==='revenu' ? t.amount : -t.amount); });
-  let day = null;
-  const box = document.getElementById('txList');
-  box.innerHTML = rows.map(t=>{
-    const head = t.date === day ? '' : `<div class="tx-day"><span>${escapeHtml(txDayLabel(t.date))}</span><span>${signed(totals[t.date])}</span></div>`;
-    day = t.date;
-    const p = t.projectId ? projectById(t.projectId) : null;
-    const infos = [libelleNote(t), accountName(t.accountId), p && p.name, t.pending && trad("⏳ En attente d'envoi")].filter(Boolean).join(' · ');
-    const open = txOpenRowId === t.id;
-    return `${head}<div class="tx-item" data-row="${t.id}">
-      <button type="button" class="tx-line" aria-expanded="${open}">
-        <span class="swatch" style="background:${t.type==='revenu' ? 'var(--in)' : categoryColor(t.category)};"></span>
-        <span class="what"><b>${escapeHtml(txClassement(t))}</b><small>${escapeHtml(infos)}</small></span>
-        <strong class="${t.type==='revenu' ? 'in' : ''}">${signed(t.type==='revenu' ? t.amount : -t.amount)}</strong>
-      </button>
-      <div class="tx-acts" ${open ? '' : 'hidden'}>${txActionsHtml(t)}</div>
-    </div>`;
-  }).join('') || `<div class="empty-state">${trad('Aucune opération pour ce filtre')}</div>`;
-  box.querySelectorAll('.tx-line').forEach(line=>{
-    line.addEventListener('click', ()=>{
-      const id = line.parentElement.dataset.row;
-      txOpenRowId = txOpenRowId === id ? null : id;
-      box.querySelectorAll('.tx-item').forEach(item=>{
-        const on = item.dataset.row === txOpenRowId;
-        item.querySelector('.tx-acts').hidden = !on;
-        item.querySelector('.tx-line').setAttribute('aria-expanded', on);
-      });
-    });
+  allRows.forEach(t=>{
+    const m = totals[t.date.slice(0,7)] ||= { revenu: 0, depense: 0 };
+    m[t.type === 'revenu' ? 'revenu' : 'depense'] += t.amount;
   });
+  const parMois = new Map();
+  rows.forEach(t=>{ const m = t.date.slice(0,7); if(!parMois.has(m)) parMois.set(m, []); parMois.get(m).push(t); });
+  const box = document.getElementById('txList');
+  box.innerHTML = [...parMois].map(([m, ops])=>{
+    const nom = new Date(m + '-01T00:00:00').toLocaleDateString(localeDate(), { month:'long', year:'numeric' });
+    const sommes = [totals[m].revenu && `+ ${fmt(totals[m].revenu)}`, totals[m].depense && `− ${fmt(totals[m].depense)}`].filter(Boolean).join(' · ');
+    return `<div class="tx-month"><span>${escapeHtml(nom.charAt(0).toUpperCase() + nom.slice(1))}</span><span>${escapeHtml(sommes)}</span></div>
+      <div class="home-box">${ops.map(txRowHtml).join('')}</div>`;
+  }).join('') || `<div class="home-box"><div class="empty-state">${trad('Aucune opération pour ce filtre')}</div></div>`;
+  wireRowActs(box);
+  box.querySelectorAll('[data-acts]').forEach(b=> b.addEventListener('click', ()=>{
+    txOpenRowId = b.getAttribute('aria-expanded') === 'true' ? b.closest('[data-row]').dataset.row : null;
+  }));
+}
+function txRowHtml(t){
+  const p = t.projectId ? projectById(t.projectId) : null;
+  // Même règle que sur l'accueil : la note dit le mieux de quoi il s'agit.
+  const classement = txClassement(t);
+  const titre = libelleNote(t) || (classement !== '—' ? classement : p ? p.name : classement);
+  const infos = [shortDay(t.date), p && titre !== p.name ? p.name : accountName(t.accountId), t.pending && trad("En attente d'envoi")].filter(Boolean).join(' · ');
+  // Ce que la ligne ne montre pas, une fois ouverte.
+  const detail = [classement !== '—' && classement !== titre && classement, p && accountName(t.accountId), libelleMethode(t.method) !== accountName(t.accountId) && libelleMethode(t.method), feeOf(t.id) && trad('frais {montant}', { montant: fmt(feeOf(t.id)) })].filter(Boolean).join(' · ');
+  const open = txOpenRowId === t.id;
+  return `<div class="tr-item tx-item" data-row="${t.id}">
+    <button type="button" class="hr" data-acts aria-expanded="${open}">
+      ${p ? projectTile(p) : categoryTile(t.category, t.type)}
+      <span class="w"><b>${escapeHtml(titre)}</b><small>${escapeHtml(infos)}</small></span>
+      <strong class="am${t.type==='revenu' ? ' in' : ''}">${t.type==='revenu' ? '+' : '−'} ${fmtHtml(t.amount)}</strong>
+    </button>
+    <div class="tr-acts" ${open ? '' : 'hidden'}><div class="sub">${escapeHtml(detail)}</div>${txActionsHtml(t)}</div>
+  </div>`;
 }
 
 function renderTxTable(){
@@ -9785,7 +9829,7 @@ function renderTxTable(){
   const remaining = allRows.length - rows.length;
   document.querySelector('#txTable tbody').innerHTML = rows.map(t=>`
     <tr data-row="${t.id}">
-      <td>${escapeHtml(t.date)}</td>
+      <td>${escapeHtml(shortDay(t.date))}</td>
       <td><span class="pill">${t.type==='revenu'?trad('Revenu'):trad('Dépense')}</span></td>
       <td>${escapeHtml(txClassement(t))}${projectTag(t.projectId)}${t.category ? rubriqueTag(t.rubriqueId) : ''}</td>
       <td>${escapeHtml(accountName(t.accountId))}</td>
@@ -10221,6 +10265,16 @@ function txTopValues(id, values){
   return [...values].sort((a,b)=> (uses[b]||0)-(uses[a]||0) || rang(a)-rang(b)).slice(0, TX_CHIPS_MAX[id]);
 }
 
+/** Le menu porte un emoji devant chaque compte ; la puce prend le dessin de l'application. */
+function txChipLabel(id, o){
+  const texte = o.textContent.trim();
+  if(id === 'txType') return escapeHtml(texte);
+  if(id === 'txCategory') return (Object.hasOwn(CATEGORY_ICONS, o.value) ? icon(CATEGORY_ICONS[o.value]) : '') + escapeHtml(texte);
+  const a = accountById(o.value);
+  if(!a) return escapeHtml(texte);
+  return icon((ACCOUNT_ICONS[a.type] || ['wallet'])[0]) + escapeHtml(texte.replace(ACCOUNT_TYPE_ICONS[a.type] || '', '').trim());
+}
+
 function syncTxChips(id){
   const sel = document.getElementById(id);
   const box = document.getElementById(id + 'Chips');
@@ -10240,7 +10294,7 @@ function syncTxChips(id){
   }
   const autre = id === 'txCategory' || shown.length < options.length;
   const focused = box.contains(document.activeElement) ? document.activeElement.dataset.v : undefined;
-  box.innerHTML = shown.map(o=>`<button type="button" data-v="${escapeHtml(o.value)}" aria-pressed="${o.value===sel.value}">${escapeHtml(o.textContent.trim())}</button>`).join('')
+  box.innerHTML = shown.map(o=>`<button type="button" data-v="${escapeHtml(o.value)}" aria-pressed="${o.value===sel.value}">${txChipLabel(id, o)}</button>`).join('')
     + (autre ? `<button type="button" data-autre="1">${trad('Plus de choix…')}</button>` : '');
   if(focused !== undefined) [...box.children].find(b=>b.dataset.v===focused)?.focus();
 }
@@ -10611,17 +10665,16 @@ function renderParametresComptes(){
   const comptes = state.accounts.filter(a => !OFF_BUDGET_TYPES.includes(a.type));
   if(!comptes.length){ box.innerHTML = `<div class="sub">${trad("Aucun compte pour le moment.")}</div>`; return; }
   box.innerHTML = comptes.map(a => `
-    <div class="set-row">
-      <div style="min-width:0;">
-        <strong>${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(libelleCompte(a))}</strong>
-        ${a.archived ? ` <span class="pill">${trad('Archivé')}</span>` : ''}
-        <div class="sub num">${fmt(accountBalance(a.id))}</div>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <div class="tr-item">
+      <button type="button" class="hr" data-acts aria-expanded="false">${accountTile(a)}
+        <span class="w"><b>${escapeHtml(libelleCompte(a))}</b>${a.archived ? `<small>${trad('Archivé')}</small>` : ''}</span>
+        <span class="am">${fmtHtml(accountBalance(a.id))}</span></button>
+      <div class="tr-acts" hidden>
         <button type="button" class="btn btn-ghost" data-set-archive="${a.id}">${a.archived ? trad('↺ Réactiver') : trad('Archiver')}</button>
-        <button type="button" class="btn btn-ghost" data-set-delete="${a.id}">${trad('Supprimer')}</button>
+        <button type="button" class="btn btn-ghost bad" data-set-delete="${a.id}">${trad('Supprimer')}</button>
       </div>
     </div>`).join('');
+  wireRowActs(box);
   box.querySelectorAll('[data-set-archive]').forEach(b =>
     b.addEventListener('click', () => toggleAccountArchived(b.dataset.setArchive, b)));
   box.querySelectorAll('[data-set-delete]').forEach(b =>
@@ -11005,7 +11058,7 @@ document.getElementById('clsRubForm').addEventListener('submit', async (e)=>{
 
 /* ---- Paramètres en bandeaux qui se déplient ----
    Un seul bandeau ouvert à la fois, pour que la page reste courte sur
-   téléphone. « Mon profil » est ouvert au départ. */
+   téléphone. Tout est fermé au départ : la liste se lit d'un coup d'œil. */
 function ouvrirSectionParametres(cle){
   document.querySelectorAll('#view-parametres .set-acc').forEach(card=>{
     const ouvrir = card.dataset.setSection === cle;
@@ -11021,7 +11074,6 @@ document.querySelectorAll('#view-parametres .set-acc-head').forEach(btn=>{
     if(!dejaOuvert) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
 });
-ouvrirSectionParametres('profil');
 
 /* ---- Mon profil ---- */
 const PROFIL_LIBELLES = { salarie:'Salarié', commercant:'Commerçant', entrepreneur:'Entrepreneur', etudiant:'Étudiant', autre:'Autre' };
@@ -11360,7 +11412,7 @@ function renderAccountDetail(){
       <p style="margin:0; color:var(--text-secondary); font-size:13px;">${trad('Solde de départ : {montant}', { montant: fmt(a.openingBalance) })}</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button type="button" class="btn btn-ghost" id="accDetailEdit">${trad('✏️ Modifier')}</button>
+      <button type="button" class="btn btn-ghost" id="accDetailEdit">${trad('Modifier')}</button>
       <button type="button" class="btn btn-ghost" id="accDetailArchive">${a.archived ? trad('↺ Réactiver') : trad('Archiver')}</button>
       ${accountMovementCount(a.id) === 0 ? `<button type="button" class="btn btn-ghost bad" id="accDetailDelete">${trad('Supprimer')}</button>` : ''}
     </div>`;
@@ -11565,12 +11617,14 @@ document.getElementById('budgetFormCancel').addEventListener('click', ()=>{ docu
 /* ===================== EPARGNE VIEW ===================== */
 document.getElementById('openGoalForm').addEventListener('click', ()=>{
   const card = document.getElementById('goalFormCard');
-  const opening = card.style.display === 'none';
+  const opening = card.hidden;
   // Les soldes « libres » affichés dans la liste des comptes doivent être à
   // jour au moment où l'on choisit où se trouve l'argent.
   if(opening) populateAccountSelects();
-  card.style.display = opening ? 'block' : 'none';
+  card.hidden = !opening;
+  if(opening) card.scrollIntoView({ block: 'center' });
 });
+document.getElementById('goalFormCancel').addEventListener('click', ()=>{ document.getElementById('goalFormCard').hidden = true; });
 
 document.getElementById('goalForm').addEventListener('submit', async (e)=>{
   e.preventDefault();
@@ -11589,7 +11643,7 @@ document.getElementById('goalForm').addEventListener('submit', async (e)=>{
     const { savingsGoal } = await apiFetch('/api/savings-goals', { method:'POST', auth:true, body:{ name, targetAmount: target, currentAmount: current, deadline, accountId: accountId || undefined } });
     state.goals.push(mapGoalFromApi(savingsGoal));
     e.target.reset();
-    document.getElementById('goalFormCard').style.display = 'none';
+    document.getElementById('goalFormCard').hidden = true;
     renderAll();
   } catch(err){
     reportError(trad("Impossible de créer l'objectif : "), err);
@@ -11607,43 +11661,40 @@ function monthsUntil(dateStr){
 
 function renderGoals(){
   const grid = document.getElementById('goalsGrid');
-  if(!state.goals.length){ grid.innerHTML = `<div class="empty-state">${trad("Aucun objectif d'épargne pour le moment.")}</div>`; return; }
+  const suggestion = g => Math.max(g.target - g.current, 0) / monthsUntil(g.deadline);
+  const total = state.goals.reduce((a,g)=> a + g.current, 0);
+  const vise = state.goals.reduce((a,g)=> a + g.target, 0);
+  const parMois = state.goals.reduce((a,g)=> a + suggestion(g), 0);
+  document.getElementById('savingsHero').innerHTML = `
+    <div class="lbl">${trad("Mis de côté")}</div>
+    <div class="big">${fmtHtml(total)}</div>
+    ${vise ? `<div class="line">${trad('sur {montant} visés', { montant: escapeHtml(fmt(vise)) })}</div>` : `<div class="line">${trad("Fixez un but et une date : POOSSER calcule combien mettre de côté chaque mois.")}</div>`}
+    ${parMois > 0 ? `<div class="line">${trad('Pour tenir vos dates : {montant} par mois', { montant: escapeHtml(fmt(parMois)) })}</div>` : ''}
+    ${vise ? `<div class="hero-bar"><i style="width:${Math.min(total/vise*100, 100)}%"></i></div>` : ''}`;
+  document.getElementById('goalsHint').hidden = !state.goals.length;
   grid.innerHTML = state.goals.map(g=>{
     // Le pourcentage réel peut dépasser 100 % : on l'affiche tel quel (la barre
     // reste plafonnée visuellement). Auparavant le serveur plafonnait aussi le
     // montant, ce qui faisait purement disparaître le surplus (migrations/033).
-    const pctReel = g.target > 0 ? g.current/g.target*100 : 0;
-    const pct = Math.min(pctReel, 100);
-    const remaining = Math.max(g.target-g.current,0);
-    const months = monthsUntil(g.deadline);
-    const monthly = remaining/months;
+    const pct = g.target > 0 ? g.current/g.target*100 : 0;
     const host = g.accountId ? accountById(g.accountId) : null;
-    return `
-    <div class="goal-card">
-      <div class="goal-head">
-        <div>
-          <h4>${escapeHtml(g.name)}</h4>
-          <div class="tag">${trad('Échéance :')} ${escapeHtml(g.deadline)}</div>
-        </div>
-        <div style="font-weight:700; font-size:15px;">${Math.round(pctReel)}%</div>
-      </div>
-      <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:var(--s1);"></div></div>
-      <div class="goal-amounts"><span>${trad('{montant} épargné', { montant: fmt(g.current) })}</span><span>${trad('Objectif : {montant}', { montant: fmt(g.target) })}</span></div>
-      <div class="goal-amounts" style="opacity:.8;">
-        ${host
-          ? `<span>${trad('Réservé sur')} ${ACCOUNT_TYPE_ICONS[host.type] || ''} ${escapeHtml(libelleCompte(host))}</span>`
-          : `<span style="color:var(--accent);">${trad('⚠️ Aucun compte rattaché')}</span>`}
-        ${pctReel > 100 ? `<span>${trad('Objectif dépassé de {montant}', { montant: fmt(g.current - g.target) })}</span>` : ''}
-      </div>
-      <div class="goal-foot">
-        <div class="suggestion">${remaining > 0 ? `${trad('Versement suggéré : {montant} / mois', { montant: `<b>${fmt(monthly)}</b>` })}` : trad('Objectif atteint 🎉')}</div>
-        <div style="display:flex; gap:6px;">
-          ${g.current > 0 ? `<button class="btn btn-ghost" data-withdraw="${g.id}" style="padding:6px 12px; font-size:12.5px;">${trad('− Retirer')}</button>` : ''}
-          <button class="btn btn-ghost" data-contribute="${g.id}" style="padding:6px 12px; font-size:12.5px;">${trad('+ Verser')}</button>
-        </div>
-      </div>
+    const reste = g.target - g.current;
+    const infos = [
+      reste > 0 ? trad('Versement suggéré : {montant} / mois', { montant: fmt(suggestion(g)) }) : reste < 0 ? trad('Objectif dépassé de {montant}', { montant: fmt(-reste) }) : trad('Objectif atteint 🎉'),
+      host ? trad('Réservé sur {compte}', { compte: libelleCompte(host) }) : trad('Aucun compte rattaché'),
+    ];
+    return `<div class="tr-item">
+      <div class="hr"><button type="button" class="hr-main" data-acts aria-expanded="false">${iconTile('pig', 'var(--s5)')}
+        <span class="w"><b>${escapeHtml(g.name)}</b>
+          <small>${trad('{montant} sur {cible}', { montant: `<strong>${escapeHtml(fmt(g.current).replace(/\s[^\s\d]+$/, ''))}</strong>`, cible: escapeHtml(fmt(g.target)) })}</small>
+          <span class="wm-bar"><i style="width:${Math.min(pct, 100)}%; background:${reste > 0 ? 'var(--s1)' : 'var(--in)'};"></i></span>
+          <small>${Math.round(pct)} % · ${trad('pour le {date}', { date: escapeHtml(new Date(g.deadline + 'T00:00:00').toLocaleDateString(localeDate(), { day:'numeric', month:'short', year:'numeric' })) })}</small></span></button>
+        <button type="button" class="pay" data-contribute="${g.id}">${trad('Verser')}</button></div>
+      <div class="tr-acts" hidden>${infos.map(x=>`<div class="sub">${escapeHtml(x)}</div>`).join('')}
+        ${g.current > 0 ? `<button type="button" class="btn btn-ghost" data-withdraw="${g.id}">${trad("Retirer de l'argent")}</button>` : ''}</div>
     </div>`;
-  }).join('');
+  }).join('') || `<div class="empty-state">${trad("Aucun objectif d'épargne pour le moment.")}</div>`;
+  wireRowActs(grid);
 
   document.querySelectorAll('[data-contribute]').forEach(btn=>{
     btn.addEventListener('click', ()=> openSavingsDialog(btn.dataset.contribute, 'verser'));
@@ -14719,20 +14770,20 @@ function generateInsights(){
     const spent = spentByCategory(b.category);
     const pct = spent/b.limit;
     if(pct > 1){
-      insights.push({icon:'⚠️', status:'critical', title:trad("Budget {nom} dépassé", { nom: libelleCategorie(b.category) }), text:trad("Vous avez dépensé {montant} sur une limite de {limite} ({pct}%). Ajustez vos dépenses ou révisez la limite pour le mois prochain.", { montant: fmt(spent), limite: fmt(b.limit), pct: Math.round(pct*100) })});
+      insights.push({icon:CATEGORY_ICONS[b.category] || 'tag', status:'critical', title:trad("Budget {nom} dépassé", { nom: libelleCategorie(b.category) }), text:trad("Vous avez dépensé {montant} sur une limite de {limite} ({pct}%). Ajustez vos dépenses ou révisez la limite pour le mois prochain.", { montant: fmt(spent), limite: fmt(b.limit), pct: Math.round(pct*100) })});
     } else if(pct === 1){
-      insights.push({icon:'⚠️', status:'warning', title:trad("Budget {nom} atteint", { nom: libelleCategorie(b.category) }), text:trad("Vous avez utilisé exactement la limite prévue ({limite}). Toute nouvelle dépense ce mois-ci la dépasserait.", { limite: fmt(b.limit) })});
+      insights.push({icon:CATEGORY_ICONS[b.category] || 'tag', status:'warning', title:trad("Budget {nom} atteint", { nom: libelleCategorie(b.category) }), text:trad("Vous avez utilisé exactement la limite prévue ({limite}). Toute nouvelle dépense ce mois-ci la dépasserait.", { limite: fmt(b.limit) })});
     } else if(pct >= 0.9){
-      insights.push({icon:'⚠️', status:'warning', title:trad("Budget {nom} presque atteint", { nom: libelleCategorie(b.category) }), text:trad("{pct}% de la limite ({limite}) déjà utilisée. Il vous reste {reste} pour ce mois.", { pct: Math.round(pct*100), limite: fmt(b.limit), reste: fmt(b.limit-spent) })});
+      insights.push({icon:CATEGORY_ICONS[b.category] || 'tag', status:'warning', title:trad("Budget {nom} presque atteint", { nom: libelleCategorie(b.category) }), text:trad("{pct}% de la limite ({limite}) déjà utilisée. Il vous reste {reste} pour ce mois.", { pct: Math.round(pct*100), limite: fmt(b.limit), reste: fmt(b.limit-spent) })});
     }
   });
 
   if(margin < 0){
-    insights.push({icon:'🔴', status:'critical', title:trad('Solde du mois négatif'), text:trad("Vos dépenses dépassent vos revenus de {montant}. Identifiez les postes à réduire en priorité (voir le module Budget).", { montant: fmt(-margin) })});
+    insights.push({icon:'wallet', status:'critical', title:trad('Solde du mois négatif'), text:trad("Vos dépenses dépassent vos revenus de {montant}. Identifiez les postes à réduire en priorité (voir le module Budget).", { montant: fmt(-margin) })});
   } else if(marginPct < 0.1 && rev>0){
-    insights.push({icon:'🟡', status:'warning', title:trad('Marge de manœuvre faible'), text:trad("Il ne vous reste que {montant} après dépenses, soit {pct}% de vos revenus. Une marge de sécurité plus large est recommandée.", { montant: fmt(margin), pct: Math.round(marginPct*100) })});
+    insights.push({icon:'wallet', status:'warning', title:trad('Marge de manœuvre faible'), text:trad("Il ne vous reste que {montant} après dépenses, soit {pct}% de vos revenus. Une marge de sécurité plus large est recommandée.", { montant: fmt(margin), pct: Math.round(marginPct*100) })});
   } else if(rev>0){
-    insights.push({icon:'✅', status:'good', title:trad('Solde positif ce mois-ci'), text:trad("Vous dégagez {montant} de marge ({pct}% des revenus). C'est le bon moment pour renforcer votre épargne.", { montant: fmt(margin), pct: Math.round(marginPct*100) })});
+    insights.push({icon:'wallet', status:'good', title:trad('Solde positif ce mois-ci'), text:trad("Vous dégagez {montant} de marge ({pct}% des revenus). C'est le bon moment pour renforcer votre épargne.", { montant: fmt(margin), pct: Math.round(marginPct*100) })});
   }
 
   const sortedCats = monthCategoryTotals();
@@ -14740,25 +14791,26 @@ function generateInsights(){
     const [topCat, topVal] = sortedCats[0];
     const share = topVal/dep;
     if(share >= 0.35){
-      insights.push({icon:'📊', status:'info', title:trad("{nom} concentre vos dépenses", { nom: libelleCategorie(topCat) }), text:trad("{pct}% de vos dépenses du mois passent dans \"{nom}\" ({montant}). Vérifiez si cette part reste soutenable sur la durée.", { pct: Math.round(share*100), nom: libelleCategorie(topCat), montant: fmt(topVal) })});
+      insights.push({icon:CATEGORY_ICONS[topCat] || 'tag', status:'info', title:trad("{nom} concentre vos dépenses", { nom: libelleCategorie(topCat) }), text:trad("{pct}% de vos dépenses du mois passent dans \"{nom}\" ({montant}). Vérifiez si cette part reste soutenable sur la durée.", { pct: Math.round(share*100), nom: libelleCategorie(topCat), montant: fmt(topVal) })});
     }
   }
 
   state.goals.forEach(g=>{
     const remaining = Math.max(g.target-g.current,0);
+    if(!remaining) return; // déjà atteint : plus rien à verser
     const months = monthsUntil(g.deadline);
     const monthly = remaining/months;
     if(rev>0 && monthly > rev*0.3){
-      insights.push({icon:'🎯', status:'warning', title:trad("Objectif \"{nom}\" ambitieux", { nom: g.name }), text:trad("Pour tenir l'échéance du {date}, il faudrait épargner {montant}/mois, soit plus de 30% de vos revenus actuels. Envisagez de repousser la date cible.", { date: g.deadline, montant: fmt(monthly) })});
+      insights.push({icon:'pig', status:'warning', title:trad("Objectif \"{nom}\" ambitieux", { nom: g.name }), text:trad("Pour tenir l'échéance du {date}, il faudrait épargner {montant}/mois, soit plus de 30% de vos revenus actuels. Envisagez de repousser la date cible.", { date: shortDay(g.deadline), montant: fmt(monthly) })});
     } else {
-      insights.push({icon:'🎯', status:'good', title:trad("Objectif \"{nom}\" sur la bonne voie", { nom: g.name }), text:trad("Un versement de {montant}/mois vous permettra d'atteindre {cible} avant le {date}.", { montant: fmt(monthly), cible: fmt(g.target), date: g.deadline })});
+      insights.push({icon:'pig', status:'good', title:trad("Objectif \"{nom}\" sur la bonne voie", { nom: g.name }), text:trad("Un versement de {montant}/mois vous permettra d'atteindre {cible} avant le {date}.", { montant: fmt(monthly), cible: fmt(g.target), date: shortDay(g.deadline) })});
     }
   });
 
   state.tontines.forEach(t=>{
     const unpaid = t.members.filter(m=>!t.paidThisRound[m]);
     if(unpaid.length){
-      insights.push({icon:'👥', status:'info', title:trad("Tontine \"{nom}\" — cotisations en attente", { nom: t.name }), text:trad("{n} membre(s) n'ont pas encore cotisé pour le tour {tour} : {noms}.", { n: unpaid.length, tour: t.currentRound, noms: unpaid.join(', ') })});
+      insights.push({icon:'group', status:'info', title:trad("Tontine \"{nom}\" — cotisations en attente", { nom: t.name }), text:trad("{n} membre(s) n'ont pas encore cotisé pour le tour {tour} : {noms}.", { n: unpaid.length, tour: t.currentRound, noms: unpaid.join(', ') })});
     }
   });
 
@@ -14767,13 +14819,12 @@ function generateInsights(){
   return insights.slice(0,6);
 }
 
+const INSIGHT_COLORS = { critical: 'var(--out)', warning: 'var(--warning)', info: 'var(--s1)', good: 'var(--in)' };
 function renderAssistant(){
-  const insights = generateInsights();
-  document.getElementById('insightGrid').innerHTML = insights.length ? insights.map(i=>`
-    <div class="insight-card">
-      <div class="insight-icon ${i.status}">${i.icon}</div>
-      <div class="insight-body"><h4>${escapeHtml(i.title)}</h4><p>${escapeHtml(i.text)}</p></div>
-    </div>`).join('') : `<div class="empty-state">${trad("Pas encore assez de données pour générer des recommandations.")}</div>`;
+  document.getElementById('insightGrid').innerHTML = generateInsights().map(i=>`
+    <div class="hr">${iconTile(i.icon, INSIGHT_COLORS[i.status])}
+      <div class="w"><b>${escapeHtml(i.title)}</b><small>${escapeHtml(i.text)}</small></div></div>`).join('')
+    || `<div class="empty-state">${trad("Pas encore assez de données pour générer des recommandations.")}</div>`;
 
   if(!chatInitialized){
     chatInitialized = true;
@@ -14838,7 +14889,7 @@ function answerQuestion(q){
       const monthly = remaining/monthsUntil(g.deadline);
       const host = g.accountId ? accountById(g.accountId) : null;
       const ou = host ? ' ' + trad('Cet argent est réservé sur {compte}.', { compte: libelleCompte(host) }) : '';
-      return `"${g.name}"${deuxPoints()}${trad('{montant} sur {cible}', { montant: fmt(g.current), cible: fmt(g.target) })} (${Math.round(g.current/g.target*100)}%).${ou}${remaining > 0 ? ' ' + trad("Versement suggéré : {montant}/mois jusqu'au {date}.", { montant: fmt(monthly), date: g.deadline }) : ' ' + trad('Objectif atteint.')}`;
+      return `"${g.name}"${deuxPoints()}${trad('{montant} sur {cible}', { montant: fmt(g.current), cible: fmt(g.target) })} (${Math.round(g.current/g.target*100)}%).${ou}${remaining > 0 ? ' ' + trad("Versement suggéré : {montant}/mois jusqu'au {date}.", { montant: fmt(monthly), date: shortDay(g.deadline) }) : ' ' + trad('Objectif atteint.')}`;
     }).join(' ');
   }
   if((en ? /(planner|event|due|upcoming|calendar)/ : /(planner|événement|rendez-vous|échéance|agenda)/).test(lower)){
