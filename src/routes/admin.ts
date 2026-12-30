@@ -14,7 +14,12 @@ import { getAdminHealth } from "../services/adminHealthService.js";
 import { getAdminUsage } from "../services/adminUsageService.js";
 import { getAdminSecurity } from "../services/adminSecurityService.js";
 import { listFeedbackForAdmin, setFeedbackStatus } from "../services/feedbackService.js";
-import { createAnnouncement, listAnnouncementsForAdmin, stopAnnouncement } from "../services/announcementService.js";
+import {
+  createAnnouncement,
+  listAnnouncementsForAdmin,
+  stopAnnouncement,
+  updateScheduledAnnouncement,
+} from "../services/announcementService.js";
 import {
   findSupportCard,
   listAdminActions,
@@ -216,6 +221,13 @@ const announcementSchema = z.object({
   message: z.string().trim().min(1).max(280),
   level: z.enum(["info", "maintenance"]).default("info"),
   days: z.number().int().min(1).max(30).default(7),
+  // Publication programmée : dans le futur, un an au plus. Absente = maintenant.
+  startsAt: z
+    .string()
+    .datetime({ offset: true })
+    .transform((v) => new Date(v))
+    .refine((d) => d.getTime() > Date.now() && d.getTime() <= Date.now() + 366 * 86_400_000)
+    .optional(),
 });
 
 adminApiRouter.post("/announcements", requireAdminToken, async (req, res, next) => {
@@ -225,6 +237,22 @@ adminApiRouter.post("/announcements", requireAdminToken, async (req, res, next) 
     const created = await createAnnouncement(parsed.data);
     await recordAdminAction({ action: "announcement_create", outcome: parsed.data.level, ip: req.ip ?? null });
     res.status(201).json(created);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Modifier une annonce programmée, tant que son heure n'est pas venue.
+adminApiRouter.post("/announcements/:id", requireAdminToken, async (req, res, next) => {
+  try {
+    const id = req.params["id"];
+    if (typeof id !== "string" || !UUID_RE.test(id)) throw Errors.validation({ field: "id" });
+    const parsed = announcementSchema.safeParse(req.body);
+    if (!parsed.success) throw Errors.validation({ fields: Object.keys(parsed.error.flatten().fieldErrors) });
+    const updated = await updateScheduledAnnouncement(id, parsed.data);
+    if (!updated) throw Errors.announcementAlreadyPublished();
+    await recordAdminAction({ action: "announcement_update", outcome: parsed.data.level, ip: req.ip ?? null });
+    res.json(updated);
   } catch (err) {
     next(err);
   }

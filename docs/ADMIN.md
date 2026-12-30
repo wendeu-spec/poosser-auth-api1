@@ -109,7 +109,11 @@ vérifient sur Render.
 - Dans /admin : écrire un message (280 caractères), type Information ou
   Maintenance, durée de 1 à 30 jours ; « Arrêter maintenant » à tout moment.
   Publication et arrêt inscrits au journal. Table `announcements`, migration 042.
-- Dans l'app : bandeau en haut, chargé après la connexion (`GET /api/announcements`,
+- « Programmer » : jour et heure de publication (heure du Cameroun, un an au plus).
+  L'annonce porte l'étiquette « Programmée », se modifie ou s'annule avant l'heure,
+  puis apparaît et disparaît d'elle-même. Pas de tâche planifiée : la lecture
+  compare `starts_at` à l'heure de la base. Une fois publiée, elle ne se modifie plus.
+- Dans l'app : bandeau en haut, chargé après la connexion et au retour dans l'app (`GET /api/announcements`,
   3 au plus) ; une croix le masque sur cet appareil.
 
 ## Fenêtre « Statistiques d'usage »

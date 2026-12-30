@@ -84,6 +84,19 @@
   .tabs svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .badge { background: var(--out); color: #fff; border-radius: 999px; min-width: 19px; padding: 0 6px; font-size: 11.5px; line-height: 19px; text-align: center; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .when { border: 0; padding: 0; margin: 14px 0 0; }
+  .when legend { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; padding: 0; }
+  .seg { display: inline-flex; border: 1px solid #c5cfdd; border-radius: 10px; overflow: hidden; }
+  .seg label { margin: 0; cursor: pointer; position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; padding: 0; }
+  .seg span { display: block; padding: 10px 16px; font-size: 14px; font-weight: 700; }
+  .seg input:checked + span { background: var(--primary); color: #fff; }
+  .seg input:focus-visible + span { outline: 2px solid var(--navy); outline-offset: -4px; border-radius: 8px; }
+  .when-fields { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .when-fields input { width: auto; min-width: 130px; padding: 10px; background: #fff; }
+  .when-preview { background: var(--primary-soft); color: var(--navy); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 12px 0 0; }
+  .when-preview.ko { background: #fdecec; color: var(--out); }
+  .fb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .tab .promise { margin: 24px 0 0; }
   @media (max-width: 640px) {
     header { padding: 12px 16px; }
@@ -264,7 +277,24 @@
             <select id="ann-days" style="padding:10px;border:1px solid #c5cfdd;border-radius:10px;font:inherit">
               <option value="1">1 jour</option><option value="3">3 jours</option><option value="7" selected>7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option>
             </select></div>
-          <button type="submit" style="background:var(--primary);color:#fff">Publier</button>
+        </div>
+        <fieldset class="when">
+          <legend>Quand la publier ?</legend>
+          <div class="seg">
+            <label><input type="radio" name="ann-when" value="now" checked><span>Maintenant</span></label>
+            <label><input type="radio" name="ann-when" value="later"><span>Programmer</span></label>
+          </div>
+        </fieldset>
+        <div id="ann-later" hidden>
+          <div class="when-fields">
+            <div><label for="ann-date">Jour</label><input id="ann-date" type="date"></div>
+            <div><label for="ann-time">Heure (Cameroun)</label><input id="ann-time" type="time"></div>
+          </div>
+          <p id="ann-preview" class="when-preview" aria-live="polite"></p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <button id="ann-submit" type="submit" style="background:var(--primary);color:#fff">Publier</button>
+          <button id="ann-cancel-edit" type="button" class="btn-light" hidden>Ne pas modifier</button>
         </div>
         <div id="ann-msg" class="msg" role="status"></div>
       </form>
@@ -408,7 +438,7 @@
   // ---- Aide aux utilisateurs --------------------------------------------
   let currentPhone = null;
   const fmtDate = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "Jamais";
-  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage", feedback_status: "Retour", announcement_create: "Annonce publiée", announcement_stop: "Annonce arrêtée", email_added: "Ajout d'e-mail" };
+  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage", feedback_status: "Retour", announcement_create: "Annonce publiée", announcement_update: "Annonce modifiée", announcement_stop: "Annonce arrêtée ou annulée", email_added: "Ajout d'e-mail" };
   const OUTCOMES = { found: "Trouvé", not_found: "Aucun compte", done: "Débloqué", not_locked: "N'était pas bloqué", traite: "Marqué traité", nouveau: "Remis à traiter", info: "Information", maintenance: "Maintenance", added: "Adresse ajoutée", already_set: "Avait déjà une adresse", taken: "Adresse déjà prise" };
 
   async function api(path, body) {
@@ -677,6 +707,68 @@
   }));
 
   // ---- Annonces ----------------------------------------------------------
+  // Les heures sont toujours celles du Cameroun (UTC+1 toute l'année), même si
+  // l'appareil de l'administrateur est réglé sur un autre fuseau.
+  const TZ = "Africa/Douala";
+  const DAY_MS = 86400000;
+  const annDate = (iso) => new Date(iso).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: TZ });
+  const annLong = (d) => d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ }).replace(/ 1 /, " 1er ")
+    + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+  /** Date → ["AAAA-MM-JJ", "HH:MM"] à l'heure du Cameroun. */
+  const toFields = (d) => { const s = new Date(d.getTime() + 3600000).toISOString(); return [s.slice(0, 10), s.slice(11, 16)]; };
+  const annLater = () => document.querySelector('input[name="ann-when"]:checked').value === "later";
+  let annEditing = null; // identifiant de l'annonce programmée en cours de modification
+
+  function annStart() {
+    const d = $("ann-date").value, t = $("ann-time").value;
+    const start = d && t ? new Date(d + "T" + t.slice(0, 5) + ":00+01:00") : null;
+    return start && !isNaN(start) ? start : null;
+  }
+  function annProblem(start) {
+    if (!start) return "Choisissez le jour et l'heure de publication.";
+    if (start.getTime() <= Date.now()) return "Cette heure est déjà passée. Choisissez une heure à venir.";
+    if (start.getTime() > Date.now() + 365 * DAY_MS) return "Choisissez une date dans l'année qui vient.";
+    return "";
+  }
+  function annRefresh() {
+    const later = annLater();
+    $("ann-later").hidden = !later;
+    $("ann-submit").textContent = annEditing ? (later ? "Enregistrer" : "Publier maintenant") : later ? "Programmer" : "Publier";
+    $("ann-cancel-edit").hidden = !annEditing;
+    if (!later) return;
+    $("ann-date").min = toFields(new Date())[0];
+    const start = annStart(), problem = annProblem(start), box = $("ann-preview");
+    box.classList.toggle("ko", !!problem);
+    if (problem) { box.textContent = problem; return; }
+    const b = (d) => { const el = document.createElement("b"); el.textContent = annLong(d); return el; };
+    box.replaceChildren("Elle apparaîtra toute seule le ", b(start), " et disparaîtra le ",
+      b(new Date(start.getTime() + Number($("ann-days").value) * DAY_MS)), ".");
+  }
+  function annReset() {
+    annEditing = null;
+    $("ann-form").reset();
+    const next = new Date(Math.floor(Date.now() / 3600000 + 1) * 3600000); // prochaine heure ronde
+    [$("ann-date").value, $("ann-time").value] = toFields(next);
+    annRefresh();
+  }
+  function annEdit(a) {
+    annReset();
+    annEditing = a.id;
+    $("ann-message").value = a.message;
+    $("ann-level").value = a.level;
+    $("ann-days").value = String(a.days);
+    document.querySelector('input[name="ann-when"][value="later"]').checked = true;
+    [$("ann-date").value, $("ann-time").value] = toFields(new Date(a.startsAt));
+    annRefresh();
+    setMsg("ann-msg", "", true);
+    $("ann-message").focus();
+    $("ann-form").scrollIntoView({ block: "center" });
+  }
+  $("ann-form").addEventListener("input", annRefresh);
+  $("ann-form").addEventListener("change", annRefresh);
+  $("ann-cancel-edit").addEventListener("click", () => { annReset(); setMsg("ann-msg", "", true); });
+  annReset();
+
   async function loadAnnouncements() {
     try {
       const r = await api("/announcements");
@@ -684,25 +776,42 @@
       const { announcements } = await r.json();
       const list = $("ann-list"); list.replaceChildren();
       for (const a of announcements) {
+        const cancelled = a.stoppedAt && a.stoppedAt < a.startsAt;
         const box = document.createElement("div"); box.className = "fb";
         const head = document.createElement("div"); head.className = "fb-head";
         const pill = document.createElement("span");
-        pill.className = "pill " + (a.active ? "ok" : "");
-        pill.textContent = a.active ? "Affichée" : a.stoppedAt ? "Arrêtée" : "Terminée";
-        if (!a.active) { pill.style.background = "var(--grid)"; pill.style.color = "var(--text-2)"; }
+        pill.className = "pill " + (a.active ? "ok" : a.scheduled ? "warn" : "");
+        pill.textContent = a.active ? "Affichée" : a.scheduled ? "Programmée" : cancelled ? "Annulée" : a.stoppedAt ? "Arrêtée" : "Terminée";
+        if (!a.active && !a.scheduled) { pill.style.background = "var(--grid)"; pill.style.color = "var(--text-2)"; }
         const info = document.createElement("span");
-        info.textContent = (a.level === "maintenance" ? "Maintenance" : "Information") + " · du " + fmtDate(a.startsAt) + " au " + fmtDate(a.stoppedAt || a.endsAt);
+        info.textContent = (a.level === "maintenance" ? "Maintenance" : "Information") + " · "
+          + (a.scheduled ? "le " + annDate(a.startsAt) + ", pendant " + a.days + (a.days > 1 ? " jours" : " jour")
+            : cancelled ? "était prévue le " + annDate(a.startsAt)
+            : "du " + annDate(a.startsAt) + " au " + annDate(a.stoppedAt || a.endsAt));
         head.append(pill, info);
         const msg = document.createElement("div"); msg.className = "fb-msg"; msg.textContent = a.message;
         box.append(head, msg);
-        if (a.active) {
-          const stop = document.createElement("button"); stop.className = "btn-light"; stop.textContent = "Arrêter maintenant";
+        if (a.active || a.scheduled) {
+          const actions = document.createElement("div"); actions.className = "fb-actions";
+          if (a.scheduled) {
+            const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn-light"; edit.textContent = "Modifier";
+            edit.addEventListener("click", () => annEdit(a));
+            actions.appendChild(edit);
+          }
+          const stop = document.createElement("button"); stop.type = "button"; stop.className = "btn-light";
+          stop.textContent = a.scheduled ? "Annuler" : "Arrêter maintenant";
           stop.addEventListener("click", async () => {
             stop.disabled = true;
-            try { const res = await api("/announcements/" + a.id + "/stop", {}); if (!res.ok) throw new Error(); loadAnnouncements(); loadJournal(); }
-            catch { stop.disabled = false; }
+            try {
+              const res = await api("/announcements/" + a.id + "/stop", {});
+              if (!res.ok) throw new Error();
+              if (annEditing === a.id) annReset();
+              setMsg("ann-msg", a.scheduled ? "Annonce annulée. Elle ne sera pas publiée." : "Annonce arrêtée.", true);
+              loadAnnouncements(); loadJournal();
+            } catch { stop.disabled = false; }
           });
-          box.appendChild(stop);
+          actions.appendChild(stop);
+          box.appendChild(actions);
         }
         list.appendChild(box);
       }
@@ -713,14 +822,28 @@
     e.preventDefault();
     const message = $("ann-message").value.trim();
     if (!message) return;
+    const body = { message, level: $("ann-level").value, days: Number($("ann-days").value) };
+    const start = annLater() ? annStart() : null;
+    if (annLater()) {
+      if (annProblem(start)) { annRefresh(); $("ann-date").focus(); return; }
+      body.startsAt = start.toISOString();
+    }
+    const btn = $("ann-submit");
+    btn.disabled = true; // un double appui ne doit pas publier deux fois
     try {
-      const r = await api("/announcements", { message, level: $("ann-level").value, days: Number($("ann-days").value) });
+      const r = await api("/announcements" + (annEditing ? "/" + annEditing : ""), body);
+      if (r.status === 409) {
+        annReset(); loadAnnouncements();
+        return setMsg("ann-msg", "Cette annonce est déjà publiée ou annulée : elle ne peut plus être modifiée.", false);
+      }
       if (!r.ok) throw new Error();
-      $("ann-message").value = "";
-      setMsg("ann-msg", "Annonce publiée. Elle apparaît à l'ouverture de l'application.", true);
+      annReset();
+      setMsg("ann-msg", start ? "Annonce programmée. Elle apparaîtra le " + annLong(start) + "." : "Annonce publiée. Elle apparaît à l'ouverture de l'application.", true);
       loadAnnouncements(); loadJournal();
     } catch (err) {
-      if (err.message !== "session") setMsg("ann-msg", "La publication a échoué. Réessayez.", false);
+      if (err.message !== "session") setMsg("ann-msg", "L'enregistrement a échoué. Réessayez.", false);
+    } finally {
+      btn.disabled = false;
     }
   });
 

@@ -533,6 +533,64 @@ describe("Annonces dans l'application", () => {
     }
   });
 
+  it("une annonce programmée reste invisible, se modifie, puis apparaît d'elle-même", async () => {
+    const user = await registerFreshUser();
+    const token = await adminToken();
+    const post = (path: string, body: object) =>
+      request(app).post(`/admin/api/announcements${path}`).set("Authorization", `Bearer ${token}`).send(body);
+    const seen = async () =>
+      (await request(app).get("/api/announcements").set("Authorization", `Bearer ${user.body.accessToken}`)).body.announcements;
+
+    const startsAt = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    const created = await post("", { message: "Bonne année", days: 3, startsAt });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ startsAt, days: 3, active: false, scheduled: true });
+    expect(await seen()).toEqual([]);
+
+    expect((await request(app).post(`/admin/api/announcements/${created.body.id}`).send({ message: "x" })).status).toBe(401);
+    const inAnHour = new Date(Date.now() + 3_600_000).toISOString();
+    const edited = await post(`/${created.body.id}`, { message: "Bonne année à tous", days: 1, startsAt: inAnHour });
+    expect(edited.status).toBe(200);
+    expect(edited.body).toMatchObject({ id: created.body.id, message: "Bonne année à tous", startsAt: inAnHour, days: 1, scheduled: true });
+
+    // L'heure passe : visible sans aucune action, et plus modifiable.
+    await pool.query(`UPDATE announcements SET starts_at = starts_at - interval '2 hours', ends_at = ends_at - interval '2 hours'`);
+    expect((await seen()).map((a: { message: string }) => a.message)).toEqual(["Bonne année à tous"]);
+    expect((await post(`/${created.body.id}`, { message: "Trop tard" })).status).toBe(409);
+
+    const journal = (await request(app).get("/admin/api/journal").set("Authorization", `Bearer ${token}`)).body.entries;
+    expect(journal[0].action).toBe("announcement_update");
+  });
+
+  it("une annonce programmée peut être annulée ou publiée tout de suite, et l'admin voit la plus proche en tête", async () => {
+    const user = await registerFreshUser();
+    const token = await adminToken();
+    const post = (path: string, body: object) =>
+      request(app).post(`/admin/api/announcements${path}`).set("Authorization", `Bearer ${token}`).send(body);
+    const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+    await post("", { message: "En cours" });
+    const far = await post("", { message: "Loin", startsAt: inDays(9) });
+    const near = await post("", { message: "Proche", startsAt: inDays(1) });
+    const list = async () =>
+      (await request(app).get("/admin/api/announcements").set("Authorization", `Bearer ${token}`)).body.announcements as { message: string }[];
+    expect((await list()).map((a) => a.message)).toEqual(["Proche", "Loin", "En cours"]);
+
+    expect((await post(`/${near.body.id}/stop`, {})).status).toBe(200);
+    expect((await post(`/${near.body.id}`, { message: "Encore" })).status).toBe(409);
+    const now = await post(`/${far.body.id}`, { message: "Loin, avancée" });
+    expect(now.body).toMatchObject({ active: true, scheduled: false });
+    const seen = await request(app).get("/api/announcements").set("Authorization", `Bearer ${user.body.accessToken}`);
+    expect(seen.body.announcements.map((a: { message: string }) => a.message)).toEqual(["Loin, avancée", "En cours"]);
+  });
+
+  it("refuse une date de publication passée, trop lointaine ou illisible", async () => {
+    const token = await adminToken();
+    for (const startsAt of [new Date(Date.now() - 60_000).toISOString(), new Date(Date.now() + 400 * 86_400_000).toISOString(), "demain", "2027-01-01T08:00"]) {
+      const res = await request(app).post("/admin/api/announcements").set("Authorization", `Bearer ${token}`).send({ message: "ok", startsAt });
+      expect(res.status).toBe(400);
+    }
+  });
+
   it("une annonce terminée n'est plus montrée", async () => {
     const user = await registerFreshUser();
     await pool.query(`INSERT INTO announcements (message, starts_at, ends_at) VALUES ('Ancienne', now() - interval '3 days', now() - interval '1 day')`);
