@@ -13,7 +13,7 @@ import {
   createProjectSchema, updateProjectSchema,
   createRubriqueSchema, updateRubriqueSchema,
   createTontineSchema, updateTontineSchema, markContributionSchema, closeRoundSchema, caisseMovementSchema,
-  createPlannerEventSchema, updatePlannerEventSchema, setPlannerEventStatusSchema,
+  createPlannerEventSchema, updatePlannerEventSchema, setPlannerEventStatusSchema, setPlannerEventSkipSchema,
   askAssistantSchema,
   decideBudgetProposalSchema,
   createAccountSchema, updateAccountSchema, projectCaisseMovementSchema,
@@ -461,6 +461,10 @@ businessRouter.post("/planner-events/:id/status", validateBody(setPlannerEventSt
     occurredOn: req.body.occurredOn,
   });
   res.json({ plannerEvent: event, nextPlannerEvent: nextEvent, transaction });
+});
+businessRouter.post("/planner-events/:id/skip", validateBody(setPlannerEventSkipSchema), async (req, res) => {
+  const id = requireParamId(req.params.id);
+  res.json({ plannerEvent: await plannerEvents.setPlannerEventSkip(req.auth!.userId, id, req.body.date, req.body.skipped) });
 });
 businessRouter.delete("/planner-events/:id", async (req, res) => {
   const id = requireParamId(req.params.id);

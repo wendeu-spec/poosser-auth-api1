@@ -1,10 +1,11 @@
 import { pool, withTransaction } from "../db/pool.js";
+import { PLANNER_FREQUENCIES } from "../lib/categories.js";
 import { Errors } from "../lib/errors.js";
 import { assertAccountUsable, ensureDefaultAccount, METHOD_BY_ACCOUNT_TYPE, type AccountType } from "./accountService.js";
 import { assertCanCreate } from "./entitlementService.js";
 import type { TransactionRow } from "./transactionService.js";
 
-export type RecurrenceFrequency = "hebdomadaire" | "mensuelle" | "trimestrielle";
+export type RecurrenceFrequency = (typeof PLANNER_FREQUENCIES)[number];
 
 export interface PlannerEventRow {
   id: string;
@@ -19,6 +20,8 @@ export interface PlannerEventRow {
   recurrence: RecurrenceFrequency | null;
   account_id: string | null;
   transaction_id: string | null;
+  skip_dates: string[];
+  next_event_id: string | null;
   notified_start: boolean;
   notified_end: boolean;
   created_at: Date;
@@ -36,6 +39,8 @@ export interface PlannerEventInput {
   recurrence?: RecurrenceFrequency | null;
   /** Compte de paiement/encaissement ; absent = compte par défaut à la validation. */
   accountId?: string | null;
+  /** Noté dans la fiche du jour : jamais repris dans le budget du mois suivant. */
+  dayOnly?: boolean;
 }
 
 export async function listPlannerEvents(userId: string): Promise<PlannerEventRow[]> {
@@ -52,9 +57,9 @@ export async function createPlannerEvent(userId: string, input: PlannerEventInpu
   if (input.recurrence) await assertCanCreate(userId, "recurring_event");
   if (input.accountId) await assertAccountUsable(userId, input.accountId);
   const { rows } = await pool.query<PlannerEventRow>(
-    `INSERT INTO planner_events (user_id, title, event_date, event_time, duration_minutes, type, category, amount, recurrence, account_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
-    [userId, input.title, input.eventDate, input.eventTime, input.durationMinutes, input.type, input.category, input.amount, input.recurrence ?? null, input.accountId ?? null],
+    `INSERT INTO planner_events (user_id, title, event_date, event_time, duration_minutes, type, category, amount, recurrence, account_id, day_only)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+    [userId, input.title, input.eventDate, input.eventTime, input.durationMinutes, input.type, input.category, input.amount, input.recurrence ?? null, input.accountId ?? null, input.dayOnly ?? false],
   );
   return rows[0]!;
 }
@@ -114,9 +119,9 @@ export async function updatePlannerEvent(
 // comme le ferait Date#setMonth naïvement.
 function pad2(n: number): string { return String(n).padStart(2, "0"); }
 
-function addWeeks(dateStr: string, weeks: number): string {
+function addDays(dateStr: string, days: number): string {
   const [y, m, d] = dateStr.split("-").map(Number);
-  const dt = new Date(Date.UTC(y!, m! - 1, d!) + weeks * 7 * 86_400_000);
+  const dt = new Date(Date.UTC(y!, m! - 1, d!) + days * 86_400_000);
   return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
 }
 
@@ -131,9 +136,35 @@ function addMonthsClamped(dateStr: string, months: number): string {
 }
 
 export function nextOccurrenceDate(dateStr: string, recurrence: RecurrenceFrequency): string {
-  if (recurrence === "hebdomadaire") return addWeeks(dateStr, 1);
+  if (recurrence === "quotidienne") return addDays(dateStr, 1);
+  if (recurrence === "jours_ouvrables") {
+    const weekday = new Date(`${dateStr}T00:00:00Z`).getUTCDay(); // 5 = vendredi, 6 = samedi
+    return addDays(dateStr, weekday === 5 ? 3 : weekday === 6 ? 2 : 1);
+  }
+  if (recurrence === "hebdomadaire") return addDays(dateStr, 7);
   if (recurrence === "mensuelle") return addMonthsClamped(dateStr, 1);
   return addMonthsClamped(dateStr, 3); // trimestrielle
+}
+
+export function isDailyRecurrence(recurrence: RecurrenceFrequency | null): boolean {
+  return recurrence === "quotidienne" || recurrence === "jours_ouvrables";
+}
+
+/**
+ * Date de l'occurrence qui suit une échéance traitée le `handledOn`.
+ *
+ * Un loyer en retard laisse place au loyer du mois suivant, même s'il est lui
+ * aussi dépassé : chacun reste dû. Une dépense de chaque jour, non : après une
+ * semaine sans ouvrir l'application, on ne demande pas sept taxis, on repart
+ * du lendemain. Les jours déjà décochés sont sautés de la même façon.
+ */
+function followingDate(event: PlannerEventRow, handledOn: string): string {
+  const recurrence = event.recurrence!;
+  if (!isDailyRecurrence(recurrence)) return nextOccurrenceDate(event.event_date, recurrence);
+  const from = event.event_date > handledOn ? event.event_date : handledOn;
+  let next = nextOccurrenceDate(from, recurrence);
+  while (event.skip_dates.includes(next)) next = nextOccurrenceDate(next, recurrence);
+  return next;
 }
 
 function todayUtc(): string {
@@ -154,9 +185,11 @@ function todayUtc(): string {
  * Sans `createTransaction` (ancienne version de l'app encore en cache), le
  * comportement d'avant est conservé : l'app crée elle-même le mouvement.
  *
- * Si l'échéance est récurrente et vient d'être marquée « réalisée », la
- * prochaine occurrence est créée (même titre, heure, durée, catégorie,
- * montant, compte et récurrence — seule la date avance), une seule fois.
+ * Si l'échéance est récurrente et vient d'être traitée (« réalisée » ou « non
+ * réalisée » : ne pas payer une fois n'arrête pas la série), la prochaine
+ * occurrence est créée (même titre, heure, durée, catégorie, montant, compte
+ * et récurrence — seule la date avance), une seule fois. Pour arrêter une
+ * série, on supprime l'échéance ou on retire sa récurrence.
  */
 export async function setPlannerEventStatus(
   userId: string,
@@ -173,7 +206,6 @@ export async function setPlannerEventStatus(
     );
     const current = currentRows[0];
     if (!current) throw Errors.plannerEventNotFound();
-    const wasRealise = current.status === "realise";
 
     let transaction: TransactionRow | null = null;
     let transactionId = current.transaction_id;
@@ -205,34 +237,55 @@ export async function setPlannerEventStatus(
       transactionId = transaction.id;
     }
 
+    let nextEvent: PlannerEventRow | null = null;
+    // Une seule prochaine occurrence : le lien next_event_id, ou une échéance
+    // déjà traitée (les anciennes n'ont pas ce lien), empêche d'en recréer une.
+    if (status !== "a_venir" && current.recurrence && current.status === "a_venir" && !current.next_event_id) {
+      const nextDate = followingDate(current, options.occurredOn ?? todayUtc());
+      const { rows: nextRows } = await client.query<PlannerEventRow>(
+        `INSERT INTO planner_events (user_id, title, event_date, event_time, duration_minutes, type, category, amount, recurrence, account_id, skip_dates)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+        [
+          userId, current.title, nextDate, current.event_time, current.duration_minutes, current.type, current.category,
+          current.amount, current.recurrence, current.account_id, current.skip_dates.filter((d) => d >= nextDate),
+        ],
+      );
+      nextEvent = nextRows[0]!;
+    }
+
     const { rows } = await client.query<PlannerEventRow>(
-      `UPDATE planner_events SET status = $3, transaction_id = $4 WHERE id = $1 AND user_id = $2 RETURNING *`,
-      [id, userId, status, transactionId],
+      `UPDATE planner_events SET status = $3, transaction_id = $4, next_event_id = COALESCE($5, next_event_id)
+        WHERE id = $1 AND user_id = $2 RETURNING *`,
+      [id, userId, status, transactionId, nextEvent?.id ?? null],
     );
     const event = rows[0]!;
 
-    let nextEvent: PlannerEventRow | null = null;
-    if (status === "realise" && !wasRealise && event.recurrence) {
-      const nextDate = nextOccurrenceDate(event.event_date, event.recurrence);
-      // Une seule prochaine occurrence, même si l'échéance repasse par
-      // « non réalisé » puis « réalisé ».
-      const { rows: existing } = await client.query(
-        `SELECT 1 FROM planner_events
-          WHERE user_id = $1 AND title = $2 AND event_date = $3 AND recurrence IS NOT NULL AND id <> $4 LIMIT 1`,
-        [userId, event.title, nextDate, event.id],
-      );
-      if (!existing[0]) {
-        const { rows: nextRows } = await client.query<PlannerEventRow>(
-          `INSERT INTO planner_events (user_id, title, event_date, event_time, duration_minutes, type, category, amount, recurrence, account_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
-          [userId, event.title, nextDate, event.event_time, event.duration_minutes, event.type, event.category, event.amount, event.recurrence, event.account_id],
-        );
-        nextEvent = nextRows[0]!;
-      }
-    }
-
     return { event, nextEvent, transaction };
   });
+}
+
+/** Nombre de jours décochés gardés par échéance ; les plus anciens partent d'abord. */
+const MAX_SKIP_DATES = 60;
+
+/** Fiche du jour : l'échéance n'est pas comptée ce jour-là, sans être traitée. */
+export async function setPlannerEventSkip(
+  userId: string,
+  id: string,
+  date: string,
+  skipped: boolean,
+): Promise<PlannerEventRow> {
+  const { rows } = await pool.query<PlannerEventRow>(
+    `UPDATE planner_events SET skip_dates = (
+       SELECT COALESCE(array_agg(d ORDER BY d), '{}') FROM (
+         SELECT DISTINCT d FROM unnest(CASE WHEN $4 THEN skip_dates || $3::text ELSE array_remove(skip_dates, $3::text) END) AS d
+         ORDER BY d DESC LIMIT ${MAX_SKIP_DATES}
+       ) AS kept
+     )
+     WHERE id = $1 AND user_id = $2 RETURNING *`,
+    [id, userId, date, skipped],
+  );
+  if (!rows[0]) throw Errors.plannerEventNotFound();
+  return rows[0];
 }
 
 export async function deletePlannerEvent(userId: string, id: string): Promise<void> {

@@ -53,6 +53,19 @@ describe("Proposition automatique de budget mensuel — service", () => {
     expect(await countProposals(body.user.id)).toBe(0);
   });
 
+  it("ce qui est noté dans la fiche du jour (dayOnly) n'est pas repris le mois suivant", async () => {
+    const { body } = await registerFreshUser();
+    await request(app)
+      .post("/api/planner-events")
+      .set("Authorization", `Bearer ${body.accessToken as string}`)
+      .send({
+        title: "Marché", eventDate: `${SOURCE_MONTH}-26`, eventTime: "09:00", durationMinutes: 30,
+        type: "depense", category: "Alimentation", amount: 5000, dayOnly: true,
+      })
+      .expect(201);
+    expect(await getCurrentProposal(body.user.id, NOW_GENERATION)).toBeNull();
+  });
+
   it("ne génère rien si l'utilisateur n'a aucun événement planner ce mois-ci (rien à répéter)", async () => {
     const { body } = await registerFreshUser();
     const result = await getCurrentProposal(body.user.id, NOW_GENERATION);

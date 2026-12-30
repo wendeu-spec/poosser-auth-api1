@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TRANSACTION_METHODS, TONTINE_FREQUENCIES } from "../lib/categories.js";
+import { TRANSACTION_METHODS, PLANNER_FREQUENCIES, TONTINE_FREQUENCIES } from "../lib/categories.js";
 import { TONTINE_ROLES } from "../services/tontineService.js";
 
 // Historiquement un z.enum(CATEGORIES) fermé. Desserré en chaîne libre
@@ -271,7 +271,7 @@ export const updateTontineSchema = z.object({
 // ---------------------------------------------------------------------------
 // Planner financier
 // ---------------------------------------------------------------------------
-const recurrenceSchema = z.enum(TONTINE_FREQUENCIES); // même vocabulaire hebdo/mensuelle/trimestrielle
+const recurrenceSchema = z.enum(PLANNER_FREQUENCIES);
 
 export const createPlannerEventSchema = z.object({
   title: z.string().trim().min(1).max(160),
@@ -287,12 +287,14 @@ export const createPlannerEventSchema = z.object({
   recurrence: recurrenceSchema.optional(),
   // Compte de paiement / d'encaissement de l'échéance (absent = compte par défaut).
   accountId: z.string().uuid().optional(),
+  // Noté dans la fiche du jour : exclu de la proposition de budget mensuel.
+  dayOnly: z.boolean().optional(),
 });
 // recurrence nullable en plus d'optionnelle ici pour pouvoir l'effacer
 // explicitement (repasser un événement récurrent en ponctuel) : absent =
 // inchangée, null = retire la récurrence, valeur = la remplace — même
 // sémantique tri-état que note/projectId/rubriqueId sur les transactions.
-export const updatePlannerEventSchema = createPlannerEventSchema.partial().extend({
+export const updatePlannerEventSchema = createPlannerEventSchema.omit({ dayOnly: true }).partial().extend({
   recurrence: recurrenceSchema.nullable().optional(),
   accountId: z.string().uuid().nullable().optional(),
 });
@@ -306,6 +308,9 @@ export const setPlannerEventStatusSchema = z.object({
   // l'utilisateur ; absente = règle par défaut du serveur (jour UTC).
   occurredOn: dateSchema.optional(),
 });
+
+// Fiche du jour : décocher (true) ou remettre (false) une échéance ce jour-là.
+export const setPlannerEventSkipSchema = z.object({ date: dateSchema, skipped: z.boolean() });
 
 // ---------------------------------------------------------------------------
 // Proposition automatique de budget mensuel — voir budgetProposalService.ts.

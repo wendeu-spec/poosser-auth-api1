@@ -1270,7 +1270,7 @@ describe("Planner financier — paiements récurrents", () => {
     expect(list.body.plannerEvents).toHaveLength(1);
   });
 
-  it("ne crée pas de prochaine occurrence si le statut n'est pas 'realise' (ex: non_realise)", async () => {
+  it("« non_realise » ne crée pas de mouvement mais laisse la série continuer", async () => {
     const { access } = await authedUser();
     const created = await request(app)
       .post("/api/planner-events")
@@ -1286,7 +1286,8 @@ describe("Planner financier — paiements récurrents", () => {
       .set("Authorization", `Bearer ${access}`)
       .send({ status: "non_realise" })
       .expect(200);
-    expect(validated.body.nextPlannerEvent).toBeNull();
+    expect(validated.body.transaction).toBeNull();
+    expect(validated.body.nextPlannerEvent.event_date).toBe("2026-09-01");
   });
 
   it("PATCH peut retirer la récurrence (tri-état : absent = inchangé, null = retire, valeur = remplace)", async () => {
@@ -1332,7 +1333,7 @@ describe("Planner financier — paiements récurrents", () => {
       .set("Authorization", `Bearer ${access}`)
       .send({
         title: "X", eventDate: "2026-08-25", eventTime: "09:00", durationMinutes: 10,
-        type: "depense", category: "Autres", amount: 1000, recurrence: "quotidienne",
+        type: "depense", category: "Autres", amount: 1000, recurrence: "bimensuelle",
       })
       .expect(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");

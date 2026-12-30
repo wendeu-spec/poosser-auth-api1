@@ -122,7 +122,7 @@ async function ensureProposalGenerated(userId: string, now: Date): Promise<void>
   }>(
     `SELECT title, type, category, amount, event_date
      FROM planner_events
-     WHERE user_id = $1 AND recurrence IS NULL AND event_date >= $2 AND event_date < $3
+     WHERE user_id = $1 AND recurrence IS NULL AND NOT day_only AND event_date >= $2 AND event_date < $3
      ORDER BY event_date ASC`,
     [userId, sourceMonth, sourceMonthEnd],
   );
