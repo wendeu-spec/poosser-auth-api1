@@ -92,6 +92,14 @@
   .seg span { display: block; padding: 10px 16px; font-size: 14px; font-weight: 700; }
   .seg input:checked + span { background: var(--primary); color: #fff; }
   .seg input:focus-visible + span { outline: 2px solid var(--navy); outline-offset: -4px; border-radius: 8px; }
+  .decors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 480px; }
+  .decors label { margin: 0; cursor: pointer; position: relative; }
+  .decors input { position: absolute; opacity: 0; inset: 0; margin: 0; padding: 0; }
+  .decors span { display: block; text-align: center; font-size: 12.5px; color: var(--text-2); }
+  .decors .fete-mini { border-radius: 12px; box-shadow: 0 0 0 1px #c5cfdd; margin-bottom: 6px; }
+  .decors input:checked + span { color: var(--primary); font-weight: 700; }
+  .decors input:checked + span .fete-mini { box-shadow: 0 0 0 3px var(--primary); }
+  .decors input:focus-visible + span .fete-mini { box-shadow: 0 0 0 3px var(--navy); }
   .when-fields { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
   .when-fields input { width: auto; min-width: 130px; padding: 10px; background: #fff; }
   .when-preview { background: var(--primary-soft); color: var(--navy); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 12px 0 0; }
@@ -266,18 +274,30 @@
     <h3>Annonces dans l'application</h3>
     <div class="card">
       <form id="ann-form">
-        <label for="ann-message">Message affiché à tous les utilisateurs (280 caractères au plus)</label>
-        <textarea id="ann-message" maxlength="280" rows="3" required style="width:100%;padding:12px;border:1px solid #c5cfdd;border-radius:10px;font:inherit;font-size:15px;"></textarea>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;align-items:flex-end">
           <div><label for="ann-level">Type</label>
             <select id="ann-level" style="padding:10px;border:1px solid #c5cfdd;border-radius:10px;font:inherit">
-              <option value="info">Information</option><option value="maintenance">Maintenance</option>
+              <option value="info">Information</option><option value="maintenance">Maintenance</option><option value="fete">Fête</option>
             </select></div>
           <div><label for="ann-days">Affichée pendant</label>
             <select id="ann-days" style="padding:10px;border:1px solid #c5cfdd;border-radius:10px;font:inherit">
               <option value="1">1 jour</option><option value="3">3 jours</option><option value="7" selected>7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option>
             </select></div>
         </div>
+        <div id="ann-title-box" hidden style="margin-bottom:12px">
+          <label for="ann-title">Titre (40 caractères au plus)</label>
+          <input id="ann-title" type="text" maxlength="40" placeholder="Bonne année 2027 !" style="width:100%;padding:12px;border:1px solid #c5cfdd;border-radius:10px;font:inherit;font-size:15px">
+        </div>
+        <label for="ann-message">Message affiché à tous les utilisateurs (280 caractères au plus)</label>
+        <textarea id="ann-message" maxlength="280" rows="4" required style="width:100%;padding:12px;border:1px solid #c5cfdd;border-radius:10px;font:inherit;font-size:15px;"></textarea>
+        <fieldset id="ann-decor-box" class="when" hidden>
+          <legend>Décor</legend>
+          <div class="decors">
+            <label><input type="radio" name="ann-decor" value="fleurs" checked><span>Fleurs</span></label>
+            <label><input type="radio" name="ann-decor" value="feux"><span>Feux d'artifice</span></label>
+            <label><input type="radio" name="ann-decor" value="guirlande"><span>Guirlande</span></label>
+          </div>
+        </fieldset>
         <fieldset class="when">
           <legend>Quand la publier ?</legend>
           <div class="seg">
@@ -292,6 +312,7 @@
           </div>
           <p id="ann-preview" class="when-preview" aria-live="polite"></p>
         </div>
+        <div id="ann-fete" hidden style="margin-top:14px"><p class="note" style="margin:0 0 6px">Aperçu dans l'application</p><div id="ann-fete-card"></div></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
           <button id="ann-submit" type="submit" style="background:var(--primary);color:#fff">Publier</button>
           <button id="ann-cancel-edit" type="button" class="btn-light" hidden>Ne pas modifier</button>
@@ -331,6 +352,7 @@
   </section>
 </main>
 
+<script src="/app/decor-fete.js"></script>
 <script>
 (() => {
   // Le jeton admin vit seulement le temps de l'onglet (sessionStorage) et
@@ -730,8 +752,15 @@
     if (start.getTime() > Date.now() + 365 * DAY_MS) return "Choisissez une date dans l'année qui vient.";
     return "";
   }
+  const DECORS = { fleurs: "Fleurs", feux: "Feux d'artifice", guirlande: "Guirlande" };
+  const annDecor = () => document.querySelector('input[name="ann-decor"]:checked').value;
+  // Sans decor-fete.js (téléchargement raté), le reste de l'administration doit marcher.
+  if (window.feteVignette) document.querySelectorAll('input[name="ann-decor"]').forEach((i) => i.nextElementSibling.prepend(feteVignette(i.value)));
   function annRefresh() {
-    const later = annLater();
+    const later = annLater(), fete = $("ann-level").value === "fete";
+    $("ann-title-box").hidden = $("ann-decor-box").hidden = $("ann-fete").hidden = !fete;
+    $("ann-title").required = fete;
+    if (fete && window.feteCarte) $("ann-fete-card").replaceChildren(feteCarte({ decor: annDecor(), title: $("ann-title").value.trim() || "Votre titre", message: $("ann-message").value.trim() || "Votre message", signature: "L'équipe POOSSER" }));
     $("ann-later").hidden = !later;
     $("ann-submit").textContent = annEditing ? (later ? "Enregistrer" : "Publier maintenant") : later ? "Programmer" : "Publier";
     $("ann-cancel-edit").hidden = !annEditing;
@@ -756,6 +785,8 @@
     annEditing = a.id;
     $("ann-message").value = a.message;
     $("ann-level").value = a.level;
+    $("ann-title").value = a.title || "";
+    if (a.decor) document.querySelector('input[name="ann-decor"][value="' + a.decor + '"]').checked = true;
     $("ann-days").value = String(a.days);
     document.querySelector('input[name="ann-when"][value="later"]').checked = true;
     [$("ann-date").value, $("ann-time").value] = toFields(new Date(a.startsAt));
@@ -784,12 +815,12 @@
         pill.textContent = a.active ? "Affichée" : a.scheduled ? "Programmée" : cancelled ? "Annulée" : a.stoppedAt ? "Arrêtée" : "Terminée";
         if (!a.active && !a.scheduled) { pill.style.background = "var(--grid)"; pill.style.color = "var(--text-2)"; }
         const info = document.createElement("span");
-        info.textContent = (a.level === "maintenance" ? "Maintenance" : "Information") + " · "
+        info.textContent = (a.level === "maintenance" ? "Maintenance" : a.decor ? "Fête, " + DECORS[a.decor].toLowerCase() : "Information") + " · "
           + (a.scheduled ? "le " + annDate(a.startsAt) + ", pendant " + a.days + (a.days > 1 ? " jours" : " jour")
             : cancelled ? "était prévue le " + annDate(a.startsAt)
             : "du " + annDate(a.startsAt) + " au " + annDate(a.stoppedAt || a.endsAt));
         head.append(pill, info);
-        const msg = document.createElement("div"); msg.className = "fb-msg"; msg.textContent = a.message;
+        const msg = document.createElement("div"); msg.className = "fb-msg"; msg.textContent = (a.title ? a.title + "\n" : "") + a.message;
         box.append(head, msg);
         if (a.active || a.scheduled) {
           const actions = document.createElement("div"); actions.className = "fb-actions";
@@ -823,6 +854,11 @@
     const message = $("ann-message").value.trim();
     if (!message) return;
     const body = { message, level: $("ann-level").value, days: Number($("ann-days").value) };
+    if (body.level === "fete") {
+      body.title = $("ann-title").value.trim();
+      body.decor = annDecor();
+      if (!body.title) { $("ann-title").focus(); return; }
+    }
     const start = annLater() ? annStart() : null;
     if (annLater()) {
       if (annProblem(start)) { annRefresh(); $("ann-date").focus(); return; }

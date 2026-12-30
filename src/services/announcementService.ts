@@ -8,12 +8,16 @@ import { pool } from "../db/pool.js";
  * tâche planifiée : l'annonce devient visible d'elle-même, parce que la lecture
  * compare starts_at à l'heure du serveur de base de données.
  */
-export type AnnouncementLevel = "info" | "maintenance";
+export type AnnouncementLevel = "info" | "maintenance" | "fete";
+export const ANNOUNCEMENT_DECORS = ["fleurs", "feux", "guirlande"] as const;
+export type AnnouncementDecor = (typeof ANNOUNCEMENT_DECORS)[number];
 
 interface Row {
   id: string;
   message: string;
   level: AnnouncementLevel;
+  title: string | null;
+  decor: AnnouncementDecor | null;
   starts_at: Date;
   ends_at: Date;
   stopped_at: Date | null;
@@ -27,6 +31,8 @@ function toApi(r: Row, now = new Date()) {
     id: r.id,
     message: r.message,
     level: r.level,
+    // Annonce de fête seulement.
+    ...(r.title && r.decor ? { title: r.title, decor: r.decor } : {}),
     startsAt: r.starts_at.toISOString(),
     endsAt: r.ends_at.toISOString(),
     stoppedAt: r.stopped_at?.toISOString() ?? null,
@@ -45,7 +51,7 @@ export async function listActiveAnnouncements() {
   );
   return rows.map((r) => {
     const a = toApi(r);
-    return { id: a.id, message: a.message, level: a.level };
+    return { id: a.id, message: a.message, level: a.level, ...(a.decor ? { title: a.title, decor: a.decor } : {}) };
   });
 }
 
@@ -65,16 +71,19 @@ export interface AnnouncementInput {
   message: string;
   level: AnnouncementLevel;
   days: number;
+  /** Titre et décor : annonce de fête seulement. */
+  title?: string | undefined;
+  decor?: AnnouncementDecor | undefined;
   /** Date de publication ; absente = maintenant. */
   startsAt?: Date | undefined;
 }
 
 export async function createAnnouncement(input: AnnouncementInput) {
   const { rows } = await pool.query<Row>(
-    `INSERT INTO announcements (message, level, starts_at, ends_at)
-     VALUES ($1, $2, COALESCE($4::timestamptz, now()), COALESCE($4::timestamptz, now()) + make_interval(days => $3))
+    `INSERT INTO announcements (message, level, starts_at, ends_at, title, decor)
+     VALUES ($1, $2, COALESCE($4::timestamptz, now()), COALESCE($4::timestamptz, now()) + make_interval(days => $3), $5, $6)
      RETURNING *`,
-    [input.message, input.level, input.days, input.startsAt ?? null],
+    [input.message, input.level, input.days, input.startsAt ?? null, input.title ?? null, input.decor ?? null],
   );
   return toApi(rows[0]!);
 }
@@ -88,10 +97,11 @@ export async function updateScheduledAnnouncement(id: string, input: Announcemen
   const { rows } = await pool.query<Row>(
     `UPDATE announcements
      SET message = $2, level = $3, starts_at = COALESCE($5::timestamptz, now()),
-         ends_at = COALESCE($5::timestamptz, now()) + make_interval(days => $4)
+         ends_at = COALESCE($5::timestamptz, now()) + make_interval(days => $4),
+         title = $6, decor = $7
      WHERE id = $1 AND stopped_at IS NULL AND starts_at > now()
      RETURNING *`,
-    [id, input.message, input.level, input.days, input.startsAt ?? null],
+    [id, input.message, input.level, input.days, input.startsAt ?? null, input.title ?? null, input.decor ?? null],
   );
   return rows[0] ? toApi(rows[0]) : null;
 }

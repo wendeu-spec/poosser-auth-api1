@@ -591,6 +591,28 @@ describe("Annonces dans l'application", () => {
     }
   });
 
+  it("une annonce de fête porte un titre et un décor, qu'on peut changer avant l'heure", async () => {
+    const user = await registerFreshUser();
+    const token = await adminToken();
+    const post = (path: string, body: object) =>
+      request(app).post(`/admin/api/announcements${path}`).set("Authorization", `Bearer ${token}`).send(body);
+    const fete = { message: "Santé et réussite.", level: "fete", title: "🎉 Bonne année 2027 !", decor: "fleurs" };
+
+    // Titre et décor vont ensemble, et seulement avec une fête.
+    for (const bad of [{ ...fete, title: undefined }, { ...fete, title: "  " }, { ...fete, title: "a".repeat(41) }, { ...fete, decor: undefined }, { ...fete, decor: "neige" }, { ...fete, level: "info" }]) {
+      expect((await post("", bad)).status).toBe(400);
+    }
+
+    const startsAt = new Date(Date.now() + 86_400_000).toISOString();
+    const plain = await post("", { message: "Bonne année", startsAt });
+    expect(plain.body).not.toHaveProperty("decor");
+    // L'annonce ordinaire déjà programmée devient une fête, change de décor, puis paraît.
+    expect((await post(`/${plain.body.id}`, { ...fete, startsAt })).body).toMatchObject({ title: fete.title, decor: "fleurs", scheduled: true });
+    expect((await post(`/${plain.body.id}`, { ...fete, decor: "guirlande" })).status).toBe(200);
+    const seen = await request(app).get("/api/announcements").set("Authorization", `Bearer ${user.body.accessToken}`);
+    expect(seen.body.announcements).toEqual([{ id: plain.body.id, ...fete, decor: "guirlande" }]);
+  });
+
   it("une annonce terminée n'est plus montrée", async () => {
     const user = await registerFreshUser();
     await pool.query(`INSERT INTO announcements (message, starts_at, ends_at) VALUES ('Ancienne', now() - interval '3 days', now() - interval '1 day')`);
