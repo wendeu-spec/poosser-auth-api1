@@ -1,5 +1,20 @@
 # Espace administrateur
 
+## Menu horizontal
+
+La page est découpée en cinq onglets, un seul affiché à la fois :
+
+| Onglet | Contenu |
+|---|---|
+| Accueil | Santé du système, inscrits, activité |
+| Chiffres | Répartition par forfait, abonnements et revenus, statistiques d'usage |
+| Aide | Aider un utilisateur, retours et support (pastille : retours à traiter) |
+| Annonces | Annonces dans l'application |
+| Sécurité | Sécurité, journal des actions administrateur |
+
+L'onglet ouvert est dans l'adresse (`/admin#aide`). Une pastille « ! » apparaît
+sur Accueil si la santé du système signale un problème.
+
 ## Étape 1 : tableau de bord (lecture seule)
 
 Adresse : `https://<serveur>/admin` (en production : https://poosser-backend-syhy.onrender.com/admin).
