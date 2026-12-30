@@ -76,6 +76,28 @@
   .fb-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
   .fb-tabs button { background: var(--primary-soft); color: var(--primary); padding: 6px 12px; font-size: 13px; }
   .fb-tabs button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+  .tabs { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--grid); display: flex; justify-content: center; gap: 4px; padding: 0 12px; }
+  .tabs a { position: relative; display: flex; align-items: center; gap: 8px; padding: 14px 18px 12px; color: var(--text-2); text-decoration: none; font-size: 14.5px; font-weight: 700; border-bottom: 3px solid transparent; }
+  .tabs a:hover { color: var(--primary); }
+  .tabs a:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; border-radius: 8px; }
+  .tabs a[aria-current] { color: var(--primary); border-bottom-color: var(--primary); }
+  .tabs svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .badge { background: var(--out); color: #fff; border-radius: 999px; min-width: 19px; padding: 0 6px; font-size: 11.5px; line-height: 19px; text-align: center; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tab .promise { margin: 24px 0 0; }
+  @media (max-width: 640px) {
+    header { padding: 12px 16px; }
+    .tabs { padding: 0; gap: 0; }
+    .tabs a { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 4px; padding: 9px 2px 7px; font-size: 12px; }
+    .tabs .badge { position: absolute; top: 4px; left: calc(50% + 6px); }
+    main { padding-top: 14px; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .card { padding: 14px; }
+    .tile .value { font-size: 26px; }
+    th, td { padding: 9px 5px; }
+    th { font-size: 11px; letter-spacing: 0; }
+    .bar-col { display: none; }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -84,6 +106,14 @@
   <h1>POOSSER <small>· Administration</small></h1>
   <button id="logout" class="btn-ghost" hidden>Se déconnecter</button>
 </header>
+<!-- Menu horizontal : une partie à la fois. Icônes Lucide (licence ISC). -->
+<nav id="tabs" class="tabs" aria-label="Parties de l'administration" hidden>
+  <a href="#accueil" data-tab="accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-8h6v8"/></svg><span>Accueil</span><b id="badge-accueil" class="badge" hidden>!<span class="sr"> Un problème demande votre attention</span></b></a>
+  <a href="#chiffres" data-tab="chiffres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17v-4M13 17V7M18 17v-7"/></svg><span>Chiffres</span></a>
+  <a href="#aide" data-tab="aide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/></svg><span>Aide</span><b id="badge-aide" class="badge" hidden></b></a>
+  <a href="#annonces" data-tab="annonces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-5v12L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>Annonces</span></a>
+  <a href="#securite" data-tab="securite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V6l8-4 8 4z"/><path d="m9 12 2 2 4-4"/></svg><span>Sécurité</span></a>
+</nav>
 
 <main>
   <section id="login-view" class="card login">
@@ -98,15 +128,12 @@
   </section>
 
   <section id="dash-view" hidden>
-    <div class="promise">
-      <span aria-hidden="true">🔒</span>
-      <span>Aucune donnée financière des utilisateurs n'apparaît dans cet espace. Les chiffres sont des totaux, et l'aide aux utilisateurs ne montre que le nécessaire.</span>
-    </div>
     <div class="toolbar">
       <span id="updated">…</span>
       <button id="refresh" class="btn-light">Actualiser</button>
     </div>
 
+    <div id="tab-accueil" class="tab">
     <h3>Santé du système</h3>
     <div id="health-banner" class="health-banner ok">…</div>
     <div class="grid health">
@@ -132,10 +159,17 @@
       <div class="card tile"><div class="label">Actifs ce mois</div><div class="value" id="last30Days">–</div><div class="hint">30 derniers jours</div></div>
     </div>
 
+    <div class="promise">
+      <span aria-hidden="true">🔒</span>
+      <span>Aucune donnée financière des utilisateurs n'apparaît dans cet espace. Les chiffres sont des totaux, et l'aide aux utilisateurs ne montre que le nécessaire.</span>
+    </div>
+    </div>
+
+    <div id="tab-chiffres" class="tab" hidden>
     <h3>Répartition par forfait</h3>
     <div class="card">
       <table>
-        <thead><tr><th>Forfait</th><th class="num">Personnes</th><th class="num">Part</th><th style="width:35%"></th></tr></thead>
+        <thead><tr><th>Forfait</th><th class="num">Personnes</th><th class="num">Part</th><th class="bar-col" style="width:35%"></th></tr></thead>
         <tbody id="plans"></tbody>
       </table>
       <p id="paid-breakdown" class="hint" style="color:var(--muted);font-size:13px;margin:12px 0 0"></p>
@@ -159,48 +193,14 @@
     <h3>Statistiques d'usage</h3>
     <div class="card">
       <table>
-        <thead><tr><th>Module</th><th class="num">Personnes</th><th class="num">Part des inscrits</th><th class="num">Ajouts sur 30 jours</th><th style="width:25%"></th></tr></thead>
+        <thead><tr><th>Module</th><th class="num">Personnes</th><th class="num">Part des inscrits</th><th class="num">Ajouts sur 30 jours</th><th class="bar-col" style="width:25%"></th></tr></thead>
         <tbody id="usage"></tbody>
       </table>
       <p class="note">Uniquement des comptages : aucun montant, aucun libellé, et rien qui permette de savoir qui fait quoi. Pour l'assistant et les SMS collés, la dernière colonne compte les utilisations de ce mois-ci.</p>
     </div>
-
-    <h3>Retours et support</h3>
-    <div class="grid">
-      <div class="card tile"><div class="label">À traiter</div><div class="value" id="fb-new">–</div><div class="hint" id="fb-new-hint"></div></div>
-      <div class="card tile"><div class="label">Traités</div><div class="value" id="fb-done">–</div></div>
-    </div>
-    <div class="card" style="margin-top:12px">
-      <div class="fb-tabs">
-        <button type="button" data-fb="nouveau" aria-pressed="true">À traiter</button>
-        <button type="button" data-fb="" aria-pressed="false">Tous</button>
-      </div>
-      <div id="fb-list"></div>
-      <p class="note">Les retours sont envoyés depuis l'application (Paramètres, « Votre avis »). Le numéro entier n'apparaît que si la personne a accepté d'être recontactée.</p>
     </div>
 
-    <h3>Annonces dans l'application</h3>
-    <div class="card">
-      <form id="ann-form">
-        <label for="ann-message">Message affiché à tous les utilisateurs (280 caractères au plus)</label>
-        <textarea id="ann-message" maxlength="280" rows="3" required style="width:100%;padding:12px;border:1px solid #c5cfdd;border-radius:10px;font:inherit;font-size:15px;"></textarea>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
-          <div><label for="ann-level">Type</label>
-            <select id="ann-level" style="padding:10px;border:1px solid #c5cfdd;border-radius:10px;font:inherit">
-              <option value="info">Information</option><option value="maintenance">Maintenance</option>
-            </select></div>
-          <div><label for="ann-days">Affichée pendant</label>
-            <select id="ann-days" style="padding:10px;border:1px solid #c5cfdd;border-radius:10px;font:inherit">
-              <option value="1">1 jour</option><option value="3">3 jours</option><option value="7" selected>7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option>
-            </select></div>
-          <button type="submit" style="background:var(--primary);color:#fff">Publier</button>
-        </div>
-        <div id="ann-msg" class="msg" role="status"></div>
-      </form>
-      <div id="ann-list" style="margin-top:8px"></div>
-      <p class="note">Chaque utilisateur peut masquer une annonce sur son appareil. N'écrivez jamais d'information personnelle dans une annonce.</p>
-    </div>
-
+    <div id="tab-aide" class="tab" hidden>
     <h3>Aider un utilisateur</h3>
     <div class="card">
       <form id="search-form" class="search">
@@ -234,6 +234,46 @@
       <p class="note">Vous ne voyez que le nécessaire pour aider. Aucune donnée financière n'est accessible ici, et chaque recherche est inscrite au journal.</p>
     </div>
 
+    <h3>Retours et support</h3>
+    <div class="grid">
+      <div class="card tile"><div class="label">À traiter</div><div class="value" id="fb-new">–</div><div class="hint" id="fb-new-hint"></div></div>
+      <div class="card tile"><div class="label">Traités</div><div class="value" id="fb-done">–</div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="fb-tabs">
+        <button type="button" data-fb="nouveau" aria-pressed="true">À traiter</button>
+        <button type="button" data-fb="" aria-pressed="false">Tous</button>
+      </div>
+      <div id="fb-list"></div>
+      <p class="note">Les retours sont envoyés depuis l'application (Paramètres, « Votre avis »). Le numéro entier n'apparaît que si la personne a accepté d'être recontactée.</p>
+    </div>
+    </div>
+
+    <div id="tab-annonces" class="tab" hidden>
+    <h3>Annonces dans l'application</h3>
+    <div class="card">
+      <form id="ann-form">
+        <label for="ann-message">Message affiché à tous les utilisateurs (280 caractères au plus)</label>
+        <textarea id="ann-message" maxlength="280" rows="3" required style="width:100%;padding:12px;border:1px solid #c5cfdd;border-radius:10px;font:inherit;font-size:15px;"></textarea>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
+          <div><label for="ann-level">Type</label>
+            <select id="ann-level" style="padding:10px;border:1px solid #c5cfdd;border-radius:10px;font:inherit">
+              <option value="info">Information</option><option value="maintenance">Maintenance</option>
+            </select></div>
+          <div><label for="ann-days">Affichée pendant</label>
+            <select id="ann-days" style="padding:10px;border:1px solid #c5cfdd;border-radius:10px;font:inherit">
+              <option value="1">1 jour</option><option value="3">3 jours</option><option value="7" selected>7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option>
+            </select></div>
+          <button type="submit" style="background:var(--primary);color:#fff">Publier</button>
+        </div>
+        <div id="ann-msg" class="msg" role="status"></div>
+      </form>
+      <div id="ann-list" style="margin-top:8px"></div>
+      <p class="note">Chaque utilisateur peut masquer une annonce sur son appareil. N'écrivez jamais d'information personnelle dans une annonce.</p>
+    </div>
+    </div>
+
+    <div id="tab-securite" class="tab" hidden>
     <h3>Sécurité</h3>
     <div class="grid">
       <div class="card tile"><div class="label">Connexions refusées (24 h)</div><div class="value" id="sec-failed">–</div><div class="hint" id="sec-failed-hint"></div></div>
@@ -257,6 +297,7 @@
       </table>
       <p class="note">Les 100 dernières actions. Ce journal ne peut être ni modifié ni effacé depuis cette page.</p>
     </div>
+    </div>
   </section>
 </main>
 
@@ -272,7 +313,22 @@
     $("login-view").hidden = loggedIn;
     $("dash-view").hidden = !loggedIn;
     $("logout").hidden = !loggedIn;
+    $("tabs").hidden = !loggedIn;
     if (!loggedIn) $("password").focus();
+  }
+
+  // Menu horizontal. L'onglet ouvert est dans l'adresse (#aide) : il reste le
+  // même après une actualisation, et le bouton Retour du navigateur fonctionne.
+  function openTab() {
+    const links = [...document.querySelectorAll("[data-tab]")];
+    const wanted = location.hash.slice(1);
+    const current = links.some((a) => a.dataset.tab === wanted) ? wanted : "accueil";
+    for (const a of links) {
+      const on = a.dataset.tab === current;
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      $("tab-" + a.dataset.tab).hidden = !on;
+    }
+    scrollTo(0, 0);
   }
 
   async function login(e) {
@@ -334,7 +390,7 @@
       const name = document.createElement("td"); name.textContent = p.name;
       const n = document.createElement("td"); n.className = "num"; n.textContent = fmt(p.count);
       const share = document.createElement("td"); share.className = "num"; share.textContent = pct + " %";
-      const barCell = document.createElement("td");
+      const barCell = document.createElement("td"); barCell.className = "bar-col";
       const bar = document.createElement("div"); bar.className = "bar";
       const fill = document.createElement("span"); fill.style.width = pct + "%";
       bar.appendChild(fill); barCell.appendChild(bar);
@@ -536,6 +592,7 @@
       const h = await r.json();
       const banner = $("health-banner");
       banner.className = "health-banner " + h.overall;
+      $("badge-accueil").hidden = h.overall !== "probleme";
       banner.textContent = h.overall === "ok" ? "Tout fonctionne normalement."
         : h.overall === "attention" ? "POOSSER fonctionne, mais certains points sont à surveiller."
         : "Un problème demande votre attention.";
@@ -563,7 +620,7 @@
 
       $("h-note").textContent = "Les compteurs SMS et erreurs repartent de zéro à chaque redémarrage du serveur. Les sauvegardes de la base se vérifient sur Render, dans la page de la base, rubrique « Backups ».";
     } catch (err) {
-      if (err.message !== "session") { $("health-banner").className = "health-banner probleme"; $("health-banner").textContent = "Impossible de lire l'état du système."; }
+      if (err.message !== "session") { $("health-banner").className = "health-banner probleme"; $("health-banner").textContent = "Impossible de lire l'état du système."; $("badge-accueil").hidden = false; }
     }
   }
 
@@ -577,6 +634,9 @@
       if (!r.ok) return;
       const d = await r.json();
       $("fb-new").textContent = fmt(d.summary.nouveau);
+      $("badge-aide").textContent = fmt(d.summary.nouveau);
+      $("badge-aide").title = "Retours à traiter";
+      $("badge-aide").hidden = !d.summary.nouveau;
       $("fb-new-hint").textContent = fmt(d.summary.bug) + " problème(s), " + fmt(d.summary.question) + " question(s), " + fmt(d.summary.idee) + " idée(s)";
       $("fb-done").textContent = fmt(d.summary.traite);
       const list = $("fb-list"); list.replaceChildren();
@@ -677,7 +737,7 @@
         for (const [v, num] of [[m.name, false], [fmt(m.users), true], [pct + " %", true], [fmt(m.last30Days), true]]) {
           const td = document.createElement("td"); td.textContent = v; if (num) td.className = "num"; tr.appendChild(td);
         }
-        const barCell = document.createElement("td");
+        const barCell = document.createElement("td"); barCell.className = "bar-col";
         const bar = document.createElement("div"); bar.className = "bar";
         const fill = document.createElement("span"); fill.style.width = pct + "%";
         bar.appendChild(fill); barCell.appendChild(bar); tr.appendChild(barCell);
@@ -705,7 +765,7 @@
       $("sec-failed").textContent = fmt(d.userLogins.failed24h);
       $("sec-failed-hint").textContent = fmt(d.userLogins.succeeded24h) + " réussie(s) · " + fmt(d.userLogins.failed7Days) + " refusée(s) sur 7 jours";
       $("sec-locked").textContent = fmt(d.lockedNow);
-      $("sec-locked-hint").textContent = d.lockedNow ? "Débloquez-les dans « Aider un utilisateur »" : "Aucun";
+      $("sec-locked-hint").textContent = d.lockedNow ? "Débloquez-les dans l'onglet Aide" : "Aucun";
       const reuse = d.events.refresh_reuse_detected.last7Days;
       $("sec-reuse").replaceChildren();
       const pill = document.createElement("span"); pill.className = "pill " + (reuse ? "ko" : "ok"); pill.textContent = reuse ? fmt(reuse) + " alerte(s)" : "Aucune";
@@ -734,6 +794,9 @@
   $("login-form").addEventListener("submit", login);
   $("refresh").addEventListener("click", load);
   $("logout").addEventListener("click", () => { sessionStorage.removeItem(KEY); show(false); });
+
+  addEventListener("hashchange", openTab);
+  openTab();
 
   if (sessionStorage.getItem(KEY)) { show(true); load(); } else { show(false); }
 })();
