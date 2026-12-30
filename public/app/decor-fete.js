@@ -1,4 +1,6 @@
-// Décors des annonces de fête : fleurs, feux d'artifice, guirlande.
+// Cartes des annonces : même présentation pour toutes (titre, message, signature),
+// avec un décor pour les fêtes (fleurs, feux d'artifice, guirlande) et une petite
+// icône pour les annonces ordinaires (info, maintenance).
 // Partagé par l'application et l'espace administrateur (aperçu). Tout est
 // dessiné ici en SVG : aucune image à télécharger. Les textes passent toujours
 // par textContent.
@@ -44,9 +46,16 @@ const css=`.fete-box{container-type:inline-size;margin-bottom:14px}
 .fete.fleurs{background:linear-gradient(180deg,#ffe9dc,#fff8f3 60%,#fff);border-color:#ffd9c6;color:#46566d}.fete.fleurs .fete-titre{color:#a81f43}.fete.fleurs .fete-signe{color:#b0452a}
 .fete.feux{background:linear-gradient(180deg,#071a33,#0c2340 45%,#1b4c86);border-color:#1f5596;color:#dbe6f6;padding-top:122px}.fete.feux .fete-titre{color:#ffd166}.fete.feux .fete-signe{color:#ffb596}
 .fete.guirlande{background:#fff;border-color:#dfe7f2;color:#46566d;padding-top:94px}.fete.guirlande .fete-titre{color:#0c2340}.fete.guirlande .fete-signe{color:#17694e}
+.fete.info,.fete.maintenance{padding-top:72px;background:var(--surface-1,#fff);border-color:rgba(47,123,224,.28);color:var(--text-secondary,#46566d)}.fete.maintenance{border-color:rgba(242,107,58,.4)}
+.fete.info .fete-titre,.fete.maintenance .fete-titre{color:var(--text-primary,#0c2340)}.fete.info .fete-signe{color:var(--primary,#2f7be0)}.fete.maintenance .fete-signe{color:var(--accent,#f26b3a)}
+.fete-icone{position:absolute;top:18px;left:50%;margin-left:-22px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--primary,#2f7be0);background:rgba(47,123,224,.13)}.maintenance .fete-icone{color:var(--accent,#f26b3a);background:rgba(242,107,58,.14)}.fete .fete-icone svg{position:static}
+.fete.info .fete-x span,.fete.maintenance .fete-x span{background:none;color:var(--text-secondary,#46566d);box-shadow:none}
 @container (min-width:700px){.fete.fleurs,.fete.feux{padding:26px 190px 24px;min-height:118px}.fete-texte{font-size:16px}}
 .fete-mini{height:54px;overflow:hidden;position:relative;border-radius:inherit}.fete-mini .fete{position:absolute;left:0;top:0;height:160px;transform:scale(.36);transform-origin:0 0;border-radius:0;border:0;box-shadow:none}
 .fete-mini{container-type:inline-size}.fete-mini .fete{width:277.8cqw}`;
+// Icônes Lucide (licence ISC) : mégaphone, clé à molette.
+const ICONES={info:'<path d="m3 11 18-5v12L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',maintenance:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'};
+const icone=(k)=>`<div class="fete-icone" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[k]}</svg></div>`;
 function style(){
   if(document.getElementById('feteCss')) return;
   const s=document.createElement('style');s.id='feteCss';s.textContent=css;document.head.append(s);
@@ -54,13 +63,13 @@ function style(){
 function fond(kind){
   style();
   const d=document.createElement('div');
-  d.className='fete '+(kind==='feux'||kind==='guirlande'?kind:'fleurs');
-  d.innerHTML=kind==='feux'?feu('a')+feu('b',1):kind==='guirlande'?guir():bouquet('a')+bouquet('b',1);
+  d.className='fete '+(['feux','guirlande','info','maintenance'].includes(kind)?kind:'fleurs');
+  d.innerHTML=ICONES[kind]?icone(kind):kind==='feux'?feu('a')+feu('b',1):kind==='guirlande'?guir():bouquet('a')+bouquet('b',1);
   return d;
 }
 /** Vignette du décor seul, pour le choisir. */
 window.feteVignette=(kind)=>{const m=document.createElement('div');m.className='fete-mini';m.append(fond(kind));return m};
-/** Carte complète. onClose absent = pas de croix. */
+/** Carte complète. decor : un décor de fête, 'info' ou 'maintenance'. onClose absent = pas de croix. */
 window.feteCarte=({decor,title,message,signature,closeLabel,onClose})=>{
   const box=document.createElement('div');box.className='fete-box';
   const d=fond(decor);

@@ -31,8 +31,9 @@ function toApi(r: Row, now = new Date()) {
     id: r.id,
     message: r.message,
     level: r.level,
+    ...(r.title ? { title: r.title } : {}),
     // Annonce de fête seulement.
-    ...(r.title && r.decor ? { title: r.title, decor: r.decor } : {}),
+    ...(r.decor ? { decor: r.decor } : {}),
     startsAt: r.starts_at.toISOString(),
     endsAt: r.ends_at.toISOString(),
     stoppedAt: r.stopped_at?.toISOString() ?? null,
@@ -51,7 +52,7 @@ export async function listActiveAnnouncements() {
   );
   return rows.map((r) => {
     const a = toApi(r);
-    return { id: a.id, message: a.message, level: a.level, ...(a.decor ? { title: a.title, decor: a.decor } : {}) };
+    return { id: a.id, message: a.message, level: a.level, ...(a.title ? { title: a.title } : {}), ...(a.decor ? { decor: a.decor } : {}) };
   });
 }
 
@@ -71,8 +72,9 @@ export interface AnnouncementInput {
   message: string;
   level: AnnouncementLevel;
   days: number;
-  /** Titre et décor : annonce de fête seulement. */
+  /** Absent = titre par défaut dans l'application. Obligatoire pour une fête. */
   title?: string | undefined;
+  /** Annonce de fête seulement. */
   decor?: AnnouncementDecor | undefined;
   /** Date de publication ; absente = maintenant. */
   startsAt?: Date | undefined;

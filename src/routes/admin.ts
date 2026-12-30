@@ -221,7 +221,7 @@ adminApiRouter.get("/announcements", requireAdminToken, async (_req, res, next) 
 const announcementSchema = z.object({
   message: z.string().trim().min(1).max(280),
   level: z.enum(["info", "maintenance", "fete"]).default("info"),
-  // Annonce de fête : titre obligatoire et décor.
+  // Le décor va avec une fête, et elle seule ; une fête a toujours un titre.
   title: z.string().trim().min(1).max(40).optional(),
   decor: z.enum(ANNOUNCEMENT_DECORS).optional(),
   days: z.number().int().min(1).max(30).default(7),
@@ -232,7 +232,7 @@ const announcementSchema = z.object({
     .transform((v) => new Date(v))
     .refine((d) => d.getTime() > Date.now() && d.getTime() <= Date.now() + 366 * 86_400_000)
     .optional(),
-}).refine((a) => (a.level === "fete") === (a.title !== undefined) && (a.level === "fete") === (a.decor !== undefined));
+}).refine((a) => (a.level === "fete") === (a.decor !== undefined) && (a.level !== "fete" || a.title !== undefined));
 
 adminApiRouter.post("/announcements", requireAdminToken, async (req, res, next) => {
   try {

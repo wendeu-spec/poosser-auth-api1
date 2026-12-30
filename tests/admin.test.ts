@@ -598,9 +598,18 @@ describe("Annonces dans l'application", () => {
       request(app).post(`/admin/api/announcements${path}`).set("Authorization", `Bearer ${token}`).send(body);
     const fete = { message: "Santé et réussite.", level: "fete", title: "🎉 Bonne année 2027 !", decor: "fleurs" };
 
-    // Titre et décor vont ensemble, et seulement avec une fête.
+    // Une fête a un titre et un décor ; les autres annonces n'ont jamais de décor.
     for (const bad of [{ ...fete, title: undefined }, { ...fete, title: "  " }, { ...fete, title: "a".repeat(41) }, { ...fete, decor: undefined }, { ...fete, decor: "neige" }, { ...fete, level: "info" }]) {
       expect((await post("", bad)).status).toBe(400);
+    }
+
+    // Information et maintenance : le titre seul.
+    for (const level of ["info", "maintenance"]) {
+      const t = await post("", { message: "Texte", level, title: "Un titre" });
+      expect(t.body).toMatchObject({ level, title: "Un titre" });
+      const vu = await request(app).get("/api/announcements").set("Authorization", `Bearer ${user.body.accessToken}`);
+      expect(vu.body.announcements).toEqual([{ id: t.body.id, message: "Texte", level, title: "Un titre" }]);
+      await post(`/${t.body.id}/stop`, {});
     }
 
     const startsAt = new Date(Date.now() + 86_400_000).toISOString();

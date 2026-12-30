@@ -284,9 +284,9 @@
               <option value="1">1 jour</option><option value="3">3 jours</option><option value="7" selected>7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option>
             </select></div>
         </div>
-        <div id="ann-title-box" hidden style="margin-bottom:12px">
+        <div style="margin-bottom:12px">
           <label for="ann-title">Titre (40 caractères au plus)</label>
-          <input id="ann-title" type="text" maxlength="40" placeholder="Bonne année 2027 !" style="width:100%;padding:12px;border:1px solid #c5cfdd;border-radius:10px;font:inherit;font-size:15px">
+          <input id="ann-title" type="text" maxlength="40" required style="width:100%;padding:12px;border:1px solid #c5cfdd;border-radius:10px;font:inherit;font-size:15px">
         </div>
         <label for="ann-message">Message affiché à tous les utilisateurs (280 caractères au plus)</label>
         <textarea id="ann-message" maxlength="280" rows="4" required style="width:100%;padding:12px;border:1px solid #c5cfdd;border-radius:10px;font:inherit;font-size:15px;"></textarea>
@@ -312,7 +312,7 @@
           </div>
           <p id="ann-preview" class="when-preview" aria-live="polite"></p>
         </div>
-        <div id="ann-fete" hidden style="margin-top:14px"><p class="note" style="margin:0 0 6px">Aperçu dans l'application</p><div id="ann-fete-card"></div></div>
+        <div id="ann-fete" style="margin-top:14px"><p class="note" style="margin:0 0 6px">Aperçu dans l'application</p><div id="ann-fete-card"></div></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
           <button id="ann-submit" type="submit" style="background:var(--primary);color:#fff">Publier</button>
           <button id="ann-cancel-edit" type="button" class="btn-light" hidden>Ne pas modifier</button>
@@ -352,7 +352,7 @@
   </section>
 </main>
 
-<script src="/app/decor-fete.js"></script>
+<script src="/app/decor-fete.js?v=2"></script>
 <script>
 (() => {
   // Le jeton admin vit seulement le temps de l'onglet (sessionStorage) et
@@ -757,10 +757,10 @@
   // Sans decor-fete.js (téléchargement raté), le reste de l'administration doit marcher.
   if (window.feteVignette) document.querySelectorAll('input[name="ann-decor"]').forEach((i) => i.nextElementSibling.prepend(feteVignette(i.value)));
   function annRefresh() {
-    const later = annLater(), fete = $("ann-level").value === "fete";
-    $("ann-title-box").hidden = $("ann-decor-box").hidden = $("ann-fete").hidden = !fete;
-    $("ann-title").required = fete;
-    if (fete && window.feteCarte) $("ann-fete-card").replaceChildren(feteCarte({ decor: annDecor(), title: $("ann-title").value.trim() || "Votre titre", message: $("ann-message").value.trim() || "Votre message", signature: "L'équipe POOSSER" }));
+    const later = annLater(), level = $("ann-level").value;
+    $("ann-decor-box").hidden = level !== "fete";
+    $("ann-title").placeholder = "Par exemple : " + { info: "Nouveau dans POOSSER", maintenance: "Maintenance ce soir", fete: "Bonne année 2027 !" }[level];
+    if (window.feteCarte) $("ann-fete-card").replaceChildren(feteCarte({ decor: level === "fete" ? annDecor() : level, title: $("ann-title").value.trim() || "Votre titre", message: $("ann-message").value.trim() || "Votre message", signature: "L'équipe POOSSER" }));
     $("ann-later").hidden = !later;
     $("ann-submit").textContent = annEditing ? (later ? "Enregistrer" : "Publier maintenant") : later ? "Programmer" : "Publier";
     $("ann-cancel-edit").hidden = !annEditing;
@@ -854,11 +854,9 @@
     const message = $("ann-message").value.trim();
     if (!message) return;
     const body = { message, level: $("ann-level").value, days: Number($("ann-days").value) };
-    if (body.level === "fete") {
-      body.title = $("ann-title").value.trim();
-      body.decor = annDecor();
-      if (!body.title) { $("ann-title").focus(); return; }
-    }
+    body.title = $("ann-title").value.trim();
+    if (!body.title) { $("ann-title").focus(); return; }
+    if (body.level === "fete") body.decor = annDecor();
     const start = annLater() ? annStart() : null;
     if (annLater()) {
       if (annProblem(start)) { annRefresh(); $("ann-date").focus(); return; }
