@@ -707,6 +707,8 @@
         head.append(pill, who);
         if (f.status === "traite") { const done = document.createElement("span"); done.className = "pill ok"; done.textContent = "Traité"; head.appendChild(done); }
         const msg = document.createElement("div"); msg.className = "fb-msg"; msg.textContent = f.message;
+        const ver = document.createElement("div"); ver.style.marginBottom = "10px";
+        if (f.appVersion) { const v = document.createElement("span"); v.className = "pill"; v.style.cssText = "background:var(--primary-soft);color:var(--primary)"; v.textContent = "Version " + f.appVersion; ver.appendChild(v); }
         const btn = document.createElement("button"); btn.className = "btn-light";
         btn.textContent = f.status === "traite" ? "Remettre à traiter" : "Marquer comme traité";
         btn.addEventListener("click", async () => {
@@ -717,7 +719,7 @@
             loadFeedback(); loadJournal();
           } catch { btn.disabled = false; }
         });
-        box.append(head, msg, btn);
+        box.append(head, msg); if (f.appVersion) box.append(ver); box.append(btn);
         list.appendChild(box);
       }
     } catch { /* session expirée : déjà gérée par api() */ }

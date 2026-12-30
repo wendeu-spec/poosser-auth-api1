@@ -1015,7 +1015,7 @@
     body:not([data-view]) .topbar-logo, body[data-view="dashboard"] .topbar-logo { display: block; }
     /* Le nom de la rubrique est déjà dans la barre du haut : le titre de la
        page ne reste que pour les lecteurs d'écran. */
-    :is(#view-dashboard, #accountListState, #projectListState, #view-budget, #view-epargne, #view-planner, #view-assistant, #view-stats, #view-abonnement, #view-parametres) > .page-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    :is(#view-dashboard, #accountListState, #projectListState, #view-budget, #view-epargne, #view-planner, #view-assistant, #view-stats, #view-abonnement, #view-parametres, #view-nouveautes) > .page-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     #view-dashboard > .page-head, #view-stats > .page-head { display: contents; }
     .dash-hero { margin: -18px -16px 0; padding: 6px 18px 24px; border-radius: 0 0 28px 28px; }
     #announcementsBar:not([hidden]) ~ .view .dash-hero { margin-top: 0; border-radius: 24px; margin-inline: 0; padding-top: 18px; }
@@ -1129,6 +1129,19 @@
   #goalsGrid .hr { align-items: center; }
   .set-group > .set-acc { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
   .set-group > .set-acc + .set-acc { border-top: 1px solid var(--grid); }
+  .ver-foot { display: block; margin: 26px auto 6px; padding: 10px 18px; background: none; border: 0; text-align: center; font: inherit; font-size: 13.5px; line-height: 1.65; color: var(--text-secondary); cursor: pointer; }
+  .ver-foot > * { display: block; }
+  .ver-foot b { color: var(--text-primary); font-weight: 600; }
+  .ver-foot .ver-link { color: var(--primary); font-weight: 600; }
+  .news-box { max-width: 640px; }
+  .news-box + .news-box { margin-top: 16px; }
+  .news-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 14px 0 10px; }
+  .news-top h2 { margin: 0; font-size: 18px; font-weight: 700; }
+  .news-top small { color: var(--text-secondary); font-size: 13px; }
+  .news-box .hr { align-items: flex-start; cursor: default; }
+  .news-box .hr :is(b, small) { white-space: normal; overflow: visible; }
+  .topbar-back { width: 44px; height: 44px; margin: 0 2px 0 -12px; flex: none; background: none; border: 0; color: inherit; font-size: 22px; cursor: pointer; }
+  .topbar-back[hidden] { display: none; }
   .set-group .set-acc-head { font-weight: 400; padding: 12px 0; justify-content: flex-start; }
   .set-group .set-acc-body { padding: 2px 0 18px; }
   .set-row { flex-wrap: nowrap; align-items: center; }
@@ -1143,8 +1156,8 @@
     /* « Noter une opération » et le lien vers la liste tiennent sur une ligne. */
     #view-transactions > .page-head { flex-wrap: nowrap; align-items: center; margin-bottom: 10px; }
     #view-transactions > .page-head h1 { margin: 0; font-size: 17px; }
-    :is(#view-epargne, #view-assistant, #view-parametres) > .page-head { display: contents; }
-    :is(#view-epargne, #view-assistant, #view-parametres) > .page-head :is(p, .btn) { display: none; }
+    :is(#view-epargne, #view-assistant, #view-parametres, #view-nouveautes) > .page-head { display: contents; }
+    :is(#view-epargne, #view-assistant, #view-parametres, #view-nouveautes) > .page-head :is(p, .btn) { display: none; }
     #txList .tr-acts, #goalsGrid .tr-acts { padding-left: 0; }
     #txList .am small { display: none; }
     /* Long texte et long bouton : l'un sous l'autre. */
@@ -1368,6 +1381,7 @@
      menu repliable » dans le CSS) : bouton ☰ qui ouvre le menu latéral. -->
 <div class="mobile-topbar">
   <button type="button" class="menu-btn" id="menuToggle" aria-label="Ouvrir le menu" aria-controls="appSidebar" aria-expanded="false">☰</button>
+  <button type="button" class="topbar-back" id="topbarBack" aria-label="Retour aux paramètres" hidden>←</button>
   <div class="topbar-brand"><strong id="topbarViewTitle">Accueil</strong><span id="topbarSub" hidden></span></div>
   <button type="button" class="topbar-add" id="topbarAdd" hidden></button>
   <img class="topbar-logo" src="icons/icon-192.png" alt="" width="40" height="40">
@@ -2907,6 +2921,19 @@
       </div>
     </div>
     </div>
+    <button type="button" class="ver-foot" id="openNews"><b id="versionLabel">POOSSER</b><span id="versionDate"></span><span class="ver-link">Voir les nouveautés</span></button>
+  </section>
+
+  <!-- Nouveautés : contenu dans NOUVEAUTES, ouvert depuis le bas de Paramètres. -->
+  <section class="view" id="view-nouveautes" data-title="Nouveautés">
+    <div class="page-head">
+      <div>
+        <h1>Nouveautés</h1>
+        <p>Ce qui a changé dans POOSSER, version après version.</p>
+      </div>
+      <button type="button" class="btn btn-ghost" id="backFromNews">← Retour</button>
+    </div>
+    <div id="newsList"></div>
   </section>
 
 </main>
@@ -3570,7 +3597,7 @@ const ZONES_TRADUITES = ['authScreen'];
 // qu'aux textes FIXES relevés au démarrage, avant toute donnée. Une note
 // « Transport » écrite par la personne ne doit jamais être traduite.
 const ZONES_APPLI = ['appSidebar', 'mobileTabbar', 'view-dashboard', 'view-transactions', 'view-comptes', 'view-budget', 'view-stats',
-  'view-epargne', 'view-jour', 'view-planner', 'view-abonnement', 'view-parametres',
+  'view-epargne', 'view-jour', 'view-planner', 'view-abonnement', 'view-parametres', 'view-nouveautes',
   'view-projets', 'view-tontine', 'view-assistant', 'tontineDialog', 'caisseDialog', 'caisseProjetDialog', 'planDialog', 'catDialog', 'savingsDialog', 'pinDialog', 'delAccDialog'];
 const TEXTES_EN = {
   "Où va votre argent": "Where your money goes",
@@ -5183,6 +5210,20 @@ const TEXTES_EN = {
   "Votre façon de classer": "How you sort things",
   "Un problème, une question, une idée": "A problem, a question, an idea",
   "Efface toutes vos données": "Deletes all your data",
+  "Vos catégories": "Your categories",
+  "Écrans plus simples": "Simpler screens",
+  "Français ou anglais": "French or English",
+  "Notez le soir vos dépenses et vos entrées du lendemain.": "In the evening, note tomorrow's expenses and income.",
+  "Mettez de l'argent de côté pour un projet depuis un de vos comptes.": "Set money aside for a project from one of your accounts.",
+  "Créez et renommez vos catégories et vos rubriques dans Paramètres.": "Create and rename your categories and sections in Settings.",
+  "L'accueil, les comptes et le budget se lisent plus vite sur téléphone.": "Home, accounts and budget are quicker to read on a phone.",
+  "Choisissez votre langue dans Paramètres.": "Choose your language in Settings.",
+  "Nouveautés": "What's new",
+  "Voir les nouveautés": "See what's new",
+  "Ce qui a changé dans POOSSER, version après version.": "What has changed in POOSSER, version by version.",
+  "POOSSER, version {numero}": "POOSSER, version {numero}",
+  "Version {numero}": "Version {numero}",
+  "Retour aux paramètres": "Back to settings",
 };
 let langue = storageGet(LANGUE_KEY) === 'en' ? 'en' : 'fr';
 // Texte affiché -> sa source, pour retraduire ce qui est déjà à l'écran
@@ -5259,6 +5300,7 @@ function redessinerDansLaLangue(){
   renderPlanBadge();
   renderSubscription();
   renderParametresProfil();
+  renderVersion();
   if(document.getElementById('view-parametres').classList.contains('active')) renderParametresAppareils();
   if(document.getElementById('budgetWizardCard').style.display !== 'none'){ renderWizardRows(); renderWizardTotals(); }
   renderAll();
@@ -6674,6 +6716,8 @@ function switchToView(viewName){
     if(libelle) title.textContent = libelle;
   }
   document.body.dataset.view = viewName;
+  document.getElementById('topbarBack').hidden = viewName !== 'nouveautes';
+  if(viewName === 'parametres' || viewName === 'nouveautes') renderVersion();
   renderTopbarHome();
   renderTopbarAdd();
   placeBudgetNote(viewName);
@@ -6736,6 +6780,37 @@ document.querySelectorAll('#mobileTabbar [data-tab-view]').forEach(t=> t.addEven
 document.getElementById('tabQuickAdd').addEventListener('click', openQuickAdd);
 document.getElementById('dashQuickAdd').addEventListener('click', openQuickAdd);
 document.getElementById('tabMenu').addEventListener('click', ()=> setMobileNavOpen(true));
+
+/* ===================== VERSION ET NOUVEAUTÉS =====================
+   La première ligne de la liste est la version en cours : c'est elle qui
+   s'affiche en bas de Paramètres et qui part avec « Votre avis ».
+   À chaque mise en ligne visible : ajouter une version EN HAUT, les textes
+   anglais dans TEXTES_EN, et le même numéro dans package.json.
+   0.9 = testeurs, 1.0 = lancement public, 1.1 = nouveauté, 1.1.1 = correction. */
+const NOUVEAUTES = [
+  { version: '0.9', date: '2026-12-30', points: [
+    ['calendar', '--s1', 'Ma journée', "Notez le soir vos dépenses et vos entrées du lendemain."],
+    ['wallet', '--s2', 'Caisse du projet', "Mettez de l'argent de côté pour un projet depuis un de vos comptes."],
+    ['tag', '--s7', 'Vos catégories', "Créez et renommez vos catégories et vos rubriques dans Paramètres."],
+    ['star', '--s4', 'Écrans plus simples', "L'accueil, les comptes et le budget se lisent plus vite sur téléphone."],
+    ['message', '--s5', 'Français ou anglais', "Choisissez votre langue dans Paramètres."],
+  ] },
+];
+const VERSION_APPLI = NOUVEAUTES[0].version;
+function dateVersion(iso){ return new Date(iso + 'T12:00:00').toLocaleDateString(localeDate(), { day: 'numeric', month: 'long', year: 'numeric' }); }
+function renderVersion(){
+  document.getElementById('versionLabel').textContent = trad('POOSSER, version {numero}', { numero: VERSION_APPLI });
+  document.getElementById('versionDate').textContent = dateVersion(NOUVEAUTES[0].date);
+  document.getElementById('newsList').innerHTML = NOUVEAUTES.map(n => `<div class="home-box news-box">
+    <div class="news-top"><h2>${escapeHtml(trad('Version {numero}', { numero: n.version }))}</h2><small>${escapeHtml(dateVersion(n.date))}</small></div>
+    ${n.points.map(([ic, couleur, titre, texte]) => `<div class="hr">${iconTile(ic, `var(${couleur})`)}<span class="w"><b>${escapeHtml(trad(titre))}</b><small>${escapeHtml(trad(texte))}</small></span></div>`).join('')}
+  </div>`).join('');
+}
+function ouvrirNouveautes(){ switchToView('nouveautes'); window.scrollTo(0, 0); }
+function fermerNouveautes(){ switchToView('parametres'); document.getElementById('openNews').scrollIntoView({ block: 'center' }); }
+document.getElementById('openNews').addEventListener('click', ouvrirNouveautes);
+document.getElementById('backFromNews').addEventListener('click', fermerNouveautes);
+document.getElementById('topbarBack').addEventListener('click', fermerNouveautes);
 
 /* ===================== MON ABONNEMENT =====================
  * L'écran lit GET /api/subscription. Tout ce qu'il affiche (limites grisées,
@@ -11300,6 +11375,7 @@ document.getElementById('setFeedbackForm').addEventListener('submit', async (e)=
       kind: document.getElementById('setFeedbackKind').value,
       message,
       contactOk: document.getElementById('setFeedbackContact').checked,
+      appVersion: VERSION_APPLI,
     }});
     document.getElementById('setFeedbackForm').reset();
     msg.textContent = '';
