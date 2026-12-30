@@ -3188,7 +3188,7 @@
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/jspdf-autotable-3.8.2.min.js"></script>
 <script src="vendor/xlsx-0.18.5.full.min.js"></script>
-<script src="decor-fete.js"></script>
+<script src="decor-fete.js?v=2"></script>
 
 <script>
 /* ===================== DATA MODEL (in-memory) ===================== */
@@ -5864,10 +5864,11 @@ async function loadAnnouncements(){
         el.remove();
         if(!bar.children.length) bar.hidden = true;
       };
-      // Annonce de fête : carte décorée (decor-fete.js). Si ce fichier manque
-      // (hors connexion), l'annonce s'affiche comme un message ordinaire.
-      if(a.decor && window.feteCarte){
-        const fete = window.feteCarte({ decor: a.decor, title: a.title, message: a.message, signature: trad("L'équipe POOSSER"), closeLabel: trad('Masquer ce message'), onClose: masquer });
+      const titreAnnonce = a.title || (a.level === 'maintenance' ? 'Maintenance' : trad("Message de l'équipe POOSSER"));
+      // Même carte pour toutes les annonces (decor-fete.js), décorée pour une
+      // fête. Si ce fichier manque (hors connexion), carte simple ci-dessous.
+      if(window.feteCarte){
+        const fete = window.feteCarte({ decor: a.decor || a.level, title: titreAnnonce, message: a.message, signature: trad("L'équipe POOSSER"), closeLabel: trad('Masquer ce message'), onClose: masquer });
         fete.setAttribute('role', 'status');
         bar.appendChild(fete);
         continue;
@@ -5878,7 +5879,7 @@ async function loadAnnouncements(){
       card.style.cssText = 'margin-bottom:14px; display:flex; gap:12px; align-items:flex-start; justify-content:space-between; border-left:4px solid ' + (a.level === 'maintenance' ? 'var(--accent)' : 'var(--primary)') + ';';
       const txt = document.createElement('div');
       const titre = document.createElement('strong');
-      titre.textContent = a.level === 'maintenance' ? 'Maintenance' : a.title || trad('Message de l\'équipe POOSSER');
+      titre.textContent = titreAnnonce;
       const corps = document.createElement('div');
       corps.className = 'sub'; corps.style.marginTop = '2px'; corps.textContent = a.message;
       txt.append(titre, corps);

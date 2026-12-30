@@ -106,15 +106,17 @@ vérifient sur Render.
 
 ## Fenêtre « Annonces dans l'application »
 
-- Dans /admin : écrire un message (280 caractères), type Information ou
+- Dans /admin : écrire un titre (40 caractères) et un message (280 caractères), type Information ou
   Maintenance, durée de 1 à 30 jours ; « Arrêter maintenant » à tout moment.
   Publication et arrêt inscrits au journal. Table `announcements`, migration 042.
 - « Programmer » : jour et heure de publication (heure du Cameroun, un an au plus).
   L'annonce porte l'étiquette « Programmée », se modifie ou s'annule avant l'heure,
   puis apparaît et disparaît d'elle-même. Pas de tâche planifiée : la lecture
   compare `starts_at` à l'heure de la base. Une fois publiée, elle ne se modifie plus.
-- Type « Fête » : titre (40 caractères) et décor obligatoires (fleurs, feux d'artifice,
-  guirlande), avec aperçu. Colonnes `title` et `decor`, migration 053. Les dessins sont
+- Même carte pour tous les types : titre, message, signature, avec aperçu (migration 054).
+  Une ancienne annonce sans titre s'affiche avec « Message de l'équipe POOSSER » ou « Maintenance ».
+- Type « Fête » : décor en plus (fleurs, feux d'artifice,
+  guirlande). Colonnes `title` et `decor`, migration 053. Les dessins sont
   dans `public/app/decor-fete.js`, partagé par l'application et /admin.
 - Dans l'app : bandeau en haut, chargé après la connexion et au retour dans l'app (`GET /api/announcements`,
   3 au plus) ; une croix le masque sur cet appareil.
