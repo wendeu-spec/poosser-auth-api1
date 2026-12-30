@@ -985,6 +985,118 @@
   .mode-choice input[type="radio"] { width: auto; margin: 3px 0 0; flex: none; }
   .mode-choice .t { font-weight: 650; font-size: 13.5px; }
   .mode-choice .d { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* =====================================================================
+     STYLE ALLÉGÉ (30/12/2026) : un grand chiffre, une icône par catégorie,
+     des listes courtes. Pensé pour le téléphone, commun à toute l'appli.
+     ===================================================================== */
+  .home-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 24px 2px 8px; }
+  .home-head h2 { margin: 0; font-size: 17px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+  .home-box { background: var(--surface-1); border-radius: 20px; padding: 3px 16px; box-shadow: 0 1px 2px rgba(15,35,64,.05), 0 12px 26px -20px rgba(15,35,64,.35); }
+  .home-box.pad { padding: 16px; }
+  [data-theme="dark"] .home-box, [data-theme="dark"] .acc-chip { box-shadow: inset 0 0 0 1px var(--border); }
+  .home-cols > div { min-width: 0; }
+
+  .ic-tile { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 14px; color: var(--c); background: color-mix(in srgb, var(--c) 13%, var(--surface-1)); }
+  .ic-tile svg { width: 21px; height: 21px; }
+
+  /* Une ligne : icône, texte, montant ou bouton. */
+  .hr { display: flex; align-items: center; gap: 13px; width: 100%; padding: 12px 0; border: 0; background: none; text-align: left; font: inherit; color: var(--text-primary); }
+  button.hr { cursor: pointer; }
+  .hr + .hr { border-top: 1px solid var(--grid); }
+  .hr .w { flex: 1; min-width: 0; }
+  .hr .w > b { display: block; font-size: 15.5px; font-weight: 600; overflow-wrap: anywhere; }
+  .hr .w > small { display: block; margin-top: 1px; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+  .hr .w > small strong { font-weight: 600; font-size: 14px; color: var(--text-primary); white-space: nowrap; }
+  .hr .w > small strong.amt-pos { color: var(--in); }
+  .hr em { font-style: normal; }
+  .hr .late { color: var(--out); font-weight: 600; }
+  .hr .w > small.late { color: var(--out); }
+  .hr .w > small.near { color: #96630a; font-weight: 600; }
+  [data-theme="dark"] .hr .w > small.near { color: var(--warning); }
+  .hr .wm-top { align-items: baseline; font-size: 15.5px; }
+  .hr .wm-bar { height: 7px; margin: 7px 0 3px; }
+  .am { font-family: var(--font-num); font-size: 15.5px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .am small { font-size: 11px; font-weight: 500; color: var(--text-muted); letter-spacing: 0; }
+  .am.in { color: var(--in); }
+  .am.neg { color: var(--out); }
+  .pay { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 13px; background: var(--primary-soft); color: color-mix(in srgb, var(--primary) 82%, var(--text-primary)); font: 600 14px var(--font-ui); white-space: nowrap; cursor: pointer; }
+  .pay:disabled { opacity: .6; }
+
+  .day-sum { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 12px 0 2px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+  .home-box .day-other { margin: 0; padding: 13px 0; border-top: 1px solid var(--grid); text-align: left; }
+  .day-rest { margin: 0; padding: 12px 0; border-top: 1px solid var(--grid); font-size: 13px; color: var(--text-muted); }
+  .home-box .day-warn { margin: 6px 0 12px; }
+
+  .home-note { display: flex; align-items: center; margin: 16px 0 0; border-radius: 18px; background: color-mix(in srgb, var(--accent) 11%, var(--surface-1)); }
+  .home-note[hidden] { display: none; }
+  .home-note svg { width: 20px; height: 20px; flex: none; color: var(--text-muted); }
+  .home-note .note-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 9px 12px 9px 14px; border: 0; background: none; text-align: left; font: 600 14.5px var(--font-ui); color: var(--text-primary); cursor: pointer; }
+  .home-note .i { display: grid; }
+  .home-note .i svg { color: var(--accent); }
+  .home-note .t { flex: 1; min-width: 0; }
+  .home-note .t small { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); }
+  .home-note .note-x { display: grid; place-items: center; width: 46px; min-height: 52px; border: 0; border-left: 1px solid var(--border); background: none; cursor: pointer; }
+  #view-budget > .home-note { margin: 0 0 16px; }
+
+  .acc-strip { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding-bottom: 12px; margin-bottom: -12px; }
+  .acc-strip::-webkit-scrollbar { display: none; }
+  .acc-chip { flex: 0 0 auto; min-width: 148px; max-width: 220px; display: flex; flex-direction: column; align-items: flex-start; padding: 14px; border: 0; border-radius: 20px; background: var(--surface-1); box-shadow: 0 1px 2px rgba(15,35,64,.05), 0 12px 26px -20px rgba(15,35,64,.35); text-align: left; font: inherit; color: var(--text-primary); cursor: pointer; scroll-snap-align: start; scroll-margin-left: 16px; }
+  .acc-chip .ic-tile { width: 36px; height: 36px; border-radius: 12px; }
+  .acc-chip .ic-tile svg { width: 19px; height: 19px; }
+  .acc-chip .n { max-width: 100%; margin: 10px 0 2px; font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button.hr:focus-visible, .pay:focus-visible, .acc-chip:focus-visible, .note-main:focus-visible, .note-x:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 12px; }
+
+  /* Le grand chiffre */
+  .dash-hero { gap: 0; margin-bottom: 0; background: radial-gradient(110% 130% at 100% 100%, rgba(47,123,224,.55), transparent 62%), #0c2340; box-shadow: none; }
+  [data-theme="dark"] .dash-hero { background: radial-gradient(110% 130% at 100% 100%, rgba(47,123,224,.42), transparent 62%), #071020; }
+  .dash-hero .lbl { font-size: 13.5px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+  .dash-hero .big { font-size: clamp(32px, 9.6vw, 40px); margin: 5px 0 7px; letter-spacing: -.03em; }
+  .dash-hero .big small { font-size: 17px; font-weight: 600; letter-spacing: 0; color: #b9cbe6; }
+  .dash-hero .line { font-size: 13.5px; color: #dbe6f6; margin-top: 2px; }
+  .dash-hero .stats { grid-template-columns: 1fr 1fr; margin-top: 18px; }
+  .dash-hero .stats > div { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.09); }
+  .dash-hero .stats span { min-width: 0; }
+  .dash-hero .stats i { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 11px; }
+  .dash-hero .stats i.in { background: rgba(52,201,147,.2); color: #5fe0b0; }
+  .dash-hero .stats i.out { background: rgba(255,138,92,.2); color: #ffa585; }
+  .dash-hero .stats svg { width: 18px; height: 18px; }
+  .dash-hero .stats small { font-size: 12.5px; margin: 0; }
+  .dash-hero .stats b small { display: inline; font-size: 10.5px; font-weight: 500; }
+
+  .dash-hero .big small { white-space: nowrap; }
+  /* Une note ou un titre très long ne doit pas étirer la liste. */
+  .hr .w > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .topbar-logo { display: none; border-radius: 13px; margin-left: auto; }
+  @media (max-width: 900px) {
+    /* Le menu s'ouvre depuis la barre du bas : pas de deuxième bouton en haut. */
+    .mobile-topbar { min-height: 60px; padding: 10px 18px; }
+    .mobile-topbar .menu-btn { display: none; }
+    .topbar-brand strong { font-size: 20px; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .topbar-brand span { font-size: 13px; }
+    body:not([data-view]) .topbar-logo, body[data-view="dashboard"] .topbar-logo { display: block; }
+    /* Le nom de la rubrique est déjà dans la barre du haut : le titre de la
+       page ne reste que pour les lecteurs d'écran. */
+    :is(#view-dashboard, #accountListState, #projectListState, #view-budget, #view-epargne, #view-planner, #view-assistant, #view-stats, #view-abonnement, #view-parametres) > .page-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #view-dashboard > .page-head, #view-stats > .page-head { display: contents; }
+    .dash-hero { margin: -18px -16px 0; padding: 6px 18px 24px; border-radius: 0 0 28px 28px; }
+    #announcementsBar:not([hidden]) ~ #view-dashboard .dash-hero { margin-top: 0; border-radius: 24px; margin-inline: 0; padding-top: 18px; }
+    .acc-strip { margin-inline: -16px; padding-inline: 16px; }
+    .home-cols { gap: 0; margin: 0; }
+    .dash-hero .stats b small { display: none; }
+    #guideBox .card { margin: 16px 0 0; }
+    main { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (max-width: 370px) {
+    .dash-hero .stats i { display: none; }
+    .dash-hero .stats small { font-size: 11.5px; }
+  }
+  @media (min-width: 901px) {
+    .dash-hero { padding: 24px 26px; }
+    .dash-hero .stats { max-width: 460px; }
+    .home-cols { gap: 20px; grid-template-columns: 1fr 1fr; }
+    #guideBox .card { margin-top: 18px; }
+  }
 </style>
 </head>
 <body>
@@ -1194,7 +1306,8 @@
      menu repliable » dans le CSS) : bouton ☰ qui ouvre le menu latéral. -->
 <div class="mobile-topbar">
   <button type="button" class="menu-btn" id="menuToggle" aria-label="Ouvrir le menu" aria-controls="appSidebar" aria-expanded="false">☰</button>
-  <div class="topbar-brand"><strong>POOSSER</strong><span id="topbarViewTitle">Accueil</span></div>
+  <div class="topbar-brand"><strong id="topbarViewTitle">Accueil</strong><span id="topbarSub" hidden></span></div>
+  <img class="topbar-logo" src="icons/icon-192.png" alt="" width="40" height="40">
 </div>
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -1239,67 +1352,44 @@
        l'espace administrateur. Une croix les masque sur cet appareil. -->
   <div id="announcementsBar" hidden></div>
 
-  <!-- Bannière de rappel pour la proposition automatique de budget mensuel
-       (reprise du mois précédent) — visible sur toutes les vues tant qu'une
-       proposition "pending" existe, voir budgetProposalService.ts côté
-       serveur et le bloc JS "PROPOSITION AUTOMATIQUE DE BUDGET MENSUEL"
-       plus bas dans ce fichier. -->
-  <div class="card" id="budgetProposalBanner" style="display:none; margin-bottom:18px; border-left:4px solid var(--accent,#b8860b);">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <div>
-        <strong>📋 Budget de <span id="budgetProposalMonthLabel"></span> prêt à valider</strong>
-        <div class="sub">Repris de votre mois précédent — entièrement modifiable avant validation définitive.</div>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" id="budgetProposalReview">Vérifier et valider</button>
-        <button type="button" class="btn btn-ghost" id="budgetProposalDismiss">Ignorer ce mois</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ================= DASHBOARD ================= -->
   <section class="view active" id="view-dashboard">
     <div class="page-head">
       <div>
         <h1>Accueil</h1>
-        <p>Bonjour 👋 — voici la situation financière du mois en cours.</p>
-      </div>
+              </div>
       <button type="button" class="btn btn-primary" id="dashQuickAdd">+ Nouvelle opération</button>
     </div>
 
     <div class="dash-hero" id="dashTiles" aria-live="polite"></div>
 
+    <!-- Proposition automatique de budget mensuel (reprise du mois précédent),
+         tant qu'une proposition "pending" existe (voir budgetProposalService.ts
+         et le bloc JS "PROPOSITION AUTOMATIQUE DE BUDGET MENSUEL"). Déplacée
+         dans Budget quand on ouvre cette rubrique (voir placeBudgetNote). -->
+    <div class="home-note" id="budgetProposalBanner" hidden>
+      <button type="button" class="note-main" id="budgetProposalReview"></button>
+      <button type="button" class="note-x" id="budgetProposalDismiss" aria-label="Ignorer ce mois"></button>
+    </div>
+
     <div id="guideBox"></div>
 
-    <div class="card" id="dayCard" style="margin-bottom:18px; display:none;"></div>
+    <div id="dayCard" style="display:none;"></div>
 
-    <div class="card" id="remindersCard" style="margin-bottom:18px; display:none;"></div>
+    <div id="remindersCard" style="display:none;"></div>
 
     <div id="dashAlerts"></div>
 
-    <div class="grid-2">
-      <div class="card">
-        <div class="wm-head"><h3>Où va mon argent</h3><button type="button" class="wm-link" id="dashWhereAll">Voir tout ›</button></div>
-        <div id="dashWhere"></div>
-      </div>
-      <div class="card">
-        <div class="wm-head"><h3>Dernières opérations</h3><button type="button" class="wm-link" id="dashRecentAll">Voir tout ›</button></div>
-        <div class="tx-list" id="recentTxList"></div>
-      </div>
-    </div>
+    <div id="dashAccountsCard"></div>
 
-    <div class="card" id="dashAccountsCard" style="margin-bottom:18px;"></div>
-
-    <div class="grid-2">
-      <div class="card" id="weeklySummaryCard"></div>
-      <div class="card">
-        <h3>Revenus vs Dépenses</h3>
-        <div class="sub" id="revDepSubLabel">6 derniers mois, en FCFA</div>
-        <div class="top-legend">
-          <div class="legend-row"><span class="swatch" style="background:var(--in)"></span><span class="lname">Revenus</span></div>
-          <div class="legend-row"><span class="swatch" style="background:var(--out)"></span><span class="lname">Dépenses</span></div>
-        </div>
-        <div class="chart-wrap" id="barChartWrap"></div>
+    <div class="grid-2 home-cols">
+      <div>
+        <div class="home-head"><h2>Où va mon argent</h2><button type="button" class="wm-link" id="dashWhereAll">Voir tout ›</button></div>
+        <div class="home-box" id="dashWhere"></div>
+      </div>
+      <div>
+        <div class="home-head"><h2>Dernières opérations</h2><button type="button" class="wm-link" id="dashRecentAll">Voir tout ›</button></div>
+        <div class="home-box" id="recentTxList"></div>
       </div>
     </div>
   </section>
@@ -2384,9 +2474,22 @@
     <div class="card" id="whereListCard" style="margin-bottom:18px;"></div>
 
     <button type="button" class="card wm-more" id="statsDetailToggle" aria-expanded="false" aria-controls="statsDetail">
-      <span><b>Analyses détaillées</b><small>Score, tendances, projections, projets</small></span><i aria-hidden="true">›</i>
+      <span><b>Analyses détaillées</b><small>Semaine, 6 derniers mois, tendances, projets</small></span><i aria-hidden="true">›</i>
     </button>
     <div id="statsDetail" hidden>
+
+    <div class="grid-2">
+      <div class="card" id="weeklySummaryCard"></div>
+      <div class="card">
+        <h3>Revenus vs Dépenses</h3>
+        <div class="sub" id="revDepSubLabel">6 derniers mois, en FCFA</div>
+        <div class="top-legend">
+          <div class="legend-row"><span class="swatch" style="background:var(--in)"></span><span class="lname">Revenus</span></div>
+          <div class="legend-row"><span class="swatch" style="background:var(--out)"></span><span class="lname">Dépenses</span></div>
+        </div>
+        <div class="chart-wrap" id="barChartWrap"></div>
+      </div>
+    </div>
 
     <div class="card" id="statsHealthScoreCard" style="margin-bottom:18px;"></div>
 
@@ -3117,6 +3220,49 @@ function categoryColor(name){
   const custom = state.customCategories.find(c=>c.name===name);
   return custom ? custom.color : '#9a988f';
 }
+// Icônes Lucide (licence ISC, © Lucide Contributors, https://lucide.dev/license),
+// dessinées dans la page : aucune image à charger.
+const ICONS = {
+  food: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7"/>',
+  bus: '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2s-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  health: '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/><path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+  school: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+  fun: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
+  group: '<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  bank: '<path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/>',
+  fee: '<line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  other: '<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/>',
+  cash: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+  shop: '<path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/>',
+  work: '<path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/>',
+  tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  pig: '<path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"/><path d="M16 10h.01"/><path d="M2 8v1a2 2 0 0 0 2 2h1"/>',
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  into: '<path d="M17 7 7 17"/><path d="M17 17H7V7"/>',
+  out: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+  check: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  next: '<path d="m9 18 6-6-6-6"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  warn: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+};
+function icon(name){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+}
+const CATEGORY_ICONS = { "Alimentation": 'food', "Transport": 'bus', "Logement": 'home', "Santé": 'health', "Éducation": 'school', "Loisirs": 'fun',
+  "Tontine": 'group', "Frais Mobile Money": 'fee', "Frais bancaires": 'fee', "Frais": 'fee', "Autres": 'other', "Salaire": 'cash', "Commerce": 'shop', "Freelance": 'work' };
+const ACCOUNT_ICONS = { especes: ['cash', 'var(--s3)'], mobile_money: ['phone', 'var(--s2)'], banque: ['bank', 'var(--s1)'], epargne: ['pig', 'var(--s5)'], projet: ['folder', 'var(--s1)'], tontine: ['group', 'var(--s7)'] };
+function iconTile(name, color){ return `<span class="ic-tile" style="--c:${escapeHtml(color)}">${icon(name)}</span>`; }
+function categoryTile(category, type){
+  const base = Object.hasOwn(CATEGORY_ICONS, category);
+  return iconTile(base ? CATEGORY_ICONS[category] : 'tag', type === 'revenu' ? 'var(--in)' : categoryColor(category));
+}
+function accountTile(a){ return iconTile(...(ACCOUNT_ICONS[a.type] || ['wallet', 'var(--s4)'])); }
+/** Montant dont la devise est écrite en petit : le chiffre se lit d'abord. */
+function fmtHtml(n){ return escapeHtml(fmt(n)).replace(/(\s)([^\s\d]+)$/, '$1<small>$2</small>'); }
+
 function mapCategoryFromApi(c){
   return { id: c.id, name: c.name, color: c.color };
 }
@@ -3345,7 +3491,7 @@ const ZONES_TRADUITES = ['authScreen'];
 // Écrans qui affichent des données (notes, noms de comptes…) : on n'y touche
 // qu'aux textes FIXES relevés au démarrage, avant toute donnée. Une note
 // « Transport » écrite par la personne ne doit jamais être traduite.
-const ZONES_APPLI = ['appSidebar', 'mobileTabbar', 'budgetProposalBanner', 'view-dashboard', 'view-transactions', 'view-comptes', 'view-budget', 'view-stats',
+const ZONES_APPLI = ['appSidebar', 'mobileTabbar', 'view-dashboard', 'view-transactions', 'view-comptes', 'view-budget', 'view-stats',
   'view-epargne', 'view-jour', 'view-planner', 'view-abonnement', 'view-parametres',
   'view-projets', 'view-tontine', 'view-assistant', 'tontineDialog', 'caisseDialog', 'caisseProjetDialog', 'planDialog', 'catDialog', 'savingsDialog', 'pinDialog', 'delAccDialog'];
 const TEXTES_EN = {
@@ -3481,13 +3627,24 @@ const TEXTES_EN = {
   "Ouvrir le menu": "Open the menu",
   "Fermer le menu": "Close the menu",
   "📋 Budget de": "📋 Budget for",
-  "prêt à valider": "ready to confirm",
-  "Repris de votre mois précédent — entièrement modifiable avant validation définitive.": "Copied from your previous month. You can change everything before you confirm.",
-  "Vérifier et valider": "Check and confirm",
   "Ignorer ce mois": "Skip this month",
-  "Bonjour 👋 — voici la situation financière du mois en cours.": "Hello 👋 Here is how your money stands this month.",
   "+ Nouvelle opération": "+ New transaction",
   "Voir tout ›": "See all ›",
+  "Bonjour": "Hello",
+  "Bonjour {prenom}": "Hello {prenom}",
+  "Disponible sur vos comptes": "Available in your accounts",
+  "et {montant} mis de côté pour vos objectifs": "and {montant} set aside for your goals",
+  "Votre budget de {mois} est prêt": "Your {mois} budget is ready",
+  "Ignorer le budget de {mois} ?": "Skip the {mois} budget?",
+  "Vos limites actuelles ne changent pas.": "Your current limits do not change.",
+  "{montant} à payer": "{montant} to pay",
+  "Dans la semaine": "This week",
+  "Hier": "Yesterday",
+  "Limite presque atteinte": "Limit almost reached",
+  "Limite dépassée": "Over the limit",
+  "Limite presque atteinte ou dépassée : {noms}": "Limit almost reached or passed: {noms}",
+  "Limites presque atteintes ou dépassées : {noms}": "Limits almost reached or passed: {noms}",
+  "Semaine, 6 derniers mois, tendances, projets": "Week, last 6 months, trends, projects",
   "Dernières opérations": "Latest transactions",
   "Revenus vs Dépenses": "Income vs expenses",
   "6 derniers mois, en FCFA": "Last 6 months, in FCFA",
@@ -3659,16 +3816,9 @@ const TEXTES_EN = {
   "Aujourd'hui": "Today",
   "✓ Reçu": "✓ Received",
   "✓ Payé": "✓ Paid",
-  "Cotisation tontine · par membre": "Njangi contribution · per member",
   "Voir": "View",
-  "🔔 À confirmer": "🔔 To confirm",
-  "Échéances à venir : un geste enregistre le mouvement sur le bon compte.": "Coming up: one tap records it on the right account.",
-  "Échéances et cotisations à venir : un geste enregistre le mouvement sur le bon compte.": "Payments and contributions coming up: one tap records them on the right account.",
   "{montant} que vos tontines vous doivent": "{montant} owed to you by your njangi groups",
   "{montant} qu'il vous reste à cotiser": "{montant} you still have to contribute",
-  "Disponible · {n} compte(s)": "Available · {n} account(s)",
-  "{montant} depuis le {date}": "{montant} since {date}",
-  "{total} sur vos comptes − {epargne} réservé(s) pour vos objectifs": "{total} in your accounts − {epargne} set aside for your goals",
   "{montant} en plus dans les caisses de vos projets": "{montant} more in your project funds",
   "Entrées du mois": "Money in this month",
   "Sorties du mois": "Money out this month",
@@ -3676,9 +3826,6 @@ const TEXTES_EN = {
   "Frais payés": "Fees paid",
   "ce mois-ci": "this month",
   "{n} mouvement(s)": "{n} transaction(s)",
-  "{n} objectif(s)": "{n} goal(s)",
-  "{n} budget(s) proche(s) ou dépassé(s)": "{n} budget(s) near or over the limit",
-  "Consultez le module Budget pour ajuster.": "Open Budget to adjust.",
   "Dire combien vous avez": "Say how much you have",
   "Espèces, Mobile Money, banque": "Cash, Mobile Money, bank",
   "Noter une première dépense": "Record a first expense",
@@ -3712,9 +3859,6 @@ const TEXTES_EN = {
   "Aucune dépense notée ce mois-ci.": "No expenses recorded this month.",
   "Aucune opération pour le moment.": "No transactions yet.",
   "Mes comptes": "My accounts",
-  "Disponible au total :": "Available in total:",
-  "({total} − {epargne} réservé(s))": "({total} − {epargne} set aside)",
-  "Gérer les comptes": "Manage accounts",
   "Voir le détail de ce compte": "See this account in detail",
   "⚙ Gérer mes catégories…": "⚙ Manage my categories…",
   "+ Ajouter une catégorie…": "+ Add a category…",
@@ -3973,7 +4117,6 @@ const TEXTES_EN = {
   "Attention :": "Careful:",
   "pensez à ajuster vos dépenses ou votre limite.": "think about adjusting your spending or your limit.",
   "Analyses détaillées": "Detailed analysis",
-  "Score, tendances, projections, projets": "Score, trends, projections, projects",
   "Aucun revenu noté ce mois-ci.": "No income recorded this month.",
   "Aucun revenu noté ce mois-là.": "No income recorded that month.",
   "sur {montant} reçus.": "out of {montant} received.",
@@ -4275,9 +4418,6 @@ const TEXTES_EN = {
   "Il reste {montant} à payer aujourd'hui, non compté ici.": "You still have {montant} to pay today, not counted here.",
   "Payé {paye} sur {prevu} prévus": "Paid {paye} of {prevu} planned",
   "+ {montant} attendus": "+ {montant} expected",
-  "{n} dépense(s)": "{n} expense(s)",
-  "Voir ma fiche de demain": "See my sheet for tomorrow",
-  "Voir ma liste du jour": "See today's list",
   "Préparer ma journée de demain": "Plan my day tomorrow",
   "Notez ce que vous paierez demain : taxi, marché, facture… POOSSER vérifie si vous aurez assez.": "Note what you will pay tomorrow: taxi, market, a bill… POOSSER checks you will have enough.",
   "Aujourd'hui : encore {montant} à payer ›": "Today: {montant} still to pay ›",
@@ -6422,11 +6562,34 @@ function switchToView(viewName){
       : trad(vue?.dataset.title || '');
     if(libelle) title.textContent = libelle;
   }
+  document.body.dataset.view = viewName;
+  renderTopbarHome();
+  placeBudgetNote(viewName);
   document.querySelectorAll('#mobileTabbar [data-tab-view]').forEach(t=>t.classList.toggle('on', t.dataset.tabView===viewName));
   setMobileNavOpen(false);
   // Les appareils connectés se lisent au serveur : on les rafraîchit à
   // l'ouverture de l'onglet plutôt qu'à chaque rendu général.
   if(viewName === 'parametres' && typeof renderParametres === 'function') renderParametres();
+}
+
+// Téléphone : sur l'accueil, la barre du haut dit bonjour et donne la date ;
+// ailleurs elle porte seulement le nom de la rubrique.
+function renderTopbarHome(){
+  const home = (document.body.dataset.view || 'dashboard') === 'dashboard';
+  const sub = document.getElementById('topbarSub');
+  sub.hidden = !home;
+  if(!home) return;
+  const full = document.getElementById('view-dashboard').classList.contains('guide-full');
+  const first = session.user && session.user.firstName;
+  document.getElementById('topbarViewTitle').textContent = full ? 'POOSSER' : first ? trad('Bonjour {prenom}', { prenom: first }) : trad('Bonjour');
+  const jour = new Date().toLocaleDateString(localeDate(), { weekday: 'long', day: 'numeric', month: 'long' });
+  sub.textContent = jour.charAt(0).toUpperCase() + jour.slice(1);
+}
+// Le rappel « budget prêt » n'a sa place que sur l'accueil et dans Budget.
+function placeBudgetNote(viewName){
+  const note = document.getElementById('budgetProposalBanner');
+  const after = viewName === 'budget' ? document.querySelector('#view-budget .page-head') : document.getElementById('dashTiles');
+  if(note.previousElementSibling !== after) after.after(note);
 }
 
 // « + » (barre d'onglets) et « + Nouvelle opération » (tableau de bord) :
@@ -7311,31 +7474,20 @@ function renderRemindersCard(){
   card.style.display = '';
 
   const eventRows = dueEvents.map(ev => {
-    const st = eventStatusInfo(ev);
-    const when = ev.date.split('-').reverse().slice(0,2).join('/');
-    return `<div class="due-row">
-      <div class="due-main">
-        <div class="due-title">${ev.recurrence ? '🔁 ' : ''}${escapeHtml(ev.title)} <span class="status-tag status-${st.cls}">${when}</span></div>
-        <div class="due-meta">${escapeHtml(libelleCategorie(ev.category))} · ${escapeHtml(eventAccountLabel(ev))}</div>
-      </div>
-      <div class="due-amt ${ev.type==='revenu'?'amt-pos':'amt-neg'}">${ev.type==='revenu'?'+':'−'} ${fmt(ev.amount)}</div>
-      <button type="button" class="btn btn-primary due-btn" data-confirm-event="${ev.id}">${ev.type==='revenu' ? trad('✓ Reçu') : trad('✓ Payé')}</button>
+    return `<div class="hr">${categoryTile(ev.category, ev.type)}
+      <div class="w"><b>${escapeHtml(ev.title)}</b><small><strong${ev.type === 'revenu' ? ' class="amt-pos"' : ''}>${ev.type === 'revenu' ? '+ ' : ''}${fmt(ev.amount)}</strong> · <em>${escapeHtml(dayName(ev.date))}</em></small></div>
+      <button type="button" class="pay" data-confirm-event="${ev.id}">${ev.type === 'revenu' ? trad('✓ Reçu') : trad('✓ Payé')}</button>
     </div>`;
   }).join('');
 
-  const tontineRows = tontinesDue.map(({t, due}) => `<div class="due-row">
-      <div class="due-main">
-        <div class="due-title">🤝 ${escapeHtml(t.name)} <span class="status-tag status-${due.cls}">${due.label}</span></div>
-        <div class="due-meta">${trad('Cotisation tontine · par membre')}</div>
-      </div>
-      <div class="due-amt">${fmt(t.amount)}</div>
-      <button type="button" class="btn btn-ghost due-btn" data-goto-tontine="1">${trad('Voir')}</button>
+  const tontineRows = tontinesDue.map(({t, due}) => `<div class="hr">${iconTile('group', 'var(--s7)')}
+      <div class="w"><b>${escapeHtml(t.name)}</b><small><strong>${fmt(t.amount)}</strong> · <em${due.cls === 'critical' ? ' class="late"' : ''}>${due.label}</em></small></div>
+      <button type="button" class="pay" data-goto-tontine="1">${trad('Voir')}</button>
     </div>`).join('');
 
-  card.innerHTML = `
-    <h3>${trad('🔔 À confirmer')}</h3>
-    <div class="sub">${tontineOn ? trad('Échéances et cotisations à venir : un geste enregistre le mouvement sur le bon compte.') : trad('Échéances à venir : un geste enregistre le mouvement sur le bon compte.')}</div>
-    <div class="due-list">${eventRows}${tontineRows}</div>`;
+  card.innerHTML = `<div class="home-head"><h2>${trad('Dans la semaine')}</h2><button type="button" class="wm-link" data-goto-planner>${trad('Voir tout ›')}</button></div>
+    <div class="home-box">${eventRows}${tontineRows}</div>`;
+  card.querySelector('[data-goto-planner]').addEventListener('click', () => { switchToView('planner'); window.scrollTo(0, 0); });
 
   card.querySelectorAll('[data-confirm-event]').forEach(btn => btn.addEventListener('click', async () => {
     const ev = state.plannerEvents.find(e => e.id === btn.dataset.confirmEvent);
@@ -7420,7 +7572,7 @@ function dayName(iso, long){
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(localeDate(), { weekday: 'long', day: 'numeric', ...(long ? { month: 'long' } : {}) });
 }
-// Sous le disponible de l'accueil. Seuls les comptes qui composent ce chiffre
+// Au bas de la carte du jour. Seuls les comptes qui composent ce chiffre
 // sont comptés (pas la caisse d'un projet, par exemple).
 function dayForecastLine(dispo){
   const actifs = new Set(activeAccounts().map(a => a.id));
@@ -7428,21 +7580,18 @@ function dayForecastLine(dispo){
   const jour = dayInfo(0), demain = dayInfo(1);
   if(!demain.on.length) return '';
   const montant = fmt(dispo + net(jour) + net(demain));
-  return `<div class="trend" style="opacity:.8;">📅 ${jour.on.length
+  return `${jour.on.length
     ? trad("Après aujourd'hui et demain, il devrait rester {montant}", { montant })
-    : trad('Une fois demain passé, il devrait rester {montant}', { montant })}</div>`;
+    : trad('Une fois demain passé, il devrait rester {montant}', { montant })}`;
 }
 
-function dayRowHtml(info, { ev, late, off }, court){
+function dayRowHtml(info, { ev, late, off }){
   const today = info.offset === 0;
-  const meta = court && !today
-    ? trad(ev.recurrence ? RECURRENCE_LABELS[ev.recurrence] : 'Prévu une seule fois')
-    : [ev.recurrence ? trad(RECURRENCE_LABELS[ev.recurrence]) : '', libelleCompte(eventAccount(ev) || { name: '' })].filter(Boolean).join(' · ');
-  const action = court && !today ? '<span></span>'
-    : !today ? `<input type="checkbox" data-day-check="${ev.id}" ${off ? '' : 'checked'} aria-label="${escapeHtml(trad('Compter {nom} demain', { nom: ev.title }))}">`
+  const meta = [ev.recurrence ? trad(RECURRENCE_LABELS[ev.recurrence]) : '', libelleCompte(eventAccount(ev) || { name: '' })].filter(Boolean).join(' · ');
+  const action = !today ? `<input type="checkbox" data-day-check="${ev.id}" ${off ? '' : 'checked'} aria-label="${escapeHtml(trad('Compter {nom} demain', { nom: ev.title }))}">`
     : off ? `<button type="button" class="btn btn-ghost" data-day-skip="${ev.id}" data-skip-to="0">${trad('Remettre')}</button>`
     : `<button type="button" class="btn btn-primary" data-day-pay="${ev.id}">${ev.type === 'revenu' ? trad('✓ Reçu') : trad('✓ Payé')}</button>`;
-  const liens = court ? '' : `<div class="day-links">${today && !off ? `<button type="button" class="day-txt" data-day-skip="${ev.id}" data-skip-to="1">${trad("Pas aujourd'hui")}</button>` : ''
+  const liens = `<div class="day-links">${today && !off ? `<button type="button" class="day-txt" data-day-skip="${ev.id}" data-skip-to="1">${trad("Pas aujourd'hui")}</button>` : ''
     }<button type="button" class="day-txt" data-day-edit="${ev.id}" aria-label="${escapeHtml(trad('Modifier {nom}', { nom: ev.title }))}">${trad('Modifier')}</button></div>`;
   return `<div class="day-row${off ? ' off' : ''}">
     <div><b>${escapeHtml(ev.title)}${late ? ` <span class="status-tag status-critical">${trad('En retard')}</span>` : ''}</b><small>${escapeHtml(meta)}</small></div>
@@ -7454,6 +7603,17 @@ function dayShortHtml(info){
   return c.length ? `<div class="day-warn">⚠️ ${c.map(a => escapeHtml(trad('Il manque {montant} sur {compte}.', { montant: fmt(a.short), compte: libelleCompte(a.acc) }))).join('<br>')}</div>` : '';
 }
 
+// Accueil : la ligne va à l'essentiel, les autres gestes sont dans la fiche.
+function dayHomeRow(info, { ev, late }){
+  const today = info.offset === 0;
+  const meta = late ? `<em class="late">${trad('En retard')}</em>`
+    : `<em>${escapeHtml(today ? libelleCompte(eventAccount(ev) || { name: '' }) : trad(ev.recurrence ? RECURRENCE_LABELS[ev.recurrence] : 'Prévu une seule fois'))}</em>`;
+  return `<div class="hr">${categoryTile(ev.category, ev.type)}
+    <div class="w"><b>${escapeHtml(ev.title)}</b><small><strong${ev.type === 'revenu' ? ' class="amt-pos"' : ''}>${ev.type === 'revenu' ? '+ ' : ''}${fmt(ev.amount)}</strong> · ${meta}</small></div>
+    ${today ? `<button type="button" class="pay" data-day-pay="${ev.id}">${ev.type === 'revenu' ? trad('✓ Reçu') : trad('✓ Payé')}</button>` : ''}
+  </div>`;
+}
+
 // Accueil : aujourd'hui en journée, demain à partir de 17 h (ou dès qu'il ne
 // reste rien à régler aujourd'hui).
 function renderDayCard(){
@@ -7463,9 +7623,9 @@ function renderDayCard(){
   if(!jour.on.length && !demain.on.length){
     // Pendant l'accueil guidé d'un nouveau compte, pas d'invitation de plus.
     if(guideFlag() === 'on'){ card.style.display = 'none'; return; }
-    card.innerHTML = `<h3>${escapeHtml(trad('Demain, {jour}', { jour: dayName(demain.day) }))}</h3>
-      <div class="sub">${trad('Notez ce que vous paierez demain : taxi, marché, facture… POOSSER vérifie si vous aurez assez.')}</div>
-      <button type="button" class="btn btn-ghost day-card-btn" data-day-open="demain" data-day-add="1">${trad('Préparer ma journée de demain')}</button>`;
+    card.innerHTML = `<div class="home-head"><h2>${escapeHtml(trad('Demain, {jour}', { jour: dayName(demain.day) }))}</h2></div>
+      <div class="home-box pad"><div class="sub" style="margin:0;">${trad('Notez ce que vous paierez demain : taxi, marché, facture… POOSSER vérifie si vous aurez assez.')}</div>
+      <button type="button" class="btn btn-ghost day-card-btn" data-day-open="demain" data-day-add="1">${trad('Préparer ma journée de demain')}</button></div>`;
   } else {
     const soir = new Date().getHours() >= 17;
     const info = !jour.on.length || (soir && demain.on.length) ? demain : jour;
@@ -7473,15 +7633,17 @@ function renderDayCard(){
       ? (jour.on.length ? ['jour', trad("Aujourd'hui : encore {montant} à payer ›", { montant: fmt(jour.out) })] : null)
       : (demain.on.length ? ['demain', trad('Demain : {montant} à prévoir ›', { montant: fmt(demain.out) })] : null);
     const lignes = info.on.slice(0, info === jour ? 5 : 3);
+    const reste = dayForecastLine(totalFree());
     card.innerHTML = `
-      <div class="wm-head"><h3>${escapeHtml(trad(info === jour ? "Aujourd'hui, {jour}" : 'Demain, {jour}', { jour: dayName(info.day) }))}</h3>
-        <span class="sub" style="margin:0;">${trad('{n} dépense(s)', { n: info.on.filter(i => i.ev.type === 'depense').length })}</span></div>
-      <div class="day-big">${fmt(info.out)}</div>
-      ${info.in > 0 ? `<div class="day-in">${trad('+ {montant} attendus', { montant: fmt(info.in) })}</div>` : ''}
-      <div>${lignes.map(i => dayRowHtml(info, i, true)).join('')}</div>
-      ${dayShortHtml(info)}
-      <button type="button" class="btn btn-primary day-card-btn" data-day-open="${info === jour ? 'jour' : 'demain'}">${info === jour ? trad('Voir ma liste du jour') : trad('Voir ma fiche de demain')}</button>
-      ${autre ? `<button type="button" class="day-other" data-day-open="${autre[0]}">${autre[1]}</button>` : ''}`;
+      <div class="home-head"><h2>${escapeHtml(trad(info === jour ? "Aujourd'hui, {jour}" : 'Demain, {jour}', { jour: dayName(info.day) }))}</h2>
+        <button type="button" class="wm-link" data-day-open="${info === jour ? 'jour' : 'demain'}">${trad('Voir tout ›')}</button></div>
+      <div class="home-box">
+        <div class="day-sum"><span>${trad('{montant} à payer', { montant: fmt(info.out) })}</span>${info.in > 0 ? `<span class="amt-pos">${trad('+ {montant} attendus', { montant: fmt(info.in) })}</span>` : ''}</div>
+        ${lignes.map(i => dayHomeRow(info, i)).join('')}
+        ${dayShortHtml(info)}
+        ${autre ? `<button type="button" class="day-other" data-day-open="${autre[0]}">${autre[1]}</button>` : ''}
+        ${reste ? `<p class="day-rest">${reste}</p>` : ''}
+      </div>`;
   }
   wireDayActions(card);
 }
@@ -7496,7 +7658,7 @@ function renderDayView(){
   document.getElementById('daySub').textContent = demain ? trad("Décochez ce qui n'aura pas lieu demain.") : trad("Touchez « Payé » ou « Reçu » : l'opération est notée toute seule.");
 
   const section = (type, titre) => {
-    const lignes = info.items.filter(i => i.ev.type === type).map(i => dayRowHtml(info, i, false)).join('');
+    const lignes = info.items.filter(i => i.ev.type === type).map(i => dayRowHtml(info, i)).join('');
     const faites = info.done.filter(x => x.ev.type === type).map(({ ev, tx }) => `<div class="day-row">
       <div><b>${escapeHtml(ev.title)}</b><small>${escapeHtml(libelleCompte(accountById(tx.accountId) || { name: '' }))}</small></div>
       <strong${type === 'revenu' ? ' class="amt-pos"' : ''}>${type === 'revenu' ? '+ ' : ''}${fmt(tx.amount)}</strong><span class="day-ok">${trad('✓ Noté')}</span></div>`).join('');
@@ -7613,17 +7775,14 @@ document.addEventListener('visibilitychange', ()=>{
 
 /* ===================== DASHBOARD RENDER ===================== */
 function renderDashboard(){
-  const rev = totalRevenu(), dep = totalDepense(), solde = rev - dep, ep = totalEpargne();
+  const rev = totalRevenu(), dep = totalDepense(), ep = totalEpargne();
   // Carte principale : l'argent réellement LIBRE, c'est-à-dire le solde de tous
   // les comptes actifs MOINS ce qui est réservé pour les objectifs d'épargne.
   //
   // Auparavant cette carte affichait le solde brut des comptes et la tuile
   // « Épargne totale » juste en dessous, comme si c'était deux poches : le même
   // argent était compté deux fois (voir migrations/033). On affiche donc le
-  // libre en grand, et la décomposition « comptes − réservé » juste en dessous
-  // pour que le lien soit explicite.
-  // Les virements entre comptes étant neutres, l'écart depuis le 1er du mois
-  // reste exactement le solde du mois (revenus − dépenses, frais compris).
+  // libre en grand, et ce qui est mis de côté juste en dessous.
   const comptes = totalAvailable();
   const dispo = comptes - ep;
   // Position de tontine : volontairement hors du grand chiffre (ce n'est pas
@@ -7631,53 +7790,33 @@ function renderDashboard(){
   // je dois encore au groupe est un engagement bien réel.
   const tonDu = totalTontineDue(), tonCreance = totalTontineOwed();
   const tontineLine = tontineOn && (tonDu > 0 || tonCreance > 0)
-    ? `<div class="trend" style="opacity:.8;">🤝 ${[
+    ? `<div class="line">${[
         tonCreance > 0 ? trad('{montant} que vos tontines vous doivent', { montant: fmt(tonCreance) }) : null,
         tonDu > 0 ? trad("{montant} qu'il vous reste à cotiser", { montant: fmt(tonDu) }) : null,
       ].filter(Boolean).join(' · ')}</div>`
     : '';
-  const nbIn = currentMonthTx().filter(t=>t.type==='revenu').length;
-  const nbOut = currentMonthTx().filter(t=>t.type==='depense').length;
-  const fees = monthTransferFees();
-  const firstOfMonth = new Date(); firstOfMonth.setDate(1);
-  const since = (langue === 'en' ? '1 ' : '1er ') + firstOfMonth.toLocaleDateString(localeDate(), { month: 'long' });
-  // Ce qui est entré dans les caisses de projet ce mois-ci a quitté le
-  // disponible sans être une dépense : l'écart doit le dire.
   const caisses = totalProjectCaisses();
-  const estCaisse = id => accountById(id)?.type === 'projet';
-  const ym = todayISO(0).slice(0, 7);
-  const versCaisses = state.transfers.filter(tr=>tr.date.slice(0,7) === ym)
-      .reduce((a,tr)=> a + (estCaisse(tr.toAccountId) ? tr.amount : 0) - (estCaisse(tr.fromAccountId) ? tr.amount : 0), 0)
-    - currentMonthTx().filter(t=>estCaisse(t.accountId)).reduce((a,t)=> a + t.amount, 0);
-  const ecart = solde - versCaisses;
-  const trendIcon = ecart >= 0
-    ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l6-6 4 4 6-6"/></svg>'
-    : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l6 6 4-4 6 6"/></svg>';
   document.getElementById('dashTiles').innerHTML = `
-    <div class="lbl">${trad('Disponible · {n} compte(s)', { n: activeAccounts().length })}</div>
-    <div class="big${dispo < 0 ? ' neg' : ''}">${fmt(dispo)}</div>
-    <div class="trend">${trendIcon}${ecart >= 0 ? '+' : '−'} ${trad('{montant} depuis le {date}', { montant: fmt(Math.abs(ecart)), date: since })}</div>
-    ${ep > 0 ? `<div class="trend" style="opacity:.8;">${trad('{total} sur vos comptes − {epargne} réservé(s) pour vos objectifs', { total: fmt(comptes), epargne: fmt(ep) })}</div>` : ''}
-    ${caisses > 0 ? `<div class="trend" style="opacity:.8;">👛 ${trad('{montant} en plus dans les caisses de vos projets', { montant: fmt(caisses) })}</div>` : ''}
-    ${dayForecastLine(dispo)}
+    <div class="lbl">${trad('Disponible sur vos comptes')}</div>
+    <div class="big${dispo < 0 ? ' neg' : ''}">${fmtHtml(dispo)}</div>
+    ${ep > 0 ? `<div class="line">${trad('et {montant} mis de côté pour vos objectifs', { montant: fmt(ep) })}</div>` : ''}
+    ${caisses > 0 ? `<div class="line">${trad('{montant} en plus dans les caisses de vos projets', { montant: fmt(caisses) })}</div>` : ''}
     ${tontineLine}
     <div class="stats">
-      <div><small>${trad('Entrées du mois')}</small><b>+ ${fmt(rev)}</b><small>${trad('{n} mouvement(s)', { n: nbIn })}</small></div>
-      <div><small>${trad('Sorties du mois')}</small><b>− ${fmt(dep)}</b><small>${trad('{n} mouvement(s)', { n: nbOut })}</small></div>
-      <div><small>${trad('Épargne réservée')}</small><b>${fmt(ep)}</b><small>${trad('{n} objectif(s)', { n: state.goals.length })}</small></div>
-      <div><small>${trad('Frais payés')}</small><b>${fmt(fees)}</b><small>${trad('ce mois-ci')}</small></div>
+      <div><i class="in">${icon('into')}</i><span><small>${trad('Entrées du mois')}</small><b>${fmtHtml(rev)}</b></span></div>
+      <div><i class="out">${icon('out')}</i><span><small>${trad('Sorties du mois')}</small><b>${fmtHtml(dep)}</b></span></div>
     </div>`;
 
   renderDashAccountsCard();
 
-  // Alerts: budgets over 90%
-  const overBudget = state.budgets.filter(b => spentByCategory(b.category) / b.limit >= 0.9);
+  // Limites à 90 % et plus : dites sur la ligne de la catégorie quand elle est
+  // parmi les trois affichées, sinon ici.
+  const shown = whereGroups(todayISO(0).slice(0,7)).slice(0,3).map(g => g.category);
+  const overBudget = state.budgets.filter(b => spentByCategory(b.category) / b.limit >= 0.9 && !shown.includes(b.category));
   const alertsEl = document.getElementById('dashAlerts');
-  if(overBudget.length){
-    alertsEl.innerHTML = `<div class="alert-banner">⚠️ <div><strong>${trad('{n} budget(s) proche(s) ou dépassé(s)', { n: overBudget.length })}</strong> — ${overBudget.map(b=>escapeHtml(libelleCategorie(b.category))).join(', ')}. ${trad('Consultez le module Budget pour ajuster.')}</div></div>`;
-  } else {
-    alertsEl.innerHTML = '';
-  }
+  alertsEl.innerHTML = overBudget.length ? `<div class="home-note"><button type="button" class="note-main"><span class="i">${icon('warn')}</span><span class="t">${
+    trad(overBudget.length > 1 ? 'Limites presque atteintes ou dépassées : {noms}' : 'Limite presque atteinte ou dépassée : {noms}', { noms: overBudget.map(b => escapeHtml(libelleCategorie(b.category))).join(', ') })}</span>${icon('next')}</button></div>` : '';
+  alertsEl.querySelector('button')?.addEventListener('click', () => { switchToView('budget'); window.scrollTo(0, 0); });
 
   renderGuide();
   renderDashWhere();
@@ -7686,6 +7825,7 @@ function renderDashboard(){
   renderWeeklySummary();
   renderDayCard();
   renderRemindersCard();
+  renderTopbarHome();
 }
 
 /* ===================== ACCUEIL GUIDÉ ===================== */
@@ -7871,6 +8011,7 @@ function whereGroups(ym, untilDay = 31){
       key, total: 0, txs: [],
       name: p ? trad('Projet {nom}', { nom: p.name }) : (libelleCategorie(t.category) || trad('Sans catégorie')),
       color: p ? 'var(--primary)' : categoryColor(t.category),
+      category: p ? null : t.category,
     });
     const g = groups.get(key);
     g.total += t.amount; g.txs.push(t);
@@ -7884,8 +8025,13 @@ function whereBar(g, max){
 
 function renderDashWhere(){
   const groups = whereGroups(todayISO(0).slice(0,7));
-  document.getElementById('dashWhere').innerHTML = groups.slice(0,3).map(g=>`
-    <div style="padding:5px 0;"><div class="wm-top"><span>${escapeHtml(g.name)}</span><span>${fmt(g.total)}</span></div>${whereBar(g, groups[0].total)}</div>`).join('')
+  document.getElementById('dashWhere').innerHTML = groups.slice(0,3).map(g=>{
+    const b = g.category && state.budgets.find(x => x.category === g.category);
+    const part = b ? spentByCategory(b.category) / b.limit : 0;
+    const limite = part > 1 ? `<small class="late">${trad('Limite dépassée')}</small>` : part >= 0.9 ? `<small class="near">${trad('Limite presque atteinte')}</small>` : '';
+    return `<div class="hr">${g.category ? categoryTile(g.category) : iconTile('folder', g.color)}
+      <div class="w"><div class="wm-top"><span>${escapeHtml(g.name)}</span><span class="am">${fmtHtml(g.total)}</span></div>${whereBar(g, groups[0].total)}${limite}</div></div>`;
+  }).join('')
     || `<div class="empty-state">${trad('Aucune dépense notée ce mois-ci.')}</div>`;
 }
 
@@ -8072,15 +8218,20 @@ function renderBarChart(){
 }
 
 function renderRecentTx(){
-  const rows = [...ownTx()].sort((a,b)=> b.date.localeCompare(a.date)).slice(0,5);
+  const rows = [...ownTx()].sort((a,b)=> b.date.localeCompare(a.date)).slice(0,3);
   const box = document.getElementById('recentTxList');
   box.innerHTML = rows.map(t=>{
-    const infos = [txDayLabel(t.date), libelleNote(t), accountName(t.accountId)].filter(Boolean).join(' · ');
-    return `<div class="tx-item"><button type="button" class="tx-line" data-op="${t.feeParentId || t.id}">
-      <span class="swatch" style="background:${t.type==='revenu' ? 'var(--in)' : categoryColor(t.category)};"></span>
-      <span class="what"><b>${escapeHtml(txClassement(t))}</b><small>${escapeHtml(infos)}</small></span>
-      <strong class="${t.type==='revenu' ? 'in' : ''}">${t.type==='revenu' ? '+' : '−'} ${fmt(t.amount)}</strong>
-    </button></div>`;
+    const p = t.projectId ? projectById(t.projectId) : null;
+    const [y, m, d] = t.date.split('-').map(Number);
+    const jour = t.date === todayISO(0) ? trad("Aujourd'hui") : t.date === todayISO(-1) ? trad('Hier') : new Date(y, m - 1, d).toLocaleDateString(localeDate(), { day: 'numeric', month: 'long' });
+    // La note dit le mieux de quoi il s'agit ; sans note, la catégorie.
+    const classement = txClassement(t);
+    const titre = libelleNote(t) || (classement !== '—' ? classement : p ? p.name : classement);
+    return `<button type="button" class="hr" data-op="${t.feeParentId || t.id}">
+      ${p ? iconTile('folder', t.type === 'revenu' ? 'var(--in)' : 'var(--primary)') : categoryTile(t.category, t.type)}
+      <span class="w"><b>${escapeHtml(titre)}</b><small>${escapeHtml(jour + ' · ' + (p && titre !== p.name ? p.name : accountName(t.accountId)))}</small></span>
+      <strong class="am${t.type==='revenu' ? ' in' : ''}">${t.type==='revenu' ? '+' : '−'} ${fmtHtml(t.amount)}</strong>
+    </button>`;
   }).join('') || `<div class="empty-state">${trad('Aucune opération pour le moment.')}</div>`;
   box.querySelectorAll('[data-op]').forEach(b=>b.addEventListener('click', ()=>{
     switchToView('transactions');
@@ -10102,15 +10253,9 @@ function renderDashAccountsCard(){
   if(!list.length){ card.style.display = 'none'; return; }
   card.style.display = '';
   card.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <div>
-        <h3 style="margin:0;">${trad('Mes comptes')}</h3>
-        <div class="sub" style="margin-top:4px;">${trad('Disponible au total :')} <strong>${fmt(totalFree())}</strong>${totalEpargne() > 0 ? ` <span style="opacity:.75;">${trad('({total} − {epargne} réservé(s))', { total: fmt(totalAvailable()), epargne: fmt(totalEpargne()) })}</span>` : ''}</div>
-      </div>
-      <button type="button" class="btn btn-ghost" id="dashGotoAccounts" style="padding:6px 12px; font-size:12.5px;">${trad('Gérer les comptes')}</button>
-    </div>
-    <div class="filters" style="margin:12px 0 0;">
-      ${list.map(a=>`<button type="button" class="pill" data-dash-account="${a.id}" style="cursor:pointer;" title="${trad('Voir le détail de ce compte')}">${ACCOUNT_TYPE_ICONS[a.type] || ''} ${escapeHtml(libelleCompte(a))} · <span class="${accountBalance(a.id)>=0?'amt-pos':'amt-neg'}">${fmt(accountBalance(a.id))}</span></button>`).join('')}
+    <div class="home-head"><h2>${trad('Mes comptes')}</h2><button type="button" class="wm-link" id="dashGotoAccounts">${trad('Voir tout ›')}</button></div>
+    <div class="acc-strip">
+      ${list.map(a=>`<button type="button" class="acc-chip" data-dash-account="${a.id}" title="${trad('Voir le détail de ce compte')}">${accountTile(a)}<span class="n">${escapeHtml(libelleCompte(a))}</span><span class="am${accountBalance(a.id) < 0 ? ' neg' : ''}">${fmtHtml(accountBalance(a.id))}</span></button>`).join('')}
     </div>`;
   document.getElementById('dashGotoAccounts').addEventListener('click', ()=>{ backToAccountList(); switchToView('comptes'); });
   card.querySelectorAll('[data-dash-account]').forEach(btn=>btn.addEventListener('click', ()=>{
@@ -14209,11 +14354,12 @@ function renderBudgetProposalBanner(){
   const banner = document.getElementById('budgetProposalBanner');
   const entry = state.budgetProposal;
   if(!entry || entry.proposal.status !== 'pending'){
-    banner.style.display = 'none';
+    banner.hidden = true;
     return;
   }
-  document.getElementById('budgetProposalMonthLabel').textContent = monthLabelFr(entry.proposal.target_month);
-  banner.style.display = 'block';
+  document.getElementById('budgetProposalReview').innerHTML = `<span class="i">${icon('check')}</span><span class="t">${escapeHtml(trad('Votre budget de {mois} est prêt', { mois: new Date(entry.proposal.target_month + 'T00:00:00Z').toLocaleDateString(localeDate(), { month: 'long', timeZone: 'UTC' }) }))}</span>${icon('next')}`;
+  document.getElementById('budgetProposalDismiss').innerHTML = icon('x');
+  banner.hidden = false;
 
   // Un rappel n'est signalé au serveur comme "affiché" qu'une fois par
   // proposition tant que la page n'est pas rechargée — recordReminderShown
@@ -14249,6 +14395,7 @@ document.getElementById('budgetProposalReview').addEventListener('click', ()=>{
 document.getElementById('budgetProposalDismiss').addEventListener('click', async ()=>{
   const entry = state.budgetProposal;
   if(!entry) return;
+  if(!await demander({ titre: trad('Ignorer le budget de {mois} ?', { mois: monthLabelFr(entry.proposal.target_month) }), corps: trad('Vos limites actuelles ne changent pas.'), confirmer: trad('Ignorer ce mois') })) return;
   try {
     await apiFetch(`/api/budget-proposals/${entry.proposal.id}/decide`, { method:'POST', auth:true, body:{ status:'dismissed' } });
   } catch(err){ reportError(trad("Impossible d'ignorer ce mois pour l'instant : "), err); return; }
