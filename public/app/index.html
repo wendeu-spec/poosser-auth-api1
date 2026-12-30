@@ -1037,7 +1037,6 @@
   .home-note .t { flex: 1; min-width: 0; }
   .home-note .t small { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); }
   .home-note .note-x { display: grid; place-items: center; width: 46px; min-height: 52px; border: 0; border-left: 1px solid var(--border); background: none; cursor: pointer; }
-  #view-budget > .home-note { margin: 0 0 16px; }
 
   .acc-strip { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding-bottom: 12px; margin-bottom: -12px; }
   .acc-strip::-webkit-scrollbar { display: none; }
@@ -1080,7 +1079,7 @@
     :is(#view-dashboard, #accountListState, #projectListState, #view-budget, #view-epargne, #view-planner, #view-assistant, #view-stats, #view-abonnement, #view-parametres) > .page-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     #view-dashboard > .page-head, #view-stats > .page-head { display: contents; }
     .dash-hero { margin: -18px -16px 0; padding: 6px 18px 24px; border-radius: 0 0 28px 28px; }
-    #announcementsBar:not([hidden]) ~ #view-dashboard .dash-hero { margin-top: 0; border-radius: 24px; margin-inline: 0; padding-top: 18px; }
+    #announcementsBar:not([hidden]) ~ .view .dash-hero { margin-top: 0; border-radius: 24px; margin-inline: 0; padding-top: 18px; }
     .acc-strip { margin-inline: -16px; padding-inline: 16px; }
     .home-cols { gap: 0; margin: 0; }
     .dash-hero .stats b small { display: none; }
@@ -1096,6 +1095,47 @@
     .dash-hero .stats { max-width: 460px; }
     .home-cols { gap: 20px; grid-template-columns: 1fr 1fr; }
     #guideBox .card { margin-top: 18px; }
+  }
+
+  /* Comptes et Budget */
+  .topbar-add { display: none; }
+  .home-box.top { margin-top: 18px; }
+  .hr .go { display: grid; color: var(--baseline); margin: 0 -6px 0 -7px; }
+  .hr .go svg { width: 20px; height: 20px; }
+  .hr.dim { opacity: .6; }
+  .hr .near { color: #96630a; font-weight: 600; }
+  [data-theme="dark"] .hr .near { color: var(--warning); }
+  .hr .w > .wm-top { display: flex; }
+  .hr .mv { text-align: right; }
+  .hr .mv small { font-size: 11px; }
+  .hr .mv > small { display: block; margin-top: 1px; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  .tr-item + .tr-item { border-top: 1px solid var(--grid); }
+  .tr-acts { padding: 0 0 12px 55px; }
+  .btn.bad { color: var(--out); }
+  .wide-btn { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 52px; margin-top: 14px; border: 0; border-radius: 16px; background: var(--primary-soft); color: color-mix(in srgb, var(--primary) 82%, var(--text-primary)); font: 600 15.5px var(--font-ui); cursor: pointer; }
+  .wide-btn[hidden] { display: none; }
+  .wide-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .wide-btn svg { width: 19px; height: 19px; }
+  .wide-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  #transferCard, #accountOpCard, #budgetFormCard { margin-top: 14px; }
+  .hero-bar { height: 9px; margin-top: 14px; border-radius: 9px; background: rgba(255,255,255,.16); overflow: hidden; }
+  .hero-bar i { display: block; height: 100%; border-radius: 9px; background: #5fe0b0; }
+  .hero-bar.over i { background: #ffa585; }
+  .list-hint { margin: 14px 4px 0; font-size: 13px; color: var(--text-muted); text-align: center; }
+  #view-budget > .home-note { margin: 16px 0 0; }
+  #accountDetailHead h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; overflow-wrap: anywhere; }
+  @media (max-width: 900px) {
+    .topbar-add:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; margin-left: auto; padding: 0 15px 0 11px; border: 0; border-radius: 14px; background: rgba(255,255,255,.13); color: #fff; font: 600 14px var(--font-ui); cursor: pointer; }
+    .topbar-add svg { width: 18px; height: 18px; }
+    .topbar-add:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    #accountListState > .page-head, #view-budget > .page-head { display: contents; }
+    :is(#accountListState, #view-budget) > .page-head :is(p, .btn) { display: none; }
+    #accountDetailState .dash-hero { margin: 0; padding: 18px; border-radius: 24px; }
+  }
+  /* Très petit téléphone : le nom du compte garde sa place, même avec un très gros solde. */
+  @media (max-width: 370px) {
+    #accountsGrid .hr { gap: 10px; }
+    #accountsGrid .am small { display: none; }
   }
 </style>
 </head>
@@ -1307,6 +1347,7 @@
 <div class="mobile-topbar">
   <button type="button" class="menu-btn" id="menuToggle" aria-label="Ouvrir le menu" aria-controls="appSidebar" aria-expanded="false">☰</button>
   <div class="topbar-brand"><strong id="topbarViewTitle">Accueil</strong><span id="topbarSub" hidden></span></div>
+  <button type="button" class="topbar-add" id="topbarAdd" hidden></button>
   <img class="topbar-logo" src="icons/icon-192.png" alt="" width="40" height="40">
 </div>
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -1611,9 +1652,9 @@
       <button class="btn btn-primary" id="openAccountForm">+ Nouveau compte</button>
     </div>
 
-    <div class="tiles" id="accountTiles"></div>
+    <div class="dash-hero" id="accountsHero"></div>
 
-    <div class="card" id="accountFormCard" style="margin-bottom:18px; display:none;">
+    <div class="card" id="accountFormCard" style="margin-top:18px; display:none;">
       <h3 id="accountFormTitle">Nouveau compte</h3>
       <form id="accountForm" class="form-grid">
         <div class="field">
@@ -1642,18 +1683,10 @@
       <div class="sub" style="margin-top:4px;">Le solde actuel sert de point de départ : les mouvements et virements enregistrés ensuite le font évoluer.</div>
     </div>
 
-    <div class="goals-grid" id="accountsGrid" style="margin-bottom:18px;"></div>
+    <div class="home-box top" id="accountsGrid"></div>
 
-    <!-- Positions de tontine : ni des comptes où l'on puise, ni de l'argent
-         disponible. Affichées à part pour que l'engagement reste visible sans
-         être confondu avec de l'argent dépensable (voir migrations/034). -->
-    <div class="card" id="tontinePositionsCard" style="margin-bottom:18px; display:none;">
-      <h3>Mes tontines</h3>
-      <div class="sub">Ce que vous avez déjà cotisé et ce qu'il vous reste à verser. Cet argent n'est pas compté dans votre disponible : vous ne pouvez pas le dépenser.</div>
-      <div id="tontinePositionsList" style="margin-top:12px;"></div>
-    </div>
-
-    <div class="card" style="margin-bottom:18px;">
+    <button type="button" class="wide-btn" id="openTransferForm" aria-expanded="false" aria-controls="transferCard"></button>
+    <div class="card" id="transferCard" hidden>
       <h3>Virement entre comptes</h3>
       <div class="sub">Un retrait Mobile Money, un dépôt à la banque… Un virement n'est ni un revenu ni une dépense. Les frais éventuels sont enregistrés comme dépense « Frais Mobile Money », « Frais bancaires » ou « Frais » selon le compte débité.</div>
       <form id="transferForm" class="form-grid" style="margin-top:12px;">
@@ -1683,23 +1716,32 @@
         </div>
         <div class="field">
           <button type="submit" class="btn btn-primary" id="transferSubmit">Enregistrer le virement</button>
+          <button type="button" class="btn btn-ghost" id="transferCancel">Annuler</button>
         </div>
       </form>
     </div>
 
-    <div class="card">
-      <h3>Derniers virements</h3>
-      <table id="transfersTable"><thead><tr><th>Date</th><th>Depuis → Vers</th><th>Note</th><th style="text-align:right">Frais</th><th style="text-align:right">Montant</th><th></th></tr></thead><tbody></tbody></table>
+    <!-- Positions de tontine : ni des comptes où l'on puise, ni de l'argent
+         disponible. Affichées à part pour que l'engagement reste visible sans
+         être confondu avec de l'argent dépensable (voir migrations/034). -->
+    <div class="card" id="tontinePositionsCard" style="margin-top:18px; display:none;">
+      <h3>Mes tontines</h3>
+      <div class="sub">Ce que vous avez déjà cotisé et ce qu'il vous reste à verser. Cet argent n'est pas compté dans votre disponible : vous ne pouvez pas le dépenser.</div>
+      <div id="tontinePositionsList" style="margin-top:12px;"></div>
     </div>
+
+    <div class="home-head"><h2>Derniers virements</h2></div>
+    <div class="home-box" id="transfersList"></div>
     </div>
 
     <!-- ----- état détail d'un compte (clic sur une carte) ----- -->
     <div id="accountDetailState" style="display:none;">
       <button type="button" class="btn btn-ghost" id="backToAccounts" style="margin-bottom:16px;">← Tous les comptes</button>
       <div class="project-detail-head" id="accountDetailHead"></div>
-      <div class="tiles" id="accountDetailTiles"></div>
+      <div class="dash-hero" id="accountDetailHero"></div>
 
-      <div class="card" id="accountOpCard" style="margin-bottom:18px;">
+      <button type="button" class="wide-btn" id="openAccountOp" aria-expanded="false" aria-controls="accountOpCard"></button>
+      <div class="card" id="accountOpCard" hidden>
         <h3>Nouvelle opération sur ce compte</h3>
         <div class="sub">Enregistrez une entrée ou une sortie d'argent : le solde du compte se met à jour aussitôt.</div>
         <div class="filters" id="accountOpTypeChips" style="margin-top:12px;"></div>
@@ -1738,19 +1780,13 @@
           </div>
         </form>
       </div>
-      <div class="card" id="accountOpArchivedNote" style="margin-bottom:18px; display:none;">
+      <div class="card" id="accountOpArchivedNote" style="margin-top:18px; display:none;">
         <div class="sub">Ce compte est archivé : réactivez-le pour y enregistrer de nouvelles opérations.</div>
       </div>
 
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <h3 style="margin:0;">Mouvements du compte</h3>
-          <span class="sub" id="accountMovesCount" style="margin:0;"></span>
-        </div>
-        <div class="sub" style="margin-top:4px;">Revenus, dépenses et virements, du plus récent au plus ancien, avec le solde du compte après chaque opération.</div>
-        <div class="filters" id="accountMovesFilters" style="margin-top:12px;"></div>
-        <table id="accountMovesTable"><thead><tr><th>Date</th><th>Opération</th><th>Détail</th><th style="text-align:right">Entrée</th><th style="text-align:right">Sortie</th><th style="text-align:right">Solde après</th></tr></thead><tbody></tbody></table>
-      </div>
+      <div class="home-head"><h2>Mouvements du compte</h2><span class="sub" id="accountMovesCount" style="margin:0; font-size:13px;"></span></div>
+      <div class="filters" id="accountMovesFilters"></div>
+      <div class="home-box" id="accountMovesList"></div>
     </div>
   </section>
 
@@ -2082,34 +2118,31 @@
     <div class="page-head">
       <div>
         <h1>Budget</h1>
-        <p>Fixez une limite par catégorie et suivez les écarts en temps réel.</p>
       </div>
+      <button type="button" class="btn btn-primary" id="openBudgetForm">+ Nouvelle limite</button>
     </div>
 
-    <div id="budgetAlert"></div>
+    <div class="dash-hero" id="budgetHero"></div>
 
-    <div class="grid-2" style="grid-template-columns: 1fr 0.9fr;">
-      <div class="card">
-        <h3>Suivi par catégorie</h3>
-        <div class="sub">Mois en cours — dépenses réelles vs prévision (hors mouvements rattachés à un Projet, suivis dans la vue Projets)</div>
-        <div id="budgetList"></div>
-      </div>
-      <div class="card">
-        <h3>Définir une limite</h3>
-        <div class="sub">Ajoutez ou mettez à jour un budget</div>
-        <form id="budgetForm" class="field" style="gap:12px;">
-          <div class="field">
-            <label>Catégorie</label>
-            <select id="budgetCategory"></select>
-          </div>
-          <div class="field">
-            <label id="budgetLimitLabel">Limite mensuelle (FCFA)</label>
-            <input type="number" id="budgetLimit" min="1" placeholder="Ex: 50000" required>
-          </div>
-          <button type="submit" class="btn btn-primary">Enregistrer la limite</button>
-        </form>
-      </div>
+    <div class="card" id="budgetFormCard" hidden>
+      <h3 id="budgetFormTitle">Définir une limite</h3>
+      <form id="budgetForm" class="field" style="gap:12px; margin-top:12px;">
+        <div class="field">
+          <label>Catégorie</label>
+          <select id="budgetCategory"></select>
+        </div>
+        <div class="field">
+          <label id="budgetLimitLabel">Limite mensuelle (FCFA)</label>
+          <input type="number" id="budgetLimit" min="1" inputmode="numeric" placeholder="Ex: 50000" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Enregistrer la limite</button>
+        <button type="button" class="btn btn-ghost" id="budgetFormCancel">Annuler</button>
+      </form>
     </div>
+
+    <div class="home-head"><h2>Par catégorie</h2></div>
+    <div class="home-box" id="budgetList"></div>
+    <p class="list-hint" id="budgetHint">Touchez une ligne pour changer sa limite. Les dépenses de vos projets sont suivies à part.</p>
   </section>
 
   <!-- ================= EPARGNE ================= -->
@@ -3246,6 +3279,8 @@ const ICONS = {
   check: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
   next: '<path d="m9 18 6-6-6-6"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  swap: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   warn: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
 };
 function icon(name){
@@ -3631,6 +3666,28 @@ const TEXTES_EN = {
   "+ Nouvelle opération": "+ New transaction",
   "Voir tout ›": "See all ›",
   "Bonjour": "Hello",
+  "Compte": "Account",
+  "Limite": "Limit",
+  "+ Nouvelle limite": "+ New limit",
+  "Par catégorie": "By category",
+  "Touchez une ligne pour changer sa limite. Les dépenses de vos projets sont suivies à part.": "Tap a line to change its limit. Project expenses are tracked separately.",
+  "Changer la limite": "Change the limit",
+  "Dépensé en {mois}": "Spent in {mois}",
+  "Fixez une limite pour savoir ce qu'il vous reste.": "Set a limit to see what you have left.",
+  "Il vous reste, en {mois}": "You have left, in {mois}",
+  "Dépassé de, en {mois}": "Over by, in {mois}",
+  "{depense} dépensés sur {limite} prévus": "{depense} spent out of {limite} planned",
+  "reste {montant} sur {limite}": "{montant} left of {limite}",
+  "de {montant}, limite {limite}": "by {montant}, limit {limite}",
+  "Disponible sur {n} comptes": "Available in {n} accounts",
+  "Disponible sur 1 compte": "Available in 1 account",
+  "dont {montant} sur Mobile Money": "including {montant} on Mobile Money",
+  "dont {montant} réservés": "including {montant} set aside",
+  "Frais payés ce mois : {montant}": "Fees paid this month: {montant}",
+  "Faire un virement": "Make a transfer",
+  "frais {montant}": "fee {montant}",
+  "Solde {montant}": "Balance {montant}",
+  "Voir les suivants ›": "See more ›",
   "Bonjour {prenom}": "Hello {prenom}",
   "Disponible sur vos comptes": "Available in your accounts",
   "et {montant} mis de côté pour vos objectifs": "and {montant} set aside for your goals",
@@ -4016,7 +4073,6 @@ const TEXTES_EN = {
   "Ex: Retrait pour le marché": "E.g. Withdrawal for the market",
   "Enregistrer le virement": "Save the transfer",
   "Derniers virements": "Latest transfers",
-  "Depuis → Vers": "From → To",
   "← Tous les comptes": "← All accounts",
   "Nouvelle opération sur ce compte": "New transaction on this account",
   "Enregistrez une entrée ou une sortie d'argent : le solde du compte se met à jour aussitôt.": "Record money in or money out: the account balance updates at once.",
@@ -4025,30 +4081,11 @@ const TEXTES_EN = {
   "Enregistrer le revenu": "Save the income",
   "Ce compte est archivé : réactivez-le pour y enregistrer de nouvelles opérations.": "This account is archived: restore it to record new transactions on it.",
   "Mouvements du compte": "Account activity",
-  "Revenus, dépenses et virements, du plus récent au plus ancien, avec le solde du compte après chaque opération.": "Income, expenses and transfers, newest first, with the balance after each one.",
-  "Opération": "Transaction",
-  "Détail": "Details",
   "Entrée": "Money in",
-  "Sortie": "Money out",
-  "Solde après": "Balance after",
-  "Disponible au total": "Available in total",
-  "{total} sur {n} compte(s) − {epargne} réservé(s)": "{total} in {n} account(s) − {epargne} set aside",
-  "{n} compte(s) actif(s)": "{n} active account(s)",
-  "{n} compte(s)": "{n} account(s)",
-  "Dans les caisses de projet": "In project funds",
-  "Mis de côté, pas encore dépensé": "Set aside, not spent yet",
-  "Sur Mobile Money": "On Mobile Money",
-  "Frais payés ce mois": "Fees paid this month",
-  "Mobile Money, banque et virements": "Mobile Money, bank and transfers",
-  "Virements ce mois": "Transfers this month",
-  "{montant} déplacés": "{montant} moved",
   "Voir le détail et les mouvements de ce compte": "See this account's details and activity",
-  "Compte utilisé quand aucun compte n'est précisé": "Account used when you do not choose one",
   "Par défaut": "Default",
   "Archivé": "Archived",
-  "Solde de départ {montant}": "Starting balance {montant}",
   "Solde de départ : {montant}": "Starting balance: {montant}",
-  "{montant} réservé(s) pour vos objectifs": "{montant} set aside for your goals",
   "{montant} libre(s)": "{montant} free",
   "↺ Réactiver": "↺ Restore",
   "Archiver": "Archive",
@@ -4088,22 +4125,13 @@ const TEXTES_EN = {
   "+ Revenu": "+ Income",
   "Solde actuel": "Current balance",
   "Compte archivé": "Archived account",
-  "Disponible sur ce compte": "Available in this account",
-  "Entrées ce mois": "Money in this month",
-  "Sorties ce mois": "Money out this month",
   "{n} opération(s)": "{n} transaction(s)",
-  "Mouvements": "Activity",
-  "Depuis l'ouverture du compte": "Since the account was opened",
   "Entrées": "Money in",
   "Sorties": "Money out",
   "Aucun mouvement pour ce filtre.": "Nothing matches this filter.",
   "Aucun mouvement sur ce compte pour le moment.": "Nothing recorded on this account yet.",
   "Impossible d'enregistrer l'opération : ": "Could not save the transaction: ",
-  "Fixez une limite par catégorie et suivez les écarts en temps réel.": "Set a limit for each category and see how you are doing as you spend.",
-  "Suivi par catégorie": "By category",
-  "Mois en cours — dépenses réelles vs prévision (hors mouvements rattachés à un Projet, suivis dans la vue Projets)": "This month: what you spent against your limit (project expenses are not counted here; see Projects)",
   "Définir une limite": "Set a limit",
-  "Ajoutez ou mettez à jour un budget": "Add or update a budget",
   "Limite mensuelle (FCFA)": "Monthly limit (FCFA)",
   "Limite mensuelle ({u})": "Monthly limit ({u})",
   "Enregistrer la limite": "Save the limit",
@@ -4114,8 +4142,6 @@ const TEXTES_EN = {
   "À surveiller": "Watch",
   "Sous contrôle": "On track",
   "Aucun budget défini pour le moment.": "No budgets set yet.",
-  "Attention :": "Careful:",
-  "pensez à ajuster vos dépenses ou votre limite.": "think about adjusting your spending or your limit.",
   "Analyses détaillées": "Detailed analysis",
   "Aucun revenu noté ce mois-ci.": "No income recorded this month.",
   "Aucun revenu noté ce mois-là.": "No income recorded that month.",
@@ -6564,6 +6590,7 @@ function switchToView(viewName){
   }
   document.body.dataset.view = viewName;
   renderTopbarHome();
+  renderTopbarAdd();
   placeBudgetNote(viewName);
   document.querySelectorAll('#mobileTabbar [data-tab-view]').forEach(t=>t.classList.toggle('on', t.dataset.tabView===viewName));
   setMobileNavOpen(false);
@@ -6585,10 +6612,21 @@ function renderTopbarHome(){
   const jour = new Date().toLocaleDateString(localeDate(), { weekday: 'long', day: 'numeric', month: 'long' });
   sub.textContent = jour.charAt(0).toUpperCase() + jour.slice(1);
 }
+// Téléphone : le bouton d'ajout de la rubrique est dans la barre du haut. Il
+// presse celui de la page, qui reste seul à savoir quoi faire.
+const TOPBAR_ADD = { comptes: ['openAccountForm', 'Compte'], budget: ['openBudgetForm', 'Limite'] };
+function renderTopbarAdd(){
+  const add = TOPBAR_ADD[document.body.dataset.view];
+  const btn = document.getElementById('topbarAdd');
+  btn.hidden = !add || (document.body.dataset.view === 'comptes' && !!selectedAccountId);
+  if(!btn.hidden){ btn.innerHTML = icon('plus') + escapeHtml(trad(add[1])); btn.setAttribute('aria-label', document.getElementById(add[0]).textContent.replace('+', '').trim()); }
+}
+document.getElementById('topbarAdd').addEventListener('click', ()=> document.getElementById(TOPBAR_ADD[document.body.dataset.view][0]).click());
+
 // Le rappel « budget prêt » n'a sa place que sur l'accueil et dans Budget.
 function placeBudgetNote(viewName){
   const note = document.getElementById('budgetProposalBanner');
-  const after = viewName === 'budget' ? document.querySelector('#view-budget .page-head') : document.getElementById('dashTiles');
+  const after = viewName === 'budget' ? document.getElementById('budgetHero') : document.getElementById('dashTiles');
   if(note.previousElementSibling !== after) after.after(note);
 }
 
@@ -7737,6 +7775,7 @@ function wireDayActions(root){
     document.getElementById('transferFrom').value = depuis.id;
     document.getElementById('transferTo').value = vers;
     document.getElementById('transferAmount').value = el.dataset.montant;
+    setTransferOpen(true);
     document.getElementById('transferForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 }
@@ -7915,10 +7954,7 @@ function openGuideStep(id){
   if(id === 'tx'){ openQuickAdd(); return; }
   guideBackHome = true;
   switchToView('budget');
-  const cat = document.getElementById('budgetCategory');
-  if([...cat.options].some(o=>o.value === 'Alimentation')) cat.value = 'Alimentation';
-  document.getElementById('budgetForm').closest('.card').scrollIntoView({ block: 'center' });
-  document.getElementById('budgetLimit').focus({ preventScroll: true });
+  openBudgetForm('Alimentation');
 }
 
 function renderGuideForm(){
@@ -8222,14 +8258,12 @@ function renderRecentTx(){
   const box = document.getElementById('recentTxList');
   box.innerHTML = rows.map(t=>{
     const p = t.projectId ? projectById(t.projectId) : null;
-    const [y, m, d] = t.date.split('-').map(Number);
-    const jour = t.date === todayISO(0) ? trad("Aujourd'hui") : t.date === todayISO(-1) ? trad('Hier') : new Date(y, m - 1, d).toLocaleDateString(localeDate(), { day: 'numeric', month: 'long' });
     // La note dit le mieux de quoi il s'agit ; sans note, la catégorie.
     const classement = txClassement(t);
     const titre = libelleNote(t) || (classement !== '—' ? classement : p ? p.name : classement);
     return `<button type="button" class="hr" data-op="${t.feeParentId || t.id}">
       ${p ? iconTile('folder', t.type === 'revenu' ? 'var(--in)' : 'var(--primary)') : categoryTile(t.category, t.type)}
-      <span class="w"><b>${escapeHtml(titre)}</b><small>${escapeHtml(jour + ' · ' + (p && titre !== p.name ? p.name : accountName(t.accountId)))}</small></span>
+      <span class="w"><b>${escapeHtml(titre)}</b><small>${escapeHtml(shortDay(t.date) + ' · ' + (p && titre !== p.name ? p.name : accountName(t.accountId)))}</small></span>
       <strong class="am${t.type==='revenu' ? ' in' : ''}">${t.type==='revenu' ? '+' : '−'} ${fmtHtml(t.amount)}</strong>
     </button>`;
   }).join('') || `<div class="empty-state">${trad('Aucune opération pour le moment.')}</div>`;
@@ -9227,7 +9261,8 @@ async function analyzeSms(){
     document.getElementById('transferFee').value = p.kind === 'retrait' && p.fee ? p.fee : '';
     document.getElementById('transferDate').value = p.date || todayISO(0);
     document.getElementById('transferNote').value = smsNote(p, p.kind === 'retrait' ? trad('Retrait chez un agent') : trad('Dépôt chez un agent'));
-    const card = document.getElementById('transferForm').closest('.card') || document.getElementById('transferForm');
+    setTransferOpen(true);
+    const card = document.getElementById('transferCard');
     card.scrollIntoView({ behavior:'smooth', block:'start' });
     card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
     if(!from) flashField('transferFrom');
@@ -10268,24 +10303,20 @@ function renderAccounts(){
   const grid = document.getElementById('accountsGrid');
   if(!grid) return;
   const list = activeAccounts();
-  const monthTransfers = state.transfers.filter(tr => tr.date.slice(0,7) === todayISO(0).slice(0,7));
-  const mobile = list.filter(a=>a.type==='mobile_money').reduce((sum, a) => sum + accountBalance(a.id), 0);
-  const tiles = [
-    // « Disponible » est net des réservations d'épargne, comme sur le tableau
-    // de bord : l'argent mis de côté est encore sur les comptes, mais il n'est
-    // plus disponible pour autre chose.
-    { label: trad('Disponible au total'), value: fmt(totalFree()), delta: totalEpargne() > 0 ? trad('{total} sur {n} compte(s) − {epargne} réservé(s)', { total: fmt(totalAvailable()), n: list.length, epargne: fmt(totalEpargne()) }) : trad('{n} compte(s) actif(s)', { n: list.length }), cls: totalFree() >= 0 ? 'good' : 'bad' },
-    ...(totalProjectCaisses() > 0 ? [{ label: trad('Dans les caisses de projet'), value: fmt(totalProjectCaisses()), delta: trad('Mis de côté, pas encore dépensé'), cls: '' }] : []),
-    { label: trad('Sur Mobile Money'), value: fmt(mobile), delta: trad('{n} compte(s)', { n: list.filter(a=>a.type==='mobile_money').length }), cls: '' },
-    { label: trad('Frais payés ce mois'), value: fmt(monthTransferFees()), delta: trad('Mobile Money, banque et virements'), cls: monthTransferFees() > 0 ? 'bad' : '' },
-    { label: trad('Virements ce mois'), value: String(monthTransfers.length), delta: trad('{montant} déplacés', { montant: fmt(monthTransfers.reduce((s, tr) => s + tr.amount, 0)) }), cls: '' },
-  ];
-  document.getElementById('accountTiles').innerHTML = tiles.map(t=>`
-    <div class="tile">
-      <div class="label">${t.label}</div>
-      <div class="value">${escapeHtml(t.value)}</div>
-      <div class="delta ${t.cls}">${t.delta}</div>
-    </div>`).join('');
+  const mobiles = list.filter(a=>a.type==='mobile_money');
+  const frais = monthTransferFees(), caisses = totalProjectCaisses(), ep = totalEpargne();
+  // « Disponible » est net des réservations d'épargne, comme sur l'accueil :
+  // l'argent mis de côté est encore sur les comptes, mais il n'est plus
+  // disponible pour autre chose.
+  document.getElementById('accountsHero').innerHTML = `
+    <div class="lbl">${trad(list.length > 1 ? 'Disponible sur {n} comptes' : 'Disponible sur 1 compte', { n: list.length })}</div>
+    <div class="big${totalFree() < 0 ? ' neg' : ''}">${fmtHtml(totalFree())}</div>
+    ${[
+      ep > 0 && trad('et {montant} mis de côté pour vos objectifs', { montant: fmt(ep) }),
+      caisses > 0 && trad('{montant} en plus dans les caisses de vos projets', { montant: fmt(caisses) }),
+      mobiles.length > 1 && trad('dont {montant} sur Mobile Money', { montant: fmt(mobiles.reduce((sum, a) => sum + accountBalance(a.id), 0)) }),
+      frais > 0 && trad('Frais payés ce mois : {montant}', { montant: fmt(frais) }),
+    ].filter(Boolean).map(l => `<div class="line">${l}</div>`).join('')}`;
 
   const defId = defaultAccountId();
   // Les cagnottes de tontine ne sont pas des comptes comme les autres : elles
@@ -10295,70 +10326,70 @@ function renderAccounts(){
   // Les cagnottes et les caisses de secours ne figurent pas ici : cet argent
   // appartient au groupe, et il se gère dans le module Tontine. Les afficher
   // parmi les comptes personnels laissait croire qu'on pouvait y puiser.
-  grid.innerHTML = state.accounts.filter(a=>!OFF_BUDGET_TYPES.includes(a.type)).map(a=>{
+  // Une ligne par compte ; modifier, archiver et supprimer sont dans sa fiche.
+  grid.innerHTML = state.accounts.filter(a=>!OFF_BUDGET_TYPES.includes(a.type)).sort((a,b)=> a.archived - b.archived).map(a=>{
     const bal = accountBalance(a.id);
-    const used = accountMovementCount(a.id);
     // Part du solde mise de côté pour des objectifs d'épargne : elle est
     // toujours sur ce compte, mais elle n'est plus libre (migrations/033).
     const reserved = reservedOnAccount(a.id);
-    return `
-    <div class="goal-card project-card" style="${a.archived ? 'opacity:.6;' : ''}" data-account-card="${a.id}" title="${trad('Voir le détail et les mouvements de ce compte')}">
-      <div class="project-card-top">
-        <div style="display:flex; gap:12px; align-items:center;">
-          <div class="project-icon-badge">${ACCOUNT_TYPE_ICONS[a.type] || '📁'}</div>
-          <div>
-            <h4 style="margin:0 0 4px;">${escapeHtml(libelleCompte(a))}</h4>
-            <span class="pill">${trad(ACCOUNT_TYPE_LABELS[a.type] || a.type)}</span>
-            ${a.id===defId ? `<span class="pill" title="${trad("Compte utilisé quand aucun compte n'est précisé")}">${trad('Par défaut')}</span>` : ''}
-            ${a.archived ? `<span class="pill">${trad("Archivé")}</span>` : ''}
-          </div>
-        </div>
-      </div>
-      <div class="project-balance ${bal>=0?'amt-pos':'amt-neg'}">${fmt(bal)}</div>
-      <div class="project-stats-row">
-        <span>${trad('{n} mouvement(s)', { n: used })}</span>
-        <span>${trad('Solde de départ {montant}', { montant: fmt(a.openingBalance) })}</span>
-      </div>
-      ${reserved > 0 ? `<div class="project-stats-row"><span>🐷 ${trad('{montant} réservé(s) pour vos objectifs', { montant: fmt(reserved) })}</span><span>${trad('{montant} libre(s)', { montant: fmt(bal - reserved) })}</span></div>` : ''}
-      <div class="project-card-actions">
-        <button type="button" class="btn btn-ghost" data-acc-edit="${a.id}">${trad('✏️ Modifier')}</button>
-        <button type="button" class="btn btn-ghost" data-acc-archive="${a.id}">${a.archived ? trad('↺ Réactiver') : trad('Archiver')}</button>
-        ${used === 0 ? `<button type="button" class="btn-danger" data-acc-del="${a.id}">${trad('Supprimer')}</button>` : ''}
-      </div>
-    </div>`;
+    const info = a.archived ? trad('Archivé') : reserved > 0 ? trad('dont {montant} réservés', { montant: fmt(reserved) })
+      : a.id === defId ? trad('Compte par défaut') : trad(ACCOUNT_TYPE_LABELS[a.type] || a.type);
+    return `<button type="button" class="hr${a.archived ? ' dim' : ''}" data-account-card="${a.id}" title="${trad('Voir le détail et les mouvements de ce compte')}">${accountTile(a)}
+      <span class="w"><b>${escapeHtml(libelleCompte(a))}</b><small>${info}</small></span>
+      <span class="am${bal < 0 ? ' neg' : ''}">${fmtHtml(bal)}</span><span class="go">${icon('next')}</span></button>`;
   }).join('') || `<div class="empty-state">${trad("Aucun compte pour le moment.")}</div>`;
-
-  // Clic sur une carte (hors boutons) = fiche détaillée du compte.
-  grid.querySelectorAll('[data-account-card]').forEach(card=>card.addEventListener('click', (e)=>{
-    if(e.target.closest('button')) return;
-    showAccountDetail(card.dataset.accountCard);
-  }));
-  grid.querySelectorAll('[data-acc-edit]').forEach(btn=>btn.addEventListener('click', ()=> openAccountForm(accountById(btn.dataset.accEdit))));
-  grid.querySelectorAll('[data-acc-archive]').forEach(btn=>btn.addEventListener('click', ()=> toggleAccountArchived(btn.dataset.accArchive, btn)));
-  grid.querySelectorAll('[data-acc-del]').forEach(btn=>btn.addEventListener('click', ()=> deleteAccountWithConfirm(btn.dataset.accDel, btn)));
+  grid.querySelectorAll('[data-account-card]').forEach(row=>row.addEventListener('click', ()=> showAccountDetail(row.dataset.accountCard)));
 
   renderTontinePositions();
 
   const rows = [...state.transfers].sort((a,b)=> b.date.localeCompare(a.date));
-  document.querySelector('#transfersTable tbody').innerHTML = rows.map(tr=>`
-    <tr>
-      <td>${escapeHtml(tr.date)}</td>
-      <td>${escapeHtml(accountName(tr.fromAccountId))} → ${escapeHtml(accountName(tr.toAccountId))}</td>
-      <td>${tr.note ? escapeHtml(tr.note) : '—'}</td>
-      <td style="text-align:right" class="${tr.fee>0?'amt-neg':''}">${tr.fee>0 ? '- ' + fmt(tr.fee) : '—'}</td>
-      <td style="text-align:right">${fmt(tr.amount)}</td>
-      <td><button type="button" class="btn-danger" data-transfer-del="${tr.id}">${trad('Suppr.')}</button></td>
-    </tr>`).join('') || `<tr><td colspan="6" class="empty-state">${trad("Aucun virement pour le moment.")}</td></tr>`;
-  document.querySelectorAll('[data-transfer-del]').forEach(btn=>btn.addEventListener('click', ()=> deleteTransfer(btn.dataset.transferDel, btn)));
+  const box = document.getElementById('transfersList');
+  const shown = transfersAll ? rows : rows.slice(0, 5);
+  box.innerHTML = shown.map(tr=>`<div class="tr-item">
+      <button type="button" class="hr" data-transfer="${tr.id}" aria-expanded="${transferOpenId === tr.id}">${iconTile('swap', 'var(--s1)')}
+        <span class="w"><b>${escapeHtml(accountName(tr.fromAccountId))} → ${escapeHtml(accountName(tr.toAccountId))}</b><small>${escapeHtml([shortDay(tr.date), tr.fee > 0 && trad('frais {montant}', { montant: fmt(tr.fee) }), tr.note].filter(Boolean).join(' · '))}</small></span>
+        <span class="am">${fmtHtml(tr.amount)}</span></button>
+      <div class="tr-acts" ${transferOpenId === tr.id ? '' : 'hidden'}><button type="button" class="btn btn-ghost bad" data-transfer-del="${tr.id}">${trad('Supprimer le virement')}</button></div>
+    </div>`).join('') + (rows.length > shown.length ? `<button type="button" class="day-other" data-transfers-all>${trad('Voir tout ›')}</button>` : '')
+    || `<div class="empty-state">${trad("Aucun virement pour le moment.")}</div>`;
+  box.querySelectorAll('[data-transfer]').forEach(b=>b.addEventListener('click', ()=>{
+    transferOpenId = transferOpenId === b.dataset.transfer ? null : b.dataset.transfer;
+    box.querySelectorAll('[data-transfer]').forEach(x=>{
+      const on = x.dataset.transfer === transferOpenId;
+      x.setAttribute('aria-expanded', String(on));
+      x.nextElementSibling.hidden = !on;
+    });
+  }));
+  box.querySelector('[data-transfers-all]')?.addEventListener('click', ()=>{ transfersAll = true; renderAccounts(); });
+  box.querySelectorAll('[data-transfer-del]').forEach(btn=>btn.addEventListener('click', ()=> deleteTransfer(btn.dataset.transferDel, btn)));
 
   // Un virement exige deux comptes actifs.
   const canTransfer = list.length >= 2;
   document.getElementById('transferSubmit').disabled = !canTransfer;
-  document.getElementById('transferSubmit').title = canTransfer ? '' : trad('Créez au moins deux comptes pour faire un virement');
+  const open = document.getElementById('openTransferForm');
+  open.innerHTML = icon('swap') + trad('Faire un virement');
+  open.disabled = !canTransfer;
+  open.title = canTransfer ? '' : trad('Créez au moins deux comptes pour faire un virement');
   if(!document.getElementById('transferDate').value) document.getElementById('transferDate').value = todayISO(0);
 
   if(selectedAccountId) renderAccountDetail();
 }
+
+let transferOpenId = null; // virement dont l'action « Supprimer » est ouverte
+let transfersAll = false;
+function shortDay(iso){
+  if(iso === todayISO(0)) return trad("Aujourd'hui");
+  if(iso === todayISO(-1)) return trad('Hier');
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(localeDate(), { day: 'numeric', month: 'long', ...(iso.slice(0,4) === todayISO(0).slice(0,4) ? {} : { year: 'numeric' }) });
+}
+function setTransferOpen(open){
+  document.getElementById('transferCard').hidden = !open;
+  document.getElementById('openTransferForm').hidden = open;
+  document.getElementById('openTransferForm').setAttribute('aria-expanded', String(open));
+}
+document.getElementById('openTransferForm').addEventListener('click', ()=>{ setTransferOpen(true); document.getElementById('transferFrom').focus(); });
+document.getElementById('transferCancel').addEventListener('click', ()=> setTransferOpen(false));
 
 function openAccountForm(account){
   editingAccountId = account ? account.id : null;
@@ -10368,7 +10399,8 @@ function openAccountForm(account){
   document.getElementById('accountType').value = account ? account.type : 'mobile_money';
   document.getElementById('accountOpening').value = account ? account.openingBalance : 0;
   document.getElementById('accountFormCard').style.display = 'block';
-  document.getElementById('accountName').focus();
+  document.getElementById('accountFormCard').scrollIntoView({ block: 'center' });
+  document.getElementById('accountName').focus({ preventScroll: true });
 }
 function closeAccountForm(){
   editingAccountId = null;
@@ -10467,6 +10499,7 @@ document.getElementById('transferForm').addEventListener('submit', async (e)=>{
     document.getElementById('transferAmount').value = '';
     document.getElementById('transferFee').value = '';
     document.getElementById('transferNote').value = '';
+    setTransferOpen(false);
     renderAll();
   } catch(err){
     reportError(trad("Impossible d'enregistrer le virement : "), err);
@@ -10503,6 +10536,7 @@ async function deleteTransfer(id, btn){
 let selectedAccountId = null;
 let accountOpType = 'depense';
 let accountMovesFilter = 'all';
+let accountMovesShown = 50; // le reste s'affiche à la demande
 
 function showAccountDetail(id){
   if(!accountById(id)) return;
@@ -10513,17 +10547,26 @@ function showAccountDetail(id){
     document.getElementById('accountOpDate').value = todayISO(0);
     delete document.getElementById('accountOpMethod').dataset.touched;
   }
+  if(selectedAccountId !== id){ accountMovesShown = 50; setAccountOpOpen(false); }
   selectedAccountId = id;
   document.getElementById('accountListState').style.display = 'none';
   document.getElementById('accountDetailState').style.display = 'block';
   renderAccountDetail();
+  renderTopbarAdd();
   window.scrollTo({ top: 0 });
 }
+function setAccountOpOpen(open){
+  document.getElementById('accountOpCard').hidden = !open;
+  document.getElementById('openAccountOp').hidden = open;
+  document.getElementById('openAccountOp').setAttribute('aria-expanded', String(open));
+}
+document.getElementById('openAccountOp').addEventListener('click', ()=>{ setAccountOpOpen(true); document.getElementById('accountOpAmount').focus(); });
 function backToAccountList(){
   selectedAccountId = null;
   document.getElementById('accountDetailState').style.display = 'none';
   document.getElementById('accountListState').style.display = 'block';
   renderAccounts();
+  renderTopbarAdd();
 }
 document.getElementById('backToAccounts').addEventListener('click', backToAccountList);
 
@@ -11236,7 +11279,7 @@ function accountMovements(id){
     const parentIdx = t.feeParentId ? state.transactions.findIndex(x => x.id === t.feeParentId) : -1;
     rows.push({ key: 'tx-' + t.id, date: t.date,
       seq: t.transferId ? transferSeq(t.transferId) + 0.5 : parentIdx !== -1 ? parentIdx + 0.5 : i,
-      kind: (t.transferId || t.feeParentId) ? 'fee' : t.type, label: txClassement(t),
+      kind: (t.transferId || t.feeParentId) ? 'fee' : t.type, label: txClassement(t), category: t.category,
       detail: t.transferId ? trad('Frais de virement') : t.feeParentId ? trad("Frais de l'opération") : (t.note || ''), projectId: t.projectId, inflow, outflow });
   });
   state.transfers.forEach((tr, i)=>{
@@ -11285,7 +11328,7 @@ function renderAccountDetail(){
   const isDefault = a.id === defaultAccountId();
   document.getElementById('accountDetailHead').innerHTML = `
     <div>
-      <h1><span class="project-icon-badge" style="width:34px; height:34px; font-size:17px;">${ACCOUNT_TYPE_ICONS[a.type] || '📁'}</span> ${escapeHtml(libelleCompte(a))}
+      <h1>${accountTile(a)} ${escapeHtml(libelleCompte(a))}
         <span class="pill">${trad(ACCOUNT_TYPE_LABELS[a.type] || a.type)}</span>
         ${isDefault ? `<span class="pill">${trad("Par défaut")}</span>` : ''}
         ${a.archived ? `<span class="pill">${trad("Archivé")}</span>` : ''}
@@ -11295,7 +11338,9 @@ function renderAccountDetail(){
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" class="btn btn-ghost" id="accDetailEdit">${trad('✏️ Modifier')}</button>
       <button type="button" class="btn btn-ghost" id="accDetailArchive">${a.archived ? trad('↺ Réactiver') : trad('Archiver')}</button>
+      ${accountMovementCount(a.id) === 0 ? `<button type="button" class="btn btn-ghost bad" id="accDetailDelete">${trad('Supprimer')}</button>` : ''}
     </div>`;
+  document.getElementById('accDetailDelete')?.addEventListener('click', (e)=> deleteAccountWithConfirm(a.id, e.currentTarget));
   document.getElementById('accDetailEdit').addEventListener('click', ()=>{ backToAccountList(); openAccountForm(a); });
   document.getElementById('accDetailArchive').addEventListener('click', (e)=> toggleAccountArchived(a.id, e.currentTarget));
 
@@ -11304,20 +11349,19 @@ function renderAccountDetail(){
   const month = all.filter(r => r.date.slice(0, 7) === ym);
   const monthIn = month.reduce((sum, r) => sum + r.inflow, 0);
   const monthOut = month.reduce((sum, r) => sum + r.outflow, 0);
-  const tiles = [
-    { label: trad('Solde actuel'), value: fmt(balance), delta: a.archived ? trad('Compte archivé') : trad('Disponible sur ce compte'), cls: balance >= 0 ? 'good' : 'bad' },
-    { label: trad('Entrées ce mois'), value: fmt(monthIn), delta: trad('{n} opération(s)', { n: month.filter(r=>r.inflow>0).length }), cls: '' },
-    { label: trad('Sorties ce mois'), value: fmt(monthOut), delta: trad('{n} opération(s)', { n: month.filter(r=>r.outflow>0).length }), cls: '' },
-    { label: trad('Mouvements'), value: String(all.length), delta: trad('Depuis l\'ouverture du compte'), cls: '' },
-  ];
-  document.getElementById('accountDetailTiles').innerHTML = tiles.map(t=>`
-    <div class="tile">
-      <div class="label">${t.label}</div>
-      <div class="value">${escapeHtml(t.value)}</div>
-      <div class="delta ${t.cls}">${t.delta}</div>
-    </div>`).join('');
+  const reserved = reservedOnAccount(a.id);
+  document.getElementById('accountDetailHero').innerHTML = `
+    <div class="lbl">${a.archived ? trad('Compte archivé') : trad('Solde actuel')}</div>
+    <div class="big${balance < 0 ? ' neg' : ''}">${fmtHtml(balance)}</div>
+    ${reserved > 0 ? `<div class="line">${trad('dont {montant} réservés', { montant: fmt(reserved) })} · ${trad('{montant} libre(s)', { montant: fmt(balance - reserved) })}</div>` : ''}
+    <div class="stats">
+      <div><i class="in">${icon('into')}</i><span><small>${trad('Entrées du mois')}</small><b>${fmtHtml(monthIn)}</b></span></div>
+      <div><i class="out">${icon('out')}</i><span><small>${trad('Sorties du mois')}</small><b>${fmtHtml(monthOut)}</b></span></div>
+    </div>`;
 
-  document.getElementById('accountOpCard').style.display = a.archived ? 'none' : '';
+  if(a.archived) setAccountOpOpen(false);
+  document.getElementById('openAccountOp').innerHTML = icon('plus') + trad('Noter une opération');
+  document.getElementById('openAccountOp').style.display = a.archived ? 'none' : '';
   document.getElementById('accountOpArchivedNote').style.display = a.archived ? '' : 'none';
   if(!a.archived) renderAccountOpForm(a);
 
@@ -11325,6 +11369,7 @@ function renderAccountDetail(){
     `<button type="button" class="chip ${accountMovesFilter===v?'active':''}" data-moves-filter="${v}">${l}</button>`).join('');
   document.querySelectorAll('#accountMovesFilters [data-moves-filter]').forEach(btn=>btn.addEventListener('click', ()=>{
     accountMovesFilter = btn.dataset.movesFilter;
+    accountMovesShown = 50;
     renderAccountDetail();
   }));
   const rows = all.filter(r =>
@@ -11333,15 +11378,24 @@ function renderAccountDetail(){
     (accountMovesFilter === 'out' && r.outflow > 0) ||
     (accountMovesFilter === 'transfer' && (r.kind === 'transfer-in' || r.kind === 'transfer-out' || r.kind === 'fee')));
   document.getElementById('accountMovesCount').textContent = accountMovesFilter === 'all' ? trad('{n} mouvement(s)', { n: all.length }) : trad('{n} mouvement(s)', { n: rows.length + ' / ' + all.length });
-  document.querySelector('#accountMovesTable tbody').innerHTML = rows.map(r=>`
-    <tr>
-      <td>${escapeHtml(r.date)}</td>
-      <td><span class="pill">${trad(ACCOUNT_MOVE_KIND_LABELS[r.kind] || '')}</span> ${escapeHtml(r.label)}${r.projectId ? projectTag(r.projectId) : ''}</td>
-      <td>${r.detail ? escapeHtml(r.detail) : '—'}</td>
-      <td style="text-align:right" class="${r.inflow ? 'amt-pos' : ''}">${r.inflow ? '+ ' + fmt(r.inflow) : ''}</td>
-      <td style="text-align:right" class="${r.outflow ? 'amt-neg' : ''}">${r.outflow ? '- ' + fmt(r.outflow) : ''}</td>
-      <td style="text-align:right; font-weight:600;" class="${r.balanceAfter >= 0 ? '' : 'amt-neg'}">${fmt(r.balanceAfter)}</td>
-    </tr>`).join('') || `<tr><td colspan="6" class="empty-state">${all.length ? trad('Aucun mouvement pour ce filtre.') : trad('Aucun mouvement sur ce compte pour le moment.')}</td></tr>`;
+  const box = document.getElementById('accountMovesList');
+  box.innerHTML = rows.slice(0, accountMovesShown).map(r=>{
+    const virement = r.kind === 'transfer-in' || r.kind === 'transfer-out';
+    const p = r.projectId ? projectById(r.projectId) : null;
+    const tile = virement ? iconTile('swap', 'var(--s1)') : p ? iconTile('folder', r.inflow ? 'var(--in)' : 'var(--primary)') : categoryTile(r.category, r.inflow ? 'revenu' : 'depense');
+    // « Vers Orange Money » ou la note disent mieux que « Virement » ou la catégorie.
+    const titre = r.detail || (r.label !== '—' ? r.label : p ? p.name : r.label);
+    const infos = [shortDay(r.date), titre !== r.label && r.label !== '—' && r.label, p && titre !== p.name && p.name].filter(Boolean).join(' · ');
+    return `<div class="hr">${tile}<div class="w"><b>${escapeHtml(titre)}</b><small>${escapeHtml(infos)}</small></div>
+      <div class="mv"><span class="am${r.inflow ? ' in' : ''}">${r.inflow ? '+' : '−'} ${fmtHtml(r.inflow || r.outflow)}</span><small>${trad('Solde {montant}', { montant: fmt(r.balanceAfter) })}</small></div></div>`;
+  }).join('') || `<div class="empty-state">${all.length ? trad('Aucun mouvement pour ce filtre.') : trad('Aucun mouvement sur ce compte pour le moment.')}</div>`;
+  if(rows.length > accountMovesShown){
+    const more = document.createElement('button');
+    more.type = 'button'; more.className = 'day-other';
+    more.textContent = trad('Voir les suivants ›');
+    more.addEventListener('click', ()=>{ accountMovesShown += 50; renderAccountDetail(); });
+    box.append(more);
+  }
 }
 
 document.getElementById('accountOpForm').addEventListener('submit', async (e)=>{
@@ -11398,6 +11452,7 @@ document.getElementById('budgetForm').addEventListener('submit', async (e)=>{
     if(existing) Object.assign(existing, mapped);
     else state.budgets.push(mapped);
     e.target.reset();
+    document.getElementById('budgetFormCard').hidden = true;
     renderAll();
     if(guideBackHome){ guideBackHome = false; switchToView('dashboard'); window.scrollTo(0, 0); }
   } catch(err){
@@ -11421,7 +11476,7 @@ function statusForPct(pct){
 // de suite dans le formulaire "Ajouter un mouvement" juste après l'ajout
 // d'une dépense, pour corriger le tir immédiatement plutôt qu'en fin de
 // mois. Mêmes seuils que le reste de l'appli : on ne dérange l'utilisateur
-// qu'à partir de 90% (cohérent avec #dashAlerts et #budgetAlert), pas dès
+// qu'à partir de 90% (cohérent avec #dashAlerts), pas dès
 // 70%, pour éviter une alerte à chaque petite dépense dans une catégorie
 // "à surveiller".
 function checkBudgetAlertAfterAdd(category){
@@ -11439,28 +11494,49 @@ function checkBudgetAlertAfterAdd(category){
 }
 
 function renderBudget(){
-  const list = document.getElementById('budgetList');
-  if(!state.budgets.length){ list.innerHTML = `<div class="empty-state">${trad("Aucun budget défini pour le moment.")}</div>`; }
-  else {
-    list.innerHTML = state.budgets.map(b=>{
-      const spent = spentByCategory(b.category);
-      const pct = Math.min(spent/b.limit, 1.4);
-      const st = statusForPct(spent/b.limit);
-      return `
-      <div class="budget-item">
-        <div class="budget-top">
-          <div class="cat"><span class="swatch" style="background:${categoryColor(b.category)}"></span>${escapeHtml(libelleCategorie(b.category))} <span class="status-tag status-${st.cls}">${st.label}</span></div>
-          <div class="nums">${fmt(spent)} / ${fmt(b.limit)}</div>
-        </div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(pct*100,100)}%; background:${st.color};"></div></div>
-      </div>`;
-    }).join('');
+  const hero = document.getElementById('budgetHero');
+  const rows = state.budgets.map(b=>({ b, spent: spentByCategory(b.category) })).sort((x,y)=> y.spent/y.b.limit - x.spent/x.b.limit);
+  const mois = new Date().toLocaleDateString(localeDate(), { month:'long', year:'numeric' });
+  if(!rows.length){
+    hero.innerHTML = `<div class="lbl">${trad('Dépensé en {mois}', { mois })}</div><div class="big">${fmtHtml(totalDepense())}</div>
+      <div class="line">${trad('Fixez une limite pour savoir ce qu\'il vous reste.')}</div>`;
+  } else {
+    const limite = rows.reduce((a,r)=> a + r.b.limit, 0), depense = rows.reduce((a,r)=> a + r.spent, 0), reste = limite - depense;
+    hero.innerHTML = `<div class="lbl">${trad(reste < 0 ? 'Dépassé de, en {mois}' : 'Il vous reste, en {mois}', { mois })}</div>
+      <div class="big${reste < 0 ? ' neg' : ''}">${fmtHtml(Math.abs(reste))}</div>
+      <div class="line">${trad('{depense} dépensés sur {limite} prévus', { depense: fmt(depense), limite: fmt(limite) })}</div>
+      <div class="hero-bar${reste < 0 ? ' over' : ''}"><i style="width:${Math.min(depense/limite*100, 100)}%"></i></div>`;
   }
+  document.getElementById('budgetHint').hidden = !rows.length;
 
-  const over = state.budgets.filter(b=> spentByCategory(b.category)/b.limit >= 0.9);
-  const alertEl = document.getElementById('budgetAlert');
-  alertEl.innerHTML = over.length ? `<div class="alert-banner">⚠️ <div><strong>${trad('Attention :')}</strong> ${over.map(b=>escapeHtml(libelleCategorie(b.category))+' ('+Math.round(spentByCategory(b.category)/b.limit*100)+'%)').join(', ')} — ${trad('pensez à ajuster vos dépenses ou votre limite.')}</div></div>` : '';
+  const list = document.getElementById('budgetList');
+  list.innerHTML = rows.map(({ b, spent })=>{
+    const st = statusForPct(spent/b.limit);
+    const reste = b.limit - spent;
+    const suite = reste < 0 ? trad('de {montant}, limite {limite}', { montant: fmt(-reste), limite: fmt(b.limit) })
+      : trad('reste {montant} sur {limite}', { montant: fmt(reste), limite: fmt(b.limit) });
+    const etat = st.cls === 'good' ? '' : `<em class="${st.cls === 'critical' ? 'late' : 'near'}">${st.label}</em>${reste < 0 ? ' ' : ' · '}`;
+    return `<button type="button" class="hr" data-budget="${escapeHtml(b.category)}">${categoryTile(b.category)}
+      <span class="w"><span class="wm-top"><span>${escapeHtml(libelleCategorie(b.category))}</span><span class="am">${fmtHtml(spent)}</span></span>
+        <span class="wm-bar"><i style="width:${Math.min(spent/b.limit*100, 100)}%; background:${st.color};"></i></span>
+        <small>${etat}${etat ? suite : suite.charAt(0).toUpperCase() + suite.slice(1)}</small></span></button>`;
+  }).join('') || `<div class="empty-state">${trad("Aucun budget défini pour le moment.")}</div>`;
+  list.querySelectorAll('[data-budget]').forEach(row=>row.addEventListener('click', ()=> openBudgetForm(row.dataset.budget)));
 }
+
+// Sans catégorie : une nouvelle limite. Avec : on part de la limite actuelle.
+function openBudgetForm(category){
+  const actuelle = category && state.budgets.find(b=>b.category === category);
+  const cat = document.getElementById('budgetCategory');
+  if(category && [...cat.options].some(o=>o.value === category)) cat.value = category;
+  document.getElementById('budgetFormTitle').textContent = actuelle ? trad('Changer la limite') : trad('Définir une limite');
+  document.getElementById('budgetLimit').value = actuelle ? actuelle.limit : '';
+  document.getElementById('budgetFormCard').hidden = false;
+  document.getElementById('budgetFormCard').scrollIntoView({ block: 'center' });
+  document.getElementById('budgetLimit').focus({ preventScroll: true });
+}
+document.getElementById('openBudgetForm').addEventListener('click', ()=> openBudgetForm());
+document.getElementById('budgetFormCancel').addEventListener('click', ()=>{ document.getElementById('budgetFormCard').hidden = true; });
 
 /* ===================== EPARGNE VIEW ===================== */
 document.getElementById('openGoalForm').addEventListener('click', ()=>{
