@@ -891,6 +891,27 @@
     .due-btn { grid-column: 1 / -1; justify-self: start; }
   }
 
+  /* ---------- Ma journée : aujourd'hui et demain ---------- */
+  .day-big { font-family: var(--font-num); font-size: 26px; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .day-in { font-size: 13.5px; color: var(--in); font-weight: 600; }
+  .day-sec { margin: 16px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); display: flex; justify-content: space-between; gap: 12px; }
+  .day-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; min-height: 58px; padding: 8px 0; border-bottom: 1px solid var(--grid); }
+  .day-row:last-child { border-bottom: 0; }
+  .day-row b { display: block; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .day-row small { display: block; font-size: 12.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+  .day-row strong { font-family: var(--font-num); font-size: 14.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .day-row.off b, .day-row.off strong { color: var(--text-muted); text-decoration: line-through; }
+  .day-row input[type="checkbox"] { width: 24px; height: 24px; margin: 10px 0 10px 6px; accent-color: var(--primary); cursor: pointer; }
+  .day-row .btn { min-height: 44px; padding: 8px 12px; font-size: 13px; white-space: nowrap; }
+  .day-links { grid-column: 1 / -1; margin-top: -8px; }
+  .day-sec:first-child { margin-top: 0; }
+  .day-row .day-ok { color: var(--in); font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .day-txt { padding: 6px 12px 6px 0; border: 0; background: none; font: 600 12.5px var(--font-ui); color: var(--primary); cursor: pointer; }
+  .day-warn { margin-top: 12px; padding: 11px 13px; border-radius: 12px; font-size: 13.5px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .day-card-btn { width: 100%; justify-content: center; margin-top: 14px; min-height: 46px; }
+  .day-other { display: block; width: 100%; margin-top: 6px; padding: 12px 0 2px; border: 0; background: none; font: 600 14px var(--font-ui); color: var(--primary); cursor: pointer; }
+  .day-txt:focus-visible, .day-other:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
+
   /* ---------- Confirmation d'enregistrement ---------- */
   .tx-saved { display: grid; gap: 6px; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; font-size: 13px; color: var(--text-secondary); background: var(--in-soft); border: 1px solid color-mix(in srgb, var(--in) 30%, transparent); }
   .tx-saved[hidden] { display: none; }
@@ -1249,6 +1270,8 @@
     <div class="dash-hero" id="dashTiles" aria-live="polite"></div>
 
     <div id="guideBox"></div>
+
+    <div class="card" id="dayCard" style="margin-bottom:18px; display:none;"></div>
 
     <div class="card" id="remindersCard" style="margin-bottom:18px; display:none;"></div>
 
@@ -2121,6 +2144,61 @@
     <div id="tontineList"></div>
   </section>
 
+  <!-- ================= MA JOURNÉE (aujourd'hui / demain) ================= -->
+  <section class="view" id="view-jour" data-title="Ma journée">
+    <div class="page-head">
+      <div>
+        <h1 id="dayTitle"></h1>
+        <p id="daySub"></p>
+      </div>
+    </div>
+    <div class="tx-seg" id="dayTabs" style="margin-bottom:18px;"></div>
+    <div id="dayBody"></div>
+    <div class="card" id="dayFormCard" style="margin-bottom:18px;" hidden>
+      <h3 id="dayFormTitle"></h3>
+      <form id="dayForm" class="form-grid" style="margin-top:12px;">
+        <div class="field">
+          <label for="dayType">Type</label>
+          <select id="dayType">
+            <option value="depense">Dépense</option>
+            <option value="revenu">Entrée</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dayName">Titre</label>
+          <input type="text" id="dayName" maxlength="160" placeholder="Ex: Taxi" required>
+        </div>
+        <div class="field">
+          <label for="dayAmount" id="dayAmountLabel">Montant (FCFA)</label>
+          <input type="number" id="dayAmount" min="1" step="any" required>
+        </div>
+        <div class="field">
+          <label for="dayCategory">Catégorie</label>
+          <select id="dayCategory"></select>
+        </div>
+        <div class="field">
+          <label for="dayAccount">Compte</label>
+          <select id="dayAccount"></select>
+        </div>
+        <div class="field">
+          <label for="dayRepeat">Récurrence</label>
+          <select id="dayRepeat">
+            <option value="">Ponctuel (une seule fois)</option>
+            <option value="quotidienne">Chaque jour</option>
+            <option value="jours_ouvrables">Du lundi au vendredi</option>
+            <option value="hebdomadaire">Hebdomadaire</option>
+            <option value="mensuelle">Mensuelle</option>
+            <option value="trimestrielle">Trimestrielle</option>
+          </select>
+        </div>
+        <div class="field" style="display:flex; gap:10px; align-items:flex-end;">
+          <button type="submit" class="btn btn-primary">Ajouter</button>
+          <button type="button" class="btn btn-ghost" id="dayFormCancel">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
   <!-- ================= PLANNER ================= -->
   <section class="view" id="view-planner">
     <div class="page-head">
@@ -2133,6 +2211,7 @@
         </div>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-ghost" id="openDayView" type="button">📅 Ma journée</button>
         <button class="btn btn-ghost" id="openBudgetWizard">✨ Proposer un budget mensuel</button>
         <button class="btn btn-primary" id="openPlannerForm">+ Nouvel événement</button>
       </div>
@@ -2240,6 +2319,8 @@
           <label>Récurrence</label>
           <select id="evRecurrence">
             <option value="">Ponctuel (une seule fois)</option>
+            <option value="quotidienne">Chaque jour</option>
+            <option value="jours_ouvrables">Du lundi au vendredi</option>
             <option value="hebdomadaire">Hebdomadaire</option>
             <option value="mensuelle">Mensuelle</option>
             <option value="trimestrielle">Trimestrielle</option>
@@ -2257,7 +2338,7 @@
 
     <div class="card" style="margin-bottom:18px;">
       <h3>Événements à venir</h3>
-      <div class="sub">Tâches et rendez-vous liés à vos flux financiers — un rappel s'affiche 15 min avant le début et 15 min avant la fin, avec un bouton pour valider si la tâche a été réalisée. Un événement récurrent (🔁) se recrée automatiquement à la date suivante dès qu'il est validé "Réalisé".</div>
+      <div class="sub">Tâches et rendez-vous liés à vos flux financiers — un rappel s'affiche 15 min avant le début et 15 min avant la fin, avec un bouton pour valider si la tâche a été réalisée. Un événement récurrent (🔁) se recrée automatiquement à la date suivante dès que vous répondez « Réalisé » ou « Non réalisé ». Pour l'arrêter, supprimez-le.</div>
       <div id="plannerUpcoming"></div>
     </div>
 
@@ -3043,7 +3124,8 @@ function mapCategoryFromApi(c){
 function todayISO(offsetDays=0){
   const d = new Date(); // vrai "aujourd'hui" — nécessaire maintenant que les données viennent d'un vrai compte
   d.setDate(d.getDate()+offsetDays);
-  return d.toISOString().slice(0,10);
+  // Jour LOCAL : toISOString() donnait encore la veille entre minuit et 1 h à Douala.
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 }
 
 // Les tableaux démarrent vides : depuis la Phase 2, l'application est reliée au
@@ -3264,7 +3346,7 @@ const ZONES_TRADUITES = ['authScreen'];
 // qu'aux textes FIXES relevés au démarrage, avant toute donnée. Une note
 // « Transport » écrite par la personne ne doit jamais être traduite.
 const ZONES_APPLI = ['appSidebar', 'mobileTabbar', 'budgetProposalBanner', 'view-dashboard', 'view-transactions', 'view-comptes', 'view-budget', 'view-stats',
-  'view-epargne', 'view-planner', 'view-abonnement', 'view-parametres',
+  'view-epargne', 'view-jour', 'view-planner', 'view-abonnement', 'view-parametres',
   'view-projets', 'view-tontine', 'view-assistant', 'tontineDialog', 'caisseDialog', 'caisseProjetDialog', 'planDialog', 'catDialog', 'savingsDialog', 'pinDialog', 'delAccDialog'];
 const TEXTES_EN = {
   "Où va votre argent": "Where your money goes",
@@ -4089,7 +4171,7 @@ const TEXTES_EN = {
   "Ajouter à l'agenda": "Add it",
   "Impossible d'enregistrer l'événement : ": "Could not save the due date: ",
   "Événements à venir": "Coming up",
-  "Tâches et rendez-vous liés à vos flux financiers — un rappel s'affiche 15 min avant le début et 15 min avant la fin, avec un bouton pour valider si la tâche a été réalisée. Un événement récurrent (🔁) se recrée automatiquement à la date suivante dès qu'il est validé \"Réalisé\".": "You get a reminder 15 min before the start and 15 min before the end, with a button to say whether it is done. A repeating item (🔁) is created again for the next date once you mark it “Done”.",
+  "Tâches et rendez-vous liés à vos flux financiers — un rappel s'affiche 15 min avant le début et 15 min avant la fin, avec un bouton pour valider si la tâche a été réalisée. Un événement récurrent (🔁) se recrée automatiquement à la date suivante dès que vous répondez « Réalisé » ou « Non réalisé ». Pour l'arrêter, supprimez-le.": "You get a reminder 15 min before the start and 15 min before the end, with a button to say whether it is done. A repeating item (🔁) is created again for the next date once you mark it “Done”.",
   "Événements déjà traités — les tâches réalisées sont automatiquement ajoutées à vos transactions": "Items already dealt with. What you mark as done is added to your transactions automatically.",
   "Revenu du mois": "Income for the month",
   "Loyer mensuel": "Monthly rent",
@@ -4159,7 +4241,51 @@ const TEXTES_EN = {
   "Dépenses prévues (30j)": "Planned expenses (30 days)",
   "Solde prévisionnel": "Expected balance",
   "Événements en retard": "Late",
-  "Se recrée automatiquement à la prochaine échéance une fois validé": "Created again for the next date once you confirm it",
+  "Se recrée automatiquement à la date suivante une fois traité": "Created again for the next date once you answer",
+  "Chaque jour": "Every day",
+  "Du lundi au vendredi": "Monday to Friday",
+  "📅 Ma journée": "📅 My day",
+  "Ma journée": "My day",
+  "Ex: Taxi": "E.g. Taxi",
+  "Demain": "Tomorrow",
+  "Aujourd'hui, {jour}": "Today, {jour}",
+  "Demain, {jour}": "Tomorrow, {jour}",
+  "Décochez ce qui n'aura pas lieu demain.": "Untick anything that won't happen tomorrow.",
+  "Touchez « Payé » ou « Reçu » : l'opération est notée toute seule.": "Tap “Paid” or “Received” and the transaction is recorded for you.",
+  "Rien de prévu demain.": "Nothing planned for tomorrow.",
+  "Rien de prévu aujourd'hui.": "Nothing planned for today.",
+  "+ Ajouter pour demain": "+ Add for tomorrow",
+  "+ Ajouter pour aujourd'hui": "+ Add for today",
+  "Ajouter pour demain": "Add for tomorrow",
+  "Ajouter pour aujourd'hui": "Add for today",
+  "Pas aujourd'hui": "Not today",
+  "Remettre": "Put back",
+  "✓ Noté": "✓ Recorded",
+  "Prévu une seule fois": "Just once",
+  "Modifier {nom}": "Edit {nom}",
+  "Compter {nom} demain": "Count {nom} tomorrow",
+  "Aurai-je assez ?": "Will I have enough?",
+  "Il faut {besoin}, vous avez {solde}": "You need {besoin}, you have {solde}",
+  "Il faut {besoin}, vous avez {solde} et {entree} doivent arriver": "You need {besoin}, you have {solde} and {entree} should come in",
+  "Suffisant": "Enough",
+  "Si l'argent arrive": "If the money comes in",
+  "Il manque {montant}": "{montant} short",
+  "Il manque {montant} sur {compte}.": "You are {montant} short on {compte}.",
+  "Faire un virement": "Make a transfer",
+  "Il reste {montant} à payer aujourd'hui, non compté ici.": "You still have {montant} to pay today, not counted here.",
+  "Payé {paye} sur {prevu} prévus": "Paid {paye} of {prevu} planned",
+  "+ {montant} attendus": "+ {montant} expected",
+  "{n} dépense(s)": "{n} expense(s)",
+  "Voir ma fiche de demain": "See my sheet for tomorrow",
+  "Voir ma liste du jour": "See today's list",
+  "Préparer ma journée de demain": "Plan my day tomorrow",
+  "Notez ce que vous paierez demain : taxi, marché, facture… POOSSER vérifie si vous aurez assez.": "Note what you will pay tomorrow: taxi, market, a bill… POOSSER checks you will have enough.",
+  "Aujourd'hui : encore {montant} à payer ›": "Today: {montant} still to pay ›",
+  "Demain : {montant} à prévoir ›": "Tomorrow: {montant} to plan for ›",
+  "Une fois demain passé, il devrait rester {montant}": "After tomorrow, you should have {montant} left",
+  "Après aujourd'hui et demain, il devrait rester {montant}": "After today and tomorrow, you should have {montant} left",
+  "Impossible d'ajouter à la fiche : ": "Could not add to the sheet: ",
+  "Impossible de modifier la fiche : ": "Could not change the sheet: ",
   "✅ Réalisé": "✅ Done",
   "✖ Non réalisé": "✖ Not done",
   "Prévisualiser le rappel 15 min avant le début sans attendre": "Preview the reminder sent 15 min before the start",
@@ -4889,7 +5015,7 @@ function appliquerTextesFixes(){
 // perdre ce qui est en cours de saisie dans le formulaire.
 function redessinerDansLaLangue(){
   if(!session.user || document.getElementById('appShell').hidden) return;
-  for(const id of ['txCategory', 'budgetCategory', 'evCategory', 'txProject', 'txRubrique']){
+  for(const id of ['txCategory', 'budgetCategory', 'evCategory', 'dayCategory', 'txProject', 'txRubrique']){
     for(const o of document.getElementById(id).options){
       if(o.value === '' || o.value.startsWith('__')) o.textContent = retraduire(o.textContent) ?? o.textContent;
       else if(id.endsWith('Category')) o.textContent = libelleCategorie(o.value);
@@ -5312,10 +5438,10 @@ function mapEventFromApi(e){
   // le rappel 15 min avant ne se déclenchait alors jamais et l'heure de fin
   // affichée montrait "NaN:NaN", pour TOUS les événements du planner.
   const time = (e.event_time || '').slice(0, 5);
-  return { id: e.id, title: e.title, date: e.event_date, time, durationMinutes: e.duration_minutes, type: e.type, category: e.category, amount: Number(e.amount), status: e.status, recurrence: e.recurrence || null, accountId: e.account_id || null, transactionId: e.transaction_id || null, notifiedStart: e.notified_start, notifiedEnd: e.notified_end };
+  return { id: e.id, title: e.title, date: e.event_date, time, durationMinutes: e.duration_minutes, type: e.type, category: e.category, amount: Number(e.amount), status: e.status, recurrence: e.recurrence || null, accountId: e.account_id || null, transactionId: e.transaction_id || null, skipDates: e.skip_dates || [], notifiedStart: e.notified_start, notifiedEnd: e.notified_end };
 }
 let subscription = null; // formule courante, renseignée par loadSubscription()
-const RECURRENCE_LABELS = { hebdomadaire: 'Hebdomadaire', mensuelle: 'Mensuelle', trimestrielle: 'Trimestrielle' };
+const RECURRENCE_LABELS = { quotidienne: 'Chaque jour', jours_ouvrables: 'Du lundi au vendredi', hebdomadaire: 'Hebdomadaire', mensuelle: 'Mensuelle', trimestrielle: 'Trimestrielle' };
 // Motifs de secours : la liste par défaut est enregistrée en français, seule l'étiquette change.
 function libelleMotif(m){ return DEFAULT_SECOURS_MOTIFS.includes(m) ? trad(m) : m; }
 const FREQ_LABELS = { hebdomadaire: 'Hebdomadaire', mensuelle: 'Mensuelle', trimestrielle: 'Trimestrielle' };
@@ -6030,6 +6156,7 @@ function applyCurrencyLabels(){
   set('goalTargetLabel', trad('Montant cible ({u})', { u }));
   set('tonAmountLabel', trad('Cotisation ({u} / tour)', { u }));
   set('evAmountLabel', trad('Montant ({u})', { u }));
+  set('dayAmountLabel', trad('Montant ({u})', { u }));
   set('accountOpeningLabel', trad('Solde actuel ({u})', { u }));
   set('transferAmountLabel', trad('Montant ({u})', { u }));
   set('transferFeeLabel', trad('Frais ({u}, optionnel)', { u }));
@@ -7158,16 +7285,16 @@ function eventAccountLabel(ev){
   return acc ? libelleCompte(acc) : trad('Compte par défaut');
 }
 
-// Carte « À confirmer » de l'accueil : les échéances du Planner en retard ou
-// du jour, et les échéances récurrentes des 7 prochains jours, chacune avec
-// un bouton qui enregistre le mouvement en un geste (même action que
+// Carte « À confirmer » de l'accueil : les échéances récurrentes des 7
+// prochains jours (aujourd'hui, demain et les retards sont dans la carte « Ma
+// journée », ce qui revient chaque jour aussi), chacune avec un bouton qui enregistre le mouvement en un geste (même action que
 // « Réalisé » dans le Planner), plus les cotisations tontine à venir.
 function renderRemindersCard(){
   const card = document.getElementById('remindersCard');
-  const today = todayISO(0), in7 = todayISO(7);
+  const tomorrow = todayISO(1), in7 = todayISO(7);
 
   const dueEvents = state.plannerEvents
-    .filter(ev => ev.status === 'a_venir' && (ev.date <= today || (ev.recurrence && ev.date <= in7)))
+    .filter(ev => ev.status === 'a_venir' && ev.recurrence && !isDailyEvent(ev) && ev.date > tomorrow && ev.date <= in7)
     .sort((a,b)=> a.date.localeCompare(b.date));
 
   const tontinesDue = state.tontines
@@ -7185,7 +7312,7 @@ function renderRemindersCard(){
 
   const eventRows = dueEvents.map(ev => {
     const st = eventStatusInfo(ev);
-    const when = ev.date < today ? trad('En retard') : ev.date === today ? trad("Aujourd'hui") : ev.date.split('-').reverse().slice(0,2).join('/');
+    const when = ev.date.split('-').reverse().slice(0,2).join('/');
     return `<div class="due-row">
       <div class="due-main">
         <div class="due-title">${ev.recurrence ? '🔁 ' : ''}${escapeHtml(ev.title)} <span class="status-tag status-${st.cls}">${when}</span></div>
@@ -7219,6 +7346,270 @@ function renderRemindersCard(){
   }));
   card.querySelectorAll('[data-goto-tontine]').forEach(btn => btn.addEventListener('click', () => switchToView('tontine')));
 }
+
+/* ===================== MA JOURNÉE (aujourd'hui / demain) =====================
+ * Une fiche qui se remplit seule à partir des échéances : celles du jour, et
+ * celles qui se répètent, projetées à la date voulue même si l'occurrence
+ * précédente n'est pas encore traitée (le taxi de demain doit se voir ce soir,
+ * avant d'avoir noté celui d'aujourd'hui). Rien n'est enregistré sans un geste. */
+let dayTab = 'demain';
+
+function isDailyEvent(ev){ return ev.recurrence === 'quotidienne' || ev.recurrence === 'jours_ouvrables'; }
+// Même calcul que nextOccurrenceDate() côté serveur (plannerEventService.ts).
+function nextEventDate(iso, recurrence){
+  const [y, m, d] = iso.split('-').map(Number);
+  const plus = n => new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  if(recurrence === 'quotidienne') return plus(1);
+  if(recurrence === 'jours_ouvrables') return plus(wd === 5 ? 3 : wd === 6 ? 2 : 1);
+  if(recurrence === 'hebdomadaire') return plus(7);
+  const mois = m - 1 + (recurrence === 'mensuelle' ? 1 : 3);
+  const dernier = new Date(Date.UTC(y, mois + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, mois, Math.min(d, dernier))).toISOString().slice(0, 10);
+}
+// Ce qui revient chaque jour n'est jamais « en retard » : les jours oubliés
+// sont passés, et le week-end ne compte pas pour « du lundi au vendredi ».
+function rollDailyEvents(){
+  const today = todayISO(0);
+  for(const ev of state.plannerEvents){
+    if(ev.status !== 'a_venir' || !isDailyEvent(ev)) continue;
+    const weekend = iso => ev.recurrence === 'jours_ouvrables' && [0, 6].includes(new Date(iso + 'T00:00:00Z').getUTCDay());
+    while(ev.date < today || weekend(ev.date)) ev.date = nextEventDate(ev.date, ev.recurrence);
+  }
+}
+function eventFallsOn(ev, day){
+  let d = ev.date;
+  while(ev.recurrence && d < day) d = nextEventDate(d, ev.recurrence);
+  return d === day;
+}
+function eventOccurrences(ev, horizon){
+  let n = 0;
+  for(let d = ev.date; d <= horizon; d = nextEventDate(d, ev.recurrence)){ n++; if(!ev.recurrence) break; }
+  return n;
+}
+function eventAccount(ev){
+  const acc = ev.accountId ? accountById(ev.accountId) : null;
+  return acc && !acc.archived ? acc : accountById(defaultAccountId());
+}
+
+function dayInfo(offset){
+  const day = todayISO(offset);
+  const items = state.plannerEvents
+    .filter(ev => ev.status === 'a_venir' && (offset === 0 ? ev.date <= day : eventFallsOn(ev, day)))
+    .map(ev => ({ ev, late: ev.date < day && offset === 0, off: ev.skipDates.includes(day) }))
+    .sort((a, b) => a.off - b.off || a.ev.type.localeCompare(b.ev.type) || b.late - a.late || a.ev.time.localeCompare(b.ev.time) || a.ev.title.localeCompare(b.ev.title));
+  const done = offset === 0 ? state.plannerEvents
+    .map(ev => ({ ev, tx: ev.status === 'realise' && ev.transactionId ? state.transactions.find(t => t.id === ev.transactionId) : null }))
+    .filter(x => x.tx && x.tx.date === day) : [];
+  const on = items.filter(i => !i.off);
+  const sum = type => on.filter(i => i.ev.type === type).reduce((a, i) => a + i.ev.amount, 0);
+  const comptes = new Map();
+  for(const { ev } of on){
+    const acc = eventAccount(ev);
+    if(!acc) continue;
+    if(!comptes.has(acc.id)) comptes.set(acc.id, { acc, out: 0, in: 0 });
+    comptes.get(acc.id)[ev.type === 'revenu' ? 'in' : 'out'] += ev.amount;
+  }
+  const accounts = [...comptes.values()].filter(c => c.out > 0).map(c => {
+    const balance = accountBalance(c.acc.id);
+    return { ...c, balance, short: Math.max(0, c.out - balance - c.in), waits: c.out > balance && c.out <= balance + c.in };
+  });
+  return { offset, day, items, on, done, out: sum('depense'), in: sum('revenu'), accounts };
+}
+function dayName(iso, long){
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(localeDate(), { weekday: 'long', day: 'numeric', ...(long ? { month: 'long' } : {}) });
+}
+// Sous le disponible de l'accueil. Seuls les comptes qui composent ce chiffre
+// sont comptés (pas la caisse d'un projet, par exemple).
+function dayForecastLine(dispo){
+  const actifs = new Set(activeAccounts().map(a => a.id));
+  const net = info => info.on.filter(i => actifs.has(eventAccount(i.ev)?.id)).reduce((a, i) => a + (i.ev.type === 'revenu' ? 1 : -1) * i.ev.amount, 0);
+  const jour = dayInfo(0), demain = dayInfo(1);
+  if(!demain.on.length) return '';
+  const montant = fmt(dispo + net(jour) + net(demain));
+  return `<div class="trend" style="opacity:.8;">📅 ${jour.on.length
+    ? trad("Après aujourd'hui et demain, il devrait rester {montant}", { montant })
+    : trad('Une fois demain passé, il devrait rester {montant}', { montant })}</div>`;
+}
+
+function dayRowHtml(info, { ev, late, off }, court){
+  const today = info.offset === 0;
+  const meta = court && !today
+    ? trad(ev.recurrence ? RECURRENCE_LABELS[ev.recurrence] : 'Prévu une seule fois')
+    : [ev.recurrence ? trad(RECURRENCE_LABELS[ev.recurrence]) : '', libelleCompte(eventAccount(ev) || { name: '' })].filter(Boolean).join(' · ');
+  const action = court && !today ? '<span></span>'
+    : !today ? `<input type="checkbox" data-day-check="${ev.id}" ${off ? '' : 'checked'} aria-label="${escapeHtml(trad('Compter {nom} demain', { nom: ev.title }))}">`
+    : off ? `<button type="button" class="btn btn-ghost" data-day-skip="${ev.id}" data-skip-to="0">${trad('Remettre')}</button>`
+    : `<button type="button" class="btn btn-primary" data-day-pay="${ev.id}">${ev.type === 'revenu' ? trad('✓ Reçu') : trad('✓ Payé')}</button>`;
+  const liens = court ? '' : `<div class="day-links">${today && !off ? `<button type="button" class="day-txt" data-day-skip="${ev.id}" data-skip-to="1">${trad("Pas aujourd'hui")}</button>` : ''
+    }<button type="button" class="day-txt" data-day-edit="${ev.id}" aria-label="${escapeHtml(trad('Modifier {nom}', { nom: ev.title }))}">${trad('Modifier')}</button></div>`;
+  return `<div class="day-row${off ? ' off' : ''}">
+    <div><b>${escapeHtml(ev.title)}${late ? ` <span class="status-tag status-critical">${trad('En retard')}</span>` : ''}</b><small>${escapeHtml(meta)}</small></div>
+    <strong${ev.type === 'revenu' ? ' class="amt-pos"' : ''}>${ev.type === 'revenu' ? '+ ' : ''}${fmt(ev.amount)}</strong>${action}${liens}
+  </div>`;
+}
+function dayShortHtml(info){
+  const c = info.accounts.filter(a => a.short > 0);
+  return c.length ? `<div class="day-warn">⚠️ ${c.map(a => escapeHtml(trad('Il manque {montant} sur {compte}.', { montant: fmt(a.short), compte: libelleCompte(a.acc) }))).join('<br>')}</div>` : '';
+}
+
+// Accueil : aujourd'hui en journée, demain à partir de 17 h (ou dès qu'il ne
+// reste rien à régler aujourd'hui).
+function renderDayCard(){
+  const card = document.getElementById('dayCard');
+  const jour = dayInfo(0), demain = dayInfo(1);
+  card.style.display = '';
+  if(!jour.on.length && !demain.on.length){
+    // Pendant l'accueil guidé d'un nouveau compte, pas d'invitation de plus.
+    if(guideFlag() === 'on'){ card.style.display = 'none'; return; }
+    card.innerHTML = `<h3>${escapeHtml(trad('Demain, {jour}', { jour: dayName(demain.day) }))}</h3>
+      <div class="sub">${trad('Notez ce que vous paierez demain : taxi, marché, facture… POOSSER vérifie si vous aurez assez.')}</div>
+      <button type="button" class="btn btn-ghost day-card-btn" data-day-open="demain" data-day-add="1">${trad('Préparer ma journée de demain')}</button>`;
+  } else {
+    const soir = new Date().getHours() >= 17;
+    const info = !jour.on.length || (soir && demain.on.length) ? demain : jour;
+    const autre = info === demain
+      ? (jour.on.length ? ['jour', trad("Aujourd'hui : encore {montant} à payer ›", { montant: fmt(jour.out) })] : null)
+      : (demain.on.length ? ['demain', trad('Demain : {montant} à prévoir ›', { montant: fmt(demain.out) })] : null);
+    const lignes = info.on.slice(0, info === jour ? 5 : 3);
+    card.innerHTML = `
+      <div class="wm-head"><h3>${escapeHtml(trad(info === jour ? "Aujourd'hui, {jour}" : 'Demain, {jour}', { jour: dayName(info.day) }))}</h3>
+        <span class="sub" style="margin:0;">${trad('{n} dépense(s)', { n: info.on.filter(i => i.ev.type === 'depense').length })}</span></div>
+      <div class="day-big">${fmt(info.out)}</div>
+      ${info.in > 0 ? `<div class="day-in">${trad('+ {montant} attendus', { montant: fmt(info.in) })}</div>` : ''}
+      <div>${lignes.map(i => dayRowHtml(info, i, true)).join('')}</div>
+      ${dayShortHtml(info)}
+      <button type="button" class="btn btn-primary day-card-btn" data-day-open="${info === jour ? 'jour' : 'demain'}">${info === jour ? trad('Voir ma liste du jour') : trad('Voir ma fiche de demain')}</button>
+      ${autre ? `<button type="button" class="day-other" data-day-open="${autre[0]}">${autre[1]}</button>` : ''}`;
+  }
+  wireDayActions(card);
+}
+
+function renderDayView(){
+  const demain = dayTab === 'demain';
+  const info = dayInfo(demain ? 1 : 0);
+  document.getElementById('dayTabs').innerHTML = [['jour', "Aujourd'hui"], ['demain', 'Demain']]
+    .map(([k, l]) => `<button type="button" data-day-tab="${k}" aria-pressed="${k === dayTab}">${trad(l)}</button>`).join('');
+  const titre = dayName(info.day, true);
+  document.getElementById('dayTitle').textContent = titre.charAt(0).toUpperCase() + titre.slice(1);
+  document.getElementById('daySub').textContent = demain ? trad("Décochez ce qui n'aura pas lieu demain.") : trad("Touchez « Payé » ou « Reçu » : l'opération est notée toute seule.");
+
+  const section = (type, titre) => {
+    const lignes = info.items.filter(i => i.ev.type === type).map(i => dayRowHtml(info, i, false)).join('');
+    const faites = info.done.filter(x => x.ev.type === type).map(({ ev, tx }) => `<div class="day-row">
+      <div><b>${escapeHtml(ev.title)}</b><small>${escapeHtml(libelleCompte(accountById(tx.accountId) || { name: '' }))}</small></div>
+      <strong${type === 'revenu' ? ' class="amt-pos"' : ''}>${type === 'revenu' ? '+ ' : ''}${fmt(tx.amount)}</strong><span class="day-ok">${trad('✓ Noté')}</span></div>`).join('');
+    if(!lignes && !faites) return '';
+    const total = type === 'revenu' ? info.in : info.out;
+    return `<div class="day-sec"><span>${trad(titre)}</span>${demain ? `<span>${type === 'revenu' ? '+ ' : ''}${fmt(total)}</span>` : ''}</div>${lignes}${faites}`;
+  };
+  const paye = info.done.filter(x => x.ev.type === 'depense').reduce((a, x) => a + x.tx.amount, 0);
+  const prevu = paye + info.out;
+  const contenu = section('depense', 'Dépenses') + section('revenu', 'Entrées');
+  const comptes = info.accounts.map(c => `<div class="day-row">
+      <div><b>${escapeHtml(libelleCompte(c.acc))}</b><small>${c.in > 0
+        ? trad('Il faut {besoin}, vous avez {solde} et {entree} doivent arriver', { besoin: fmt(c.out), solde: fmt(c.balance), entree: fmt(c.in) })
+        : trad('Il faut {besoin}, vous avez {solde}', { besoin: fmt(c.out), solde: fmt(c.balance) })}</small></div>
+      <span></span><strong style="color:var(${c.short > 0 ? '--out' : '--in'});">${c.short > 0 ? trad('Il manque {montant}', { montant: fmt(c.short) }) : c.waits ? trad("Si l'argent arrive") : trad('Suffisant')}</strong></div>`).join('');
+  const aCombler = info.accounts.find(c => c.short > 0);
+  const resteJour = demain ? dayInfo(0).out : 0;
+  document.getElementById('dayBody').innerHTML = `
+    <div class="card" style="margin-bottom:18px;">
+      ${!demain && prevu > 0 ? `<b>${trad('Payé {paye} sur {prevu} prévus', { paye: fmt(paye), prevu: fmt(prevu) })}</b>
+        <span class="wm-bar"><i style="width:${Math.round(paye / prevu * 100)}%; min-width:0; background:var(--in);"></i></span>` : ''}
+      ${contenu || `<div class="empty-state">${demain ? trad('Rien de prévu demain.') : trad("Rien de prévu aujourd'hui.")}</div>`}
+      <button type="button" class="btn btn-ghost day-card-btn" data-day-add="1">${demain ? trad('+ Ajouter pour demain') : trad("+ Ajouter pour aujourd'hui")}</button>
+    </div>
+    ${comptes ? `<div class="card" style="margin-bottom:18px;"><h3>${trad('Aurai-je assez ?')}</h3>${comptes}
+      ${resteJour > 0 ? `<div class="sub" style="margin:10px 0 0;">${trad("Il reste {montant} à payer aujourd'hui, non compté ici.", { montant: fmt(resteJour) })}</div>` : ''}
+      ${aCombler && activeAccounts().length > 1 ? `<button type="button" class="btn btn-primary day-card-btn" data-day-transfer="${aCombler.acc.id}" data-montant="${aCombler.short}">${trad('Faire un virement')}</button>` : ''}</div>` : ''}`;
+  document.getElementById('dayFormTitle').textContent = demain ? trad('Ajouter pour demain') : trad("Ajouter pour aujourd'hui");
+  wireDayActions(document.getElementById('view-jour'));
+}
+
+function openDayView(tab){
+  dayTab = tab;
+  document.getElementById('dayFormCard').hidden = true;
+  renderDayView();
+  switchToView('jour');
+  window.scrollTo({ top: 0 });
+}
+function refreshDayCategories(){
+  document.getElementById('dayCategory').innerHTML = categorySelectOptionsHtml(document.getElementById('dayType').value === 'revenu' ? revenuCategories() : depenseCategories());
+  wireAddCategoryOption(document.getElementById('dayCategory'), refreshDayCategories, ()=>{ populateCategorySelect(); populateBudgetCategorySelect(); populateEventCategorySelect(); renderTxFilters(); });
+}
+function openDayForm(){
+  document.getElementById('dayForm').reset();
+  refreshDayCategories();
+  document.getElementById('dayAccount').innerHTML = `<option value="">${trad('Compte par défaut')}</option>` + accountOptionsHtml(activeAccounts());
+  const card = document.getElementById('dayFormCard');
+  card.hidden = false;
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('dayName').focus({ preventScroll: true });
+}
+async function setDaySkip(ev, day, skipped){
+  try {
+    const { plannerEvent } = await apiFetch('/api/planner-events/' + ev.id + '/skip', { method:'POST', auth:true, body:{ date: day, skipped } });
+    ev.skipDates = plannerEvent.skip_dates;
+  } catch(err){
+    reportError(trad('Impossible de modifier la fiche : '), err);
+  }
+  renderAll();
+}
+function wireDayActions(root){
+  const on = (sel, evt, fn) => root.querySelectorAll(sel).forEach(el => { el['on' + evt] = () => fn(el); });
+  const find = id => state.plannerEvents.find(e => e.id === id);
+  on('[data-day-tab]', 'click', el => openDayView(el.dataset.dayTab));
+  on('[data-day-open]', 'click', el => { openDayView(el.dataset.dayOpen); if(el.dataset.dayAdd) openDayForm(); });
+  on('[data-day-add]:not([data-day-open])', 'click', () => openDayForm());
+  on('[data-day-check]', 'change', el => { el.disabled = true; setDaySkip(find(el.dataset.dayCheck), todayISO(1), !el.checked); });
+  on('[data-day-skip]', 'click', el => { el.disabled = true; setDaySkip(find(el.dataset.daySkip), todayISO(0), el.dataset.skipTo === '1'); });
+  on('[data-day-pay]', 'click', async el => { el.disabled = true; el.textContent = '…'; await markEventRealise(find(el.dataset.dayPay)); renderAll(); });
+  on('[data-day-edit]', 'click', el => { switchToView('planner'); enterPlannerEditMode(find(el.dataset.dayEdit)); });
+  on('[data-day-transfer]', 'click', el => {
+    backToAccountList();
+    switchToView('comptes');
+    const vers = el.dataset.dayTransfer;
+    const depuis = activeAccounts().filter(a => a.id !== vers).sort((a, b) => accountBalance(b.id) - accountBalance(a.id))[0];
+    document.getElementById('transferFrom').value = depuis.id;
+    document.getElementById('transferTo').value = vers;
+    document.getElementById('transferAmount').value = el.dataset.montant;
+    document.getElementById('transferForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
+document.getElementById('openDayView').addEventListener('click', ()=> openDayView('demain'));
+document.getElementById('dayType').addEventListener('change', refreshDayCategories);
+document.getElementById('dayFormCancel').addEventListener('click', ()=>{ document.getElementById('dayFormCard').hidden = true; });
+document.getElementById('dayForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const val = id => document.getElementById(id).value;
+  const title = val('dayName').trim(), amount = parseFloat(val('dayAmount'));
+  if(!title || !amount) return;
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  try {
+    const { plannerEvent } = await apiFetch('/api/planner-events', { method:'POST', auth:true, body:{
+      title, eventDate: todayISO(dayTab === 'demain' ? 1 : 0), eventTime: '09:00', durationMinutes: 30, type: val('dayType'),
+      category: val('dayCategory'), amount, recurrence: val('dayRepeat') || undefined, accountId: val('dayAccount') || undefined, dayOnly: true,
+    }});
+    state.plannerEvents.push(mapEventFromApi(plannerEvent));
+    document.getElementById('dayFormCard').hidden = true;
+    renderAll();
+  } catch(err){
+    reportError(trad("Impossible d'ajouter à la fiche : "), err);
+  } finally {
+    btn.disabled = false;
+  }
+});
+// Une application restée ouverte (téléphone) doit changer de jour toute seule.
+let dayShown = '';
+function dayMoment(){ return todayISO(0) + (new Date().getHours() >= 17 ? ' soir' : ''); }
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden || !session.user || dayShown === dayMoment()) return;
+  dayShown = dayMoment();
+  renderAll();
+});
 
 /* ===================== DASHBOARD RENDER ===================== */
 function renderDashboard(){
@@ -7268,6 +7659,7 @@ function renderDashboard(){
     <div class="trend">${trendIcon}${ecart >= 0 ? '+' : '−'} ${trad('{montant} depuis le {date}', { montant: fmt(Math.abs(ecart)), date: since })}</div>
     ${ep > 0 ? `<div class="trend" style="opacity:.8;">${trad('{total} sur vos comptes − {epargne} réservé(s) pour vos objectifs', { total: fmt(comptes), epargne: fmt(ep) })}</div>` : ''}
     ${caisses > 0 ? `<div class="trend" style="opacity:.8;">👛 ${trad('{montant} en plus dans les caisses de vos projets', { montant: fmt(caisses) })}</div>` : ''}
+    ${dayForecastLine(dispo)}
     ${tontineLine}
     <div class="stats">
       <div><small>${trad('Entrées du mois')}</small><b>+ ${fmt(rev)}</b><small>${trad('{n} mouvement(s)', { n: nbIn })}</small></div>
@@ -7292,6 +7684,7 @@ function renderDashboard(){
   renderBarChart();
   renderRecentTx();
   renderWeeklySummary();
+  renderDayCard();
   renderRemindersCard();
 }
 
@@ -13932,7 +14325,8 @@ function scheduleEventReminders(ev){
 function scheduleAllReminders(){
   state.plannerEvents.forEach(ev=>{
     clearEventTimers(ev.id);
-    if(ev.status==='a_venir') scheduleEventReminders(ev);
+    // Pas de rappel pour ce qui revient chaque jour : la fiche du jour suffit.
+    if(ev.status==='a_venir' && !isDailyEvent(ev)) scheduleEventReminders(ev);
   });
 }
 
@@ -14016,9 +14410,13 @@ async function markEventRealise(ev){
 }
 async function markEventNonRealise(ev){
   try {
-    const { plannerEvent } = await apiFetch('/api/planner-events/' + ev.id + '/status', { method:'POST', auth:true, body:{ status:'non_realise' } });
+    // Une échéance récurrente continue : la suivante est créée comme pour « Réalisé ».
+    const { plannerEvent, nextPlannerEvent } = await apiFetch('/api/planner-events/' + ev.id + '/status', { method:'POST', auth:true, body:{
+      status:'non_realise', occurredOn: ev.date < todayISO(0) ? todayISO(0) : ev.date,
+    }});
     Object.assign(ev, mapEventFromApi(plannerEvent));
     clearEventTimers(ev.id);
+    if(nextPlannerEvent) state.plannerEvents.push(mapEventFromApi(nextPlannerEvent));
   } catch(err){
     reportError(trad('Impossible de mettre à jour cet événement : '), err);
   }
@@ -14050,11 +14448,13 @@ document.getElementById('notifPermBtn').addEventListener('click', ()=>{
 
 function renderPlanner(){
   const upcoming = state.plannerEvents.filter(e=>e.status==='a_venir').sort((a,b)=>a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
-  const history = state.plannerEvents.filter(e=>e.status!=='a_venir').sort((a,b)=>b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
+  // Les 50 plus récents : ce qui revient chaque jour remplirait la page.
+  const history = state.plannerEvents.filter(e=>e.status!=='a_venir').sort((a,b)=>b.date.localeCompare(a.date) || b.time.localeCompare(a.time)).slice(0, 50);
 
   const horizon = todayISO(30);
-  const revenusPrevus = upcoming.filter(e=>e.type==='revenu' && e.date<=horizon).reduce((a,e)=>a+e.amount,0);
-  const depensesPrevues = upcoming.filter(e=>e.type==='depense' && e.date<=horizon).reduce((a,e)=>a+e.amount,0);
+  // Une échéance qui revient compte autant de fois qu'elle tombe dans les 30 jours.
+  const prevu = type => upcoming.filter(e=>e.type===type).reduce((a,e)=>a + e.amount * eventOccurrences(e, horizon), 0);
+  const revenusPrevus = prevu('revenu'), depensesPrevues = prevu('depense');
   const enRetard = upcoming.filter(e=> e.date < todayISO(0)).length;
 
   document.getElementById('plannerTiles').innerHTML = `
@@ -14073,7 +14473,7 @@ function renderPlanner(){
     <div class="event-row">
       <div class="event-date-badge"><div class="d">${badge.day}</div><div class="m">${badge.month}</div></div>
       <div class="event-info">
-        <div class="event-title">${escapeHtml(ev.title)} <span class="status-tag status-${st.cls}">${st.label}</span>${ev.recurrence ? ` <span class="pill" title="${trad('Se recrée automatiquement à la prochaine échéance une fois validé')}">🔁 ${trad(RECURRENCE_LABELS[ev.recurrence])}</span>` : ''}</div>
+        <div class="event-title">${escapeHtml(ev.title)} <span class="status-tag status-${st.cls}">${st.label}</span>${ev.recurrence ? ` <span class="pill" title="${trad('Se recrée automatiquement à la date suivante une fois traité')}">🔁 ${trad(RECURRENCE_LABELS[ev.recurrence])}</span>` : ''}</div>
         <div class="event-meta"><span class="swatch" style="background:${categoryColor(ev.category)}; display:inline-block; margin-right:4px;"></span>${escapeHtml(libelleCategorie(ev.category))} · ${ev.type==='revenu'?trad('Revenu attendu'):trad('Dépense prévue')} · ${escapeHtml(eventAccountLabel(ev))} · 🕐 ${eventTimeRangeLabel(ev)} (${durationLabel(ev.durationMinutes)})</div>
       </div>
       <div class="event-amount ${ev.type==='revenu'?'amt-pos':'amt-neg'}">${ev.type==='revenu'?'+':'-'} ${fmt(ev.amount)}</div>
@@ -15207,6 +15607,7 @@ function renderStats(){
 
 /* ===================== RENDER ALL ===================== */
 function renderAll(){
+  rollDailyEvents();
   renderNav();
   renderDashboard();
   renderAccounts();
@@ -15219,6 +15620,7 @@ function renderAll(){
   renderProjects();
   if(selectedProjectId) renderProjectDetail();
   renderTontines();
+  renderDayView();
   renderPlanner();
   renderAssistant();
   renderStats();

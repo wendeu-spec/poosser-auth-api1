@@ -32,4 +32,7 @@ export const TRANSACTION_METHODS = ["Mobile Money", "Espèces", "Virement bancai
 export type TransactionMethod = (typeof TRANSACTION_METHODS)[number];
 
 export const TONTINE_FREQUENCIES = ["hebdomadaire", "mensuelle", "trimestrielle"] as const;
+/** Échéances : les mêmes, plus ce qui revient chaque jour (migration 051). */
+export const PLANNER_FREQUENCIES = ["quotidienne", "jours_ouvrables", ...TONTINE_FREQUENCIES] as const;
+
 export type TontineFrequency = (typeof TONTINE_FREQUENCIES)[number];

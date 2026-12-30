@@ -166,4 +166,73 @@ describe("Échéances récurrentes du Planner", () => {
     const txs = await request(app).get("/api/transactions").set("Authorization", alice.auth).expect(200);
     expect(txs.body.transactions).toHaveLength(0);
   });
+
+  type Suite = { status: string; occurredOn?: string; createTransaction?: boolean };
+  const traiter = (auth: string, id: string, body: Suite) =>
+    request(app).post(`/api/planner-events/${id}/status`).set("Authorization", auth).send(body).expect(200);
+  const decocher = (auth: string, id: string, date: string, skipped: boolean) =>
+    request(app).post(`/api/planner-events/${id}/skip`).set("Authorization", auth).send({ date, skipped });
+
+  it("« Non réalisé » n'arrête pas la série : l'occurrence suivante est créée, une seule fois", async () => {
+    const { auth } = await authedUser();
+    const ev = await createLoyer(auth);
+    const res = await traiter(auth, ev.id, { status: "non_realise", occurredOn: "2026-11-05" });
+    expect(res.body.transaction).toBeNull();
+    expect(res.body.nextPlannerEvent.event_date).toBe("2026-12-05");
+    expect((await traiter(auth, ev.id, { status: "realise" })).body.nextPlannerEvent).toBeNull();
+  });
+
+  it("chaque jour : le lendemain ; du lundi au vendredi : le week-end est sauté", async () => {
+    const { auth } = await authedUser();
+    // 2026-11-06 est un vendredi.
+    const jour = await createLoyer(auth, { title: "Pain", recurrence: "quotidienne", eventDate: "2026-11-06" });
+    const ouvre = await createLoyer(auth, { title: "Taxi", recurrence: "jours_ouvrables", eventDate: "2026-11-06" });
+    const suite = async (id: string) =>
+      (await traiter(auth, id, { status: "realise", occurredOn: "2026-11-06" })).body.nextPlannerEvent.event_date;
+    expect(await suite(jour.id)).toBe("2026-11-07");
+    expect(await suite(ouvre.id)).toBe("2026-11-09");
+  });
+
+  it("dépense quotidienne oubliée plusieurs jours : on repart du lendemain, sans rattrapage", async () => {
+    const { auth } = await authedUser();
+    const ev = await createLoyer(auth, { title: "Taxi", recurrence: "quotidienne", eventDate: "2026-11-02" });
+    const res = await traiter(auth, ev.id, { status: "realise", createTransaction: true, occurredOn: "2026-11-10" });
+    expect(res.body.transaction.occurred_on).toBe("2026-11-10");
+    expect(res.body.nextPlannerEvent.event_date).toBe("2026-11-11");
+    // Un loyer en retard, lui, reste dû mois par mois.
+    const loyer = await createLoyer(auth, { eventDate: "2026-09-05" });
+    expect((await traiter(auth, loyer.id, { status: "realise", occurredOn: "2026-11-10" })).body.nextPlannerEvent.event_date).toBe("2026-10-05");
+  });
+
+  it("deux échéances de même nom restent deux séries distinctes", async () => {
+    const { auth } = await authedUser();
+    const aller = await createLoyer(auth, { title: "Taxi", recurrence: "quotidienne" });
+    const retour = await createLoyer(auth, { title: "Taxi", recurrence: "quotidienne" });
+    for (const ev of [aller, retour]) {
+      expect((await traiter(auth, ev.id, { status: "realise", occurredOn: "2026-11-05" })).body.nextPlannerEvent.event_date).toBe("2026-11-06");
+    }
+  });
+
+  it("jour décoché : sauté par la série quotidienne, et on peut le remettre", async () => {
+    const { auth } = await authedUser();
+    const ev = await createLoyer(auth, { title: "Taxi", recurrence: "quotidienne" });
+    await decocher(auth, ev.id, "2026-11-06", true).expect(200);
+    const deux = await decocher(auth, ev.id, "2026-11-08", true).expect(200);
+    expect(deux.body.plannerEvent.skip_dates).toEqual(["2026-11-06", "2026-11-08"]);
+    const encore = await decocher(auth, ev.id, "2026-11-08", true).expect(200);
+    expect(encore.body.plannerEvent.skip_dates).toHaveLength(2);
+    const res = await traiter(auth, ev.id, { status: "realise", occurredOn: "2026-11-05" });
+    expect(res.body.nextPlannerEvent.event_date).toBe("2026-11-07");
+    expect(res.body.nextPlannerEvent.skip_dates).toEqual(["2026-11-08"]);
+    const remis = await decocher(auth, res.body.nextPlannerEvent.id, "2026-11-08", false).expect(200);
+    expect(remis.body.plannerEvent.skip_dates).toEqual([]);
+  });
+
+  it("décocher : date invalide refusée, échéance d'un autre introuvable", async () => {
+    const alice = await authedUser();
+    const bob = await authedUser();
+    const ev = await createLoyer(alice.auth);
+    await decocher(alice.auth, ev.id, "demain", true).expect(400);
+    await decocher(bob.auth, ev.id, "2026-11-05", true).expect(404);
+  });
 });

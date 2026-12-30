@@ -643,7 +643,8 @@ zéro**.
 - `GET /api/planner-events` → `{ plannerEvents: [...] }`, triés par date/heure.
 - `POST /api/planner-events` → `{ title, eventDate, eventTime, durationMinutes, type,
   category, amount, recurrence? }` → `201 { plannerEvent }` (statut initial `a_venir`).
-  `recurrence` est optionnel : `"hebdomadaire" | "mensuelle" | "trimestrielle"` pour un
+  `recurrence` est optionnel : `"quotidienne" | "jours_ouvrables" (lundi à vendredi) |
+  "hebdomadaire" | "mensuelle" | "trimestrielle"` pour un
   paiement qui revient régulièrement (loyer, abonnement...), absent/`null` pour un
   événement ponctuel.
 - `PATCH /api/planner-events/:id` → champs partiels → `200 { plannerEvent }`.
@@ -653,7 +654,7 @@ zéro**.
 - `POST /api/planner-events/:id/status` → `{ status: "a_venir" | "realise" |
   "non_realise" }` — c'est l'action déclenchée par les boutons de validation de la
   notification de rappel (15 min avant début/fin) → `200 { plannerEvent, nextPlannerEvent
-  }`. Si l'événement validé (`status: "realise"`) a une `recurrence`, la prochaine
+  }`. Si l'événement traité (`"realise"` ou `"non_realise"`) a une `recurrence`, la prochaine
   occurrence est créée automatiquement à la date suivante (même titre, heure, durée,
   catégorie, montant et récurrence — seule la date avance, plafonnée au dernier jour du
   mois cible pour une récurrence mensuelle/trimestrielle plutôt que de déborder sur le
@@ -672,6 +673,13 @@ zéro**.
   l'échéance (`transaction_id`) et le renvoie dans `transaction`. Une échéance déjà liée
   ne recrée jamais de mouvement, et une prochaine occurrence n'est jamais créée deux fois.
   Sans `createTransaction`, `transaction` vaut `null` (comportement d'origine).
+- `dayOnly?: true` à la création : noté pour ce jour-là dans la fiche, jamais repris dans la
+  proposition de budget du mois suivant.
+- Récurrences `quotidienne` et `jours_ouvrables` : la prochaine occurrence suit le jour
+  indiqué par `occurredOn` (pas de rattrapage des jours oubliés) et saute les jours décochés.
+- `POST /api/planner-events/:id/skip` (migration 051) → `{ date: "AAAA-MM-JJ", skipped:
+  boolean }` → `200 { plannerEvent }`. Fiche du jour : décoche ou remet l'échéance ce
+  jour-là (`skip_dates`), sans la traiter.
 - `DELETE /api/planner-events/:id` → `204`.
 - Erreurs : `404 PLANNER_EVENT_NOT_FOUND`.
 
