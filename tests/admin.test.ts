@@ -475,6 +475,22 @@ describe("Retours des utilisateurs (Votre avis) et fenêtre Retours et support",
     expect(JSON.stringify(res.body)).not.toContain(a.body.user.id);
   });
 
+  it("la version de l'application accompagne le retour ; absente ou illisible, le retour passe quand même", async () => {
+    const user = await registerFreshUser();
+    const envoyer = (message: string, appVersion?: unknown) =>
+      request(app).post("/api/feedback").set("Authorization", `Bearer ${user.body.accessToken}`)
+        .send({ kind: "bug", message, appVersion }).expect(201);
+    await envoyer("avec", "0.9");
+    await envoyer("correction", "1.1.2");
+    await envoyer("sans");
+    await envoyer("illisible", "<b>9</b>");
+
+    const token = await adminToken();
+    const res = await request(app).get("/admin/api/feedback").set("Authorization", `Bearer ${token}`);
+    const versions = Object.fromEntries(res.body.items.map((i: { message: string; appVersion: string | null }) => [i.message, i.appVersion]));
+    expect(versions).toEqual({ avec: "0.9", correction: "1.1.2", sans: null, illisible: null });
+  });
+
   it("l'admin marque un retour traité, c'est inscrit au journal ; les utilisateurs ne le peuvent pas", async () => {
     const user = await registerFreshUser();
     await request(app).post("/api/feedback").set("Authorization", `Bearer ${user.body.accessToken}`)

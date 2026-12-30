@@ -100,6 +100,8 @@ vérifient sur Render.
 - Dans l'application : Paramètres › « Votre avis » (problème, question ou
   idée, 1 000 caractères, case « J'accepte d'être recontacté »). Route
   `POST /api/feedback`, rattachée au compte du jeton, 10 envois par heure.
+  La version de l'application (`appVersion`, ex. « 0.9 ») part avec l'avis et
+  s'affiche dessous (migration 055).
 - Dans /admin : retours à traiter et traités, avec prénom et numéro masqué ;
   le numéro entier seulement si la personne a coché la case. Bouton « Marquer
   comme traité », inscrit au journal. Table `feedback`, migration 041.

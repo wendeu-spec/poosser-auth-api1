@@ -487,6 +487,9 @@ const feedbackSchema = z.object({
   kind: z.enum(["bug", "question", "idee"]),
   message: z.string().trim().min(1).max(1000),
   contactOk: z.boolean().default(false),
+  // Version affichée dans l'application. Absente des applications d'avant la 0.9 ;
+  // illisible, on l'ignore : un avis ne doit jamais être perdu pour ça.
+  appVersion: z.string().regex(/^\d{1,3}(\.\d{1,3}){1,2}$/).optional().catch(undefined),
 });
 
 // Annonces de l'équipe POOSSER (bandeau en haut de l'application).
