@@ -3,6 +3,10 @@ import { pool } from "../db/pool.js";
 /**
  * Annonces de l'administrateur à tous les utilisateurs. Un simple texte court,
  * affiché en bandeau dans l'application. Rien de personnel, rien de ciblé.
+ *
+ * Une annonce peut être programmée : starts_at est alors dans le futur. Aucune
+ * tâche planifiée : l'annonce devient visible d'elle-même, parce que la lecture
+ * compare starts_at à l'heure du serveur de base de données.
  */
 export type AnnouncementLevel = "info" | "maintenance";
 
@@ -18,6 +22,7 @@ interface Row {
 
 function toApi(r: Row, now = new Date()) {
   const active = !r.stopped_at && r.starts_at <= now && r.ends_at > now;
+  const scheduled = !r.stopped_at && r.starts_at > now;
   return {
     id: r.id,
     message: r.message,
@@ -25,7 +30,9 @@ function toApi(r: Row, now = new Date()) {
     startsAt: r.starts_at.toISOString(),
     endsAt: r.ends_at.toISOString(),
     stoppedAt: r.stopped_at?.toISOString() ?? null,
+    days: Math.round((r.ends_at.getTime() - r.starts_at.getTime()) / 86_400_000),
     active,
+    scheduled,
   };
 }
 
@@ -34,7 +41,7 @@ export async function listActiveAnnouncements() {
   const { rows } = await pool.query<Row>(
     `SELECT * FROM announcements
      WHERE stopped_at IS NULL AND starts_at <= now() AND ends_at > now()
-     ORDER BY created_at DESC LIMIT 3`,
+     ORDER BY starts_at DESC LIMIT 3`,
   );
   return rows.map((r) => {
     const a = toApi(r);
@@ -42,22 +49,54 @@ export async function listActiveAnnouncements() {
   });
 }
 
-/** Pour l'admin : les 50 dernières annonces, actives ou non. */
+/** Pour l'admin : celles qui attendent d'abord (la plus proche en tête), puis les plus récentes. */
 export async function listAnnouncementsForAdmin() {
-  const { rows } = await pool.query<Row>(`SELECT * FROM announcements ORDER BY created_at DESC LIMIT 50`);
+  const { rows } = await pool.query<Row>(
+    `SELECT * FROM announcements
+     ORDER BY CASE WHEN stopped_at IS NULL AND starts_at > now() THEN starts_at END ASC NULLS LAST,
+              LEAST(starts_at, stopped_at) DESC
+     LIMIT 50`,
+  );
   const now = new Date();
   return rows.map((r) => toApi(r, now));
 }
 
-export async function createAnnouncement(input: { message: string; level: AnnouncementLevel; days: number }) {
+export interface AnnouncementInput {
+  message: string;
+  level: AnnouncementLevel;
+  days: number;
+  /** Date de publication ; absente = maintenant. */
+  startsAt?: Date | undefined;
+}
+
+export async function createAnnouncement(input: AnnouncementInput) {
   const { rows } = await pool.query<Row>(
-    `INSERT INTO announcements (message, level, ends_at) VALUES ($1, $2, now() + make_interval(days => $3)) RETURNING *`,
-    [input.message, input.level, input.days],
+    `INSERT INTO announcements (message, level, starts_at, ends_at)
+     VALUES ($1, $2, COALESCE($4::timestamptz, now()), COALESCE($4::timestamptz, now()) + make_interval(days => $3))
+     RETURNING *`,
+    [input.message, input.level, input.days, input.startsAt ?? null],
   );
   return toApi(rows[0]!);
 }
 
-/** Arrête une annonce. Renvoie false si elle n'existe pas ou était déjà arrêtée. */
+/**
+ * Modifie une annonce qui n'est pas encore publiée. Renvoie null si elle
+ * n'existe pas, est déjà publiée ou annulée : ce que des utilisateurs ont déjà
+ * lu ne change plus. La condition est dans l'UPDATE, donc vérifiée à l'instant même.
+ */
+export async function updateScheduledAnnouncement(id: string, input: AnnouncementInput) {
+  const { rows } = await pool.query<Row>(
+    `UPDATE announcements
+     SET message = $2, level = $3, starts_at = COALESCE($5::timestamptz, now()),
+         ends_at = COALESCE($5::timestamptz, now()) + make_interval(days => $4)
+     WHERE id = $1 AND stopped_at IS NULL AND starts_at > now()
+     RETURNING *`,
+    [id, input.message, input.level, input.days, input.startsAt ?? null],
+  );
+  return rows[0] ? toApi(rows[0]) : null;
+}
+
+/** Arrête une annonce publiée, ou annule une annonce programmée. Renvoie false si elle n'existe pas ou était déjà arrêtée. */
 export async function stopAnnouncement(id: string): Promise<boolean> {
   const { rowCount } = await pool.query(
     `UPDATE announcements SET stopped_at = now() WHERE id = $1 AND stopped_at IS NULL`,

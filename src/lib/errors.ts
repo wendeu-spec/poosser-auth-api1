@@ -53,6 +53,7 @@ export const Errors = {
   deviceNotFound: () => new AppError("DEVICE_NOT_FOUND", 404),
   userNotFound: () => new AppError("USER_NOT_FOUND", 404),
   feedbackNotFound: () => new AppError("FEEDBACK_NOT_FOUND", 404),
+  announcementAlreadyPublished: () => new AppError("ANNOUNCEMENT_ALREADY_PUBLISHED", 409),
   announcementNotFound: () => new AppError("ANNOUNCEMENT_NOT_FOUND", 404),
   transactionPinNotSet: () => new AppError("TRANSACTION_PIN_NOT_SET", 400),
   unauthorized: () => new AppError("UNAUTHORIZED", 401),

@@ -5848,6 +5848,7 @@ async function bootstrapAfterAuth(){
 const ANNONCES_MASQUEES_KEY = 'poosser_annonces_masquees';
 async function loadAnnouncements(){
   const bar = document.getElementById('announcementsBar');
+  annoncesLuesA = Date.now();
   try {
     const res = await apiFetch('/api/announcements', { auth: true });
     let masquees = [];
@@ -5879,9 +5880,18 @@ async function loadAnnouncements(){
     }
     bar.hidden = !visibles.length;
   } catch {
-    bar.hidden = true; // une annonce manquée ne doit jamais gêner l'application
+    // Une annonce manquée ne doit jamais gêner l'application ; celles déjà
+    // affichées restent (retour dans l'application sans réseau).
+    if(!bar.children.length) bar.hidden = true;
   }
 }
+// Application restée ouverte : une annonce programmée doit apparaître quand on y
+// revient, sans avoir à la relancer. Une lecture par minute au plus.
+let annoncesLuesA = 0;
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden || !session.user || Date.now() - annoncesLuesA < 60000) return;
+  loadAnnouncements();
+});
 
 async function onAuthenticated(data){
   session.accessToken = data.accessToken;
