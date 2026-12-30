@@ -115,7 +115,7 @@ describe("Scripts autorisés dans les pages", () => {
     expect(scripts).toContain(hashes[0]);
     expect(scripts).not.toMatch(/unsafe-inline|https?:/);
     const external = [...res.text.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]!);
-    expect(external).toHaveLength(3);
+    expect(external).toHaveLength(4);
     for (const src of external) await request(app).get(`/app/${src}`).expect(200);
   });
 });

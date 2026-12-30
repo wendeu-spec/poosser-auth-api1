@@ -113,6 +113,9 @@ vérifient sur Render.
   L'annonce porte l'étiquette « Programmée », se modifie ou s'annule avant l'heure,
   puis apparaît et disparaît d'elle-même. Pas de tâche planifiée : la lecture
   compare `starts_at` à l'heure de la base. Une fois publiée, elle ne se modifie plus.
+- Type « Fête » : titre (40 caractères) et décor obligatoires (fleurs, feux d'artifice,
+  guirlande), avec aperçu. Colonnes `title` et `decor`, migration 053. Les dessins sont
+  dans `public/app/decor-fete.js`, partagé par l'application et /admin.
 - Dans l'app : bandeau en haut, chargé après la connexion et au retour dans l'app (`GET /api/announcements`,
   3 au plus) ; une croix le masque sur cet appareil.
 
