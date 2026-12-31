@@ -127,7 +127,7 @@ export const stepUpSchema = z.object({
 // ignoré en silence.
 // Âge minimum pour utiliser POOSSER, aussi écrit sur la page de confidentialité
 // du site. Doit rester synchronisé avec AGE_MINIMUM côté frontend.
-export const MIN_AGE = 16;
+export const MIN_AGE = 18;
 
 // Une vraie date, depuis 1900, donnant au moins MIN_AGE ans (un jour de marge
 // pour les fuseaux en avance sur le serveur).
