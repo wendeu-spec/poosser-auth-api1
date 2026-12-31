@@ -209,3 +209,69 @@ describe("Modifier mon profil : prénom, nom, type de profil (PATCH /auth/me)", 
     await request(app).patch("/auth/me").send({ firstName: "Awa" }).expect(401);
   });
 });
+
+describe("Date de naissance et jour de paie (PATCH /auth/me)", () => {
+  const patch = (token: string, body: object) =>
+    request(app).patch("/auth/me").set("Authorization", `Bearer ${token}`).send(body);
+
+  it("vides au départ, enregistrés, relus, puis effacés avec null", async () => {
+    const { body } = await registerFreshUser();
+    expect(body.user.birthDate).toBeNull();
+    expect(body.user.payDay).toBeNull();
+
+    const res = await patch(body.accessToken, { birthDate: "1992-02-29", payDay: 31 }).expect(200);
+    expect(res.body.user.birthDate).toBe("1992-02-29");
+    expect(res.body.user.payDay).toBe(31);
+    expect(res.body.user.firstName).toBe(body.user.firstName);
+
+    const vide = await patch(body.accessToken, { birthDate: null, payDay: null }).expect(200);
+    expect(vide.body.user.birthDate).toBeNull();
+    expect(vide.body.user.payDay).toBeNull();
+  });
+
+  it("refuse une date impossible, future ou trop ancienne, et un jour hors du mois", async () => {
+    const { body } = await registerFreshUser();
+    const futur = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    for (const birthDate of ["1993-02-29", "1992-13-01", "14/03/1992", "", "1899-12-31", futur])
+      await patch(body.accessToken, { birthDate }).expect(400);
+    for (const payDay of [0, 32, 1.5, "28"]) await patch(body.accessToken, { payDay }).expect(400);
+  });
+});
+
+describe("Photo de profil (/auth/me/photo)", () => {
+  const jpeg = (taille: number) => {
+    const b = Buffer.alloc(taille, 1);
+    b.set([0xff, 0xd8, 0xff, 0xe0]);
+    return b.toString("base64");
+  };
+  const appel = (m: "get" | "put" | "delete", token: string) =>
+    request(app)[m]("/auth/me/photo").set("Authorization", `Bearer ${token}`);
+
+  it("ajoute, remplace, relit et retire la photo ; un autre compte ne la voit pas", async () => {
+    const a = (await registerFreshUser()).body.accessToken;
+    const b = (await registerFreshUser()).body.accessToken;
+    expect((await appel("get", a).expect(200)).body.photo).toBeNull();
+
+    await appel("put", a).send({ photo: jpeg(500) }).expect(200);
+    await appel("put", a).send({ photo: jpeg(22_000) }).expect(200);
+    expect((await appel("get", a).expect(200)).body.photo).toBe(jpeg(22_000));
+    expect((await appel("get", b).expect(200)).body.photo).toBeNull();
+
+    await appel("delete", b).expect(200);
+    expect((await appel("get", a).expect(200)).body.photo).toBe(jpeg(22_000));
+    await appel("delete", a).expect(200);
+    expect((await appel("get", a).expect(200)).body.photo).toBeNull();
+  });
+
+  it("refuse ce qui n'est pas un JPEG ou dépasse la taille", async () => {
+    const token = (await registerFreshUser()).body.accessToken;
+    const svg = Buffer.from("<svg onload=alert(1)>").toString("base64");
+    for (const photo of ["", "pas du base64 !", svg, jpeg(22_001)]) await appel("put", token).send({ photo }).expect(400);
+  });
+
+  it("refuse sans jeton", async () => {
+    await request(app).get("/auth/me/photo").expect(401);
+    await request(app).put("/auth/me/photo").send({ photo: jpeg(100) }).expect(401);
+    await request(app).delete("/auth/me/photo").expect(401);
+  });
+});

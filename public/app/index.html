@@ -1006,19 +1006,36 @@
   /* Une note ou un titre très long ne doit pas étirer la liste. */
   .hr .w > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .topbar-logo { display: none; border-radius: 13px; margin-left: auto; }
+  .topbar-logo.photo { border-radius: 50%; object-fit: cover; }
+  /* Mon profil : photo (ou initiales), nom, ancienneté. */
+  .pf-top { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--grid); }
+  .pf-top .w { min-width: 0; flex: 1; }
+  .pf-top .w > b { display: block; font: 700 19px/1.25 var(--font-num); overflow-wrap: anywhere; }
+  .pf-top .wm-link { display: block; white-space: normal; min-height: 40px; padding: 4px 0; text-align: left; }
+  .pf-photo { display: flex; flex-wrap: wrap; column-gap: 18px; }
+  .pf-av { position: relative; flex: none; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--s1) 14%, var(--surface-1)); color: var(--s1); font: 700 28px var(--font-num); cursor: pointer; }
+  .pf-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+  .pf-av i { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 34px; height: 34px; border: 3px solid var(--surface-1); border-radius: 50%; background: #2f7be0; color: #fff; }
+  .pf-av svg { width: 16px; height: 16px; }
+  .pf-av:focus-visible { outline: 2px solid var(--s1); outline-offset: 3px; }
+  #setPhotoRemove[hidden], #sidebarPhoto[hidden], #setProfileView[hidden] { display: none; }
+  .user-badge img { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+  .user-badge:has(img:not([hidden])) { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px; justify-items: start; }
+  .user-badge img { grid-row: 1 / span 2; }
+  .user-badge .name { max-width: 100%; }
   @media (max-width: 900px) {
     /* Le menu s'ouvre depuis la barre du bas : pas de deuxième bouton en haut. */
     .mobile-topbar { min-height: 60px; padding: 10px 18px; }
     .mobile-topbar .menu-btn { display: none; }
     .topbar-brand strong { font-size: 20px; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
     .topbar-brand span { font-size: 13px; }
-    body:not([data-view]) .topbar-logo, body[data-view="dashboard"] .topbar-logo { display: block; }
+    body:not([data-view]) .topbar-logo, body[data-view="dashboard"] .topbar-logo, body[data-view="parametres"] .topbar-logo.photo { display: block; }
     /* Le nom de la rubrique est déjà dans la barre du haut : le titre de la
        page ne reste que pour les lecteurs d'écran. */
     :is(#view-dashboard, #accountListState, #projectListState, #view-budget, #view-epargne, #view-planner, #view-assistant, #view-stats, #view-abonnement, #view-parametres, #view-nouveautes) > .page-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     #view-dashboard > .page-head, #view-stats > .page-head { display: contents; }
     .dash-hero { margin: -18px -16px 0; padding: 6px 18px 24px; border-radius: 0 0 28px 28px; }
-    #announcementsBar:not([hidden]) ~ .view .dash-hero { margin-top: 0; border-radius: 24px; margin-inline: 0; padding-top: 18px; }
+    :is(#announcementsBar, #birthdayBar):not([hidden]) ~ .view .dash-hero { margin-top: 0; border-radius: 24px; margin-inline: 0; padding-top: 18px; }
     .acc-strip { margin-inline: -16px; padding-inline: 16px; }
     .home-cols { gap: 0; margin: 0; }
     .dash-hero .stats b small { display: none; }
@@ -1413,6 +1430,7 @@
   <div class="sidebar-foot">
     <button class="nav-btn" data-view="parametres"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="lbl">Paramètres</span></button>
     <div class="user-badge">
+      <img id="sidebarPhoto" alt="" width="34" height="34" hidden>
       <span class="name" id="sidebarUserName">—</span>
       <button type="button" id="logoutBtn">Déconnexion</button>
     </div>
@@ -1427,6 +1445,7 @@
 
   <!-- Annonces de l'équipe POOSSER (maintenance, nouveauté), écrites depuis
        l'espace administrateur. Une croix les masque sur cet appareil. -->
+  <div id="birthdayBar" hidden></div>
   <div id="announcementsBar" hidden></div>
 
   <!-- ================= DASHBOARD ================= -->
@@ -1444,6 +1463,10 @@
          tant qu'une proposition "pending" existe (voir budgetProposalService.ts
          et le bloc JS "PROPOSITION AUTOMATIQUE DE BUDGET MENSUEL"). Déplacée
          dans Budget quand on ouvre cette rubrique (voir placeBudgetNote). -->
+    <div class="home-note" id="payDayNote" hidden>
+      <button type="button" class="note-main" id="payDayOpen"></button>
+      <button type="button" class="note-x" id="payDayDismiss" aria-label="Masquer ce rappel"></button>
+    </div>
     <div class="home-note" id="budgetProposalBanner" hidden>
       <button type="button" class="note-main" id="budgetProposalReview"></button>
       <button type="button" class="note-x" id="budgetProposalDismiss" aria-label="Ignorer ce mois"></button>
@@ -2654,17 +2677,29 @@
     <div class="home-head"><h2>Vous</h2></div>
     <div class="home-box set-group">
     <div class="card set-acc" data-set-section="profil" id="setProfileCard">
-      <h3 class="set-acc-title"><button type="button" class="set-acc-head hr" data-tile="user" data-couleur="var(--s1)" aria-expanded="false" aria-controls="setAcc-profil"><span class="w"><b>Mon profil</b><small>Nom, téléphone, e-mail</small></span><span class="go set-acc-chev" data-icon="next" aria-hidden="true"></span></button></h3>
+      <h3 class="set-acc-title"><button type="button" class="set-acc-head hr" data-tile="user" data-couleur="var(--s1)" aria-expanded="false" aria-controls="setAcc-profil"><span class="w"><b>Mon profil</b><small>Photo, nom, téléphone, e-mail</small></span><span class="go set-acc-chev" data-icon="next" aria-hidden="true"></span></button></h3>
       <div class="set-acc-body" id="setAcc-profil" hidden>
       <div class="sub">Vos informations personnelles.</div>
 
       <div id="setProfileView">
+        <div class="pf-top">
+          <button type="button" class="pf-av" id="setPhotoBtn" aria-label="Changer la photo"></button>
+          <div class="w">
+            <b id="setProfileName">—</b>
+            <div class="sub" id="setProfileSince"></div>
+            <div class="pf-photo"><button type="button" class="wm-link" id="setPhotoChange">Ajouter une photo</button><button type="button" class="wm-link" id="setPhotoRemove" hidden>Retirer</button></div>
+            <button type="button" class="wm-link" id="setProfileEdit" aria-expanded="false" aria-controls="setProfileForm">Modifier mes informations</button>
+          </div>
+          <input type="file" id="setPhotoFile" accept="image/jpeg,image/png,image/webp" hidden>
+        </div>
         <div class="set-row">
-          <div><strong id="setProfileNameLabel">Nom</strong><div class="sub" id="setProfileName">—</div></div>
-          <button type="button" class="btn btn-ghost" id="setProfileEdit" aria-expanded="false" aria-controls="setProfileForm">Modifier</button>
+          <div><strong>Date de naissance</strong><div class="sub" id="setProfileBirth">—</div></div>
         </div>
         <div class="set-row">
           <div><strong>Type de profil</strong><div class="sub" id="setProfileType">—</div></div>
+        </div>
+        <div class="set-row">
+          <div><strong>Jour de paie</strong><div class="sub" id="setProfilePayDay">—</div></div>
         </div>
         <div class="set-row">
           <div><strong>Téléphone</strong><div class="sub" id="setProfilePhone">—</div></div>
@@ -2722,6 +2757,16 @@
             <option value="etudiant">Étudiant</option>
             <option value="autre">Autre</option>
           </select>
+        </div>
+        <div class="field">
+          <label for="setProfileBirthDate">Date de naissance (facultatif)</label>
+          <input type="date" id="setProfileBirthDate" min="1900-01-01" autocomplete="bday">
+          <div class="sub">Pour vous souhaiter un joyeux anniversaire.</div>
+        </div>
+        <div class="field">
+          <label for="setProfilePayDaySelect">Jour de paie (facultatif)</label>
+          <select id="setProfilePayDaySelect"></select>
+          <div class="sub">Pour vous rappeler de noter votre salaire.</div>
         </div>
         <div style="grid-column:1/-1; display:flex; flex-direction:row; gap:8px; flex-wrap:wrap;">
           <button type="submit" class="btn btn-primary" id="setProfileSubmit">Enregistrer</button>
@@ -3317,6 +3362,8 @@ const ICONS = {
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   swap: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+  gift: '<path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/>',
   calendar: '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/>',
   bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
   spark: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
@@ -4565,6 +4612,36 @@ const TEXTES_EN = {
   "Impossible de changer la devise : ": "Could not change the currency: ",
   "Vos préférences, la sécurité de votre compte, et le rangement de vos comptes et catégories.": "Your preferences, your account security, and how your accounts and categories are organised.",
   "Mon profil": "My profile",
+  "Photo, nom, téléphone, e-mail": "Photo, name, phone, email",
+  "Ajouter une photo": "Add a photo",
+  "Changer la photo": "Change the photo",
+  "Modifier mes informations": "Edit my details",
+  "Date de naissance": "Date of birth",
+  "Date de naissance (facultatif)": "Date of birth (optional)",
+  "Pour vous souhaiter un joyeux anniversaire.": "So we can wish you a happy birthday.",
+  "Jour de paie": "Payday",
+  "Jour de paie (facultatif)": "Payday (optional)",
+  "Pour vous rappeler de noter votre salaire.": "To remind you to record your salary.",
+  "Non renseigné": "Not filled in",
+  "Non renseignée": "Not filled in",
+  "Pas de jour fixe": "No fixed day",
+  "Le {jour} de chaque mois": "Day {jour} of each month",
+  "Le dernier jour du mois": "The last day of the month",
+  "Membre depuis {mois}": "Member since {mois}",
+  "Photo enregistrée": "Photo saved",
+  "Photo retirée": "Photo removed",
+  "Cette image ne peut pas être lue. Essayez une autre photo.": "This image cannot be read. Try another photo.",
+  "Choisissez une date de naissance valide.": "Choose a valid date of birth.",
+  "Joyeux anniversaire, {prenom} !": "Happy birthday, {prenom}!",
+  "Joyeux anniversaire !": "Happy birthday!",
+  "Nous vous souhaitons une belle journée, la santé et la réussite de vos projets.": "We wish you a lovely day, good health and success in your projects.",
+  "Jour de paie : notez votre salaire": "Payday: record your salary",
+  "Vous pourrez ensuite répartir l'argent du mois.": "Then you can share out the month's money.",
+  "Masquer ce rappel": "Hide this reminder",
+  "Votre photo et votre anniversaire": "Your photo and your birthday",
+  "Ajoutez votre photo et votre date de naissance dans Mon profil.": "Add your photo and your date of birth in My profile.",
+  "Rappel du jour de paie": "Payday reminder",
+  "Indiquez votre jour de paie : POOSSER vous rappelle de noter votre salaire.": "Enter your payday: POOSSER reminds you to record your salary.",
   "Vos informations personnelles.": "Your personal details.",
   "Type de profil": "Profile type",
   "Téléphone": "Phone",
@@ -5202,7 +5279,6 @@ const TEXTES_EN = {
   "Vous": "You",
   "L'application": "The app",
   "Aide": "Help",
-  "Nom, téléphone, e-mail": "Name, phone, email",
   "Vos codes et vos appareils": "Your codes and devices",
   "Votre forfait et ce qu'il inclut": "Your plan and what it includes",
   "Devise, langue, thème": "Currency, language, theme",
@@ -5964,6 +6040,8 @@ async function onAuthenticated(data){
   setOfflineCapture(false);
   const label = [data.user.firstName, data.user.lastName].filter(Boolean).join(' ') || data.user.phone || 'Mon compte';
   document.getElementById('sidebarUserName').textContent = label;
+  setPhotoAffichee(null);
+  chargerPhoto();
   document.getElementById('currencySelect').value = currencyCode();
   applyCurrencyLabels();
   // Important : on charge et on rend les données AVANT de révéler l'appli —
@@ -5979,6 +6057,7 @@ async function onAuthenticated(data){
 function forceLogout(message){
   Object.keys(notifTimers).forEach(k => { clearTimeout(notifTimers[k]); delete notifTimers[k]; });
   session = { accessToken: null, refreshToken: null, user: null, cookieMode: false };
+  setPhotoAffichee(null);
   state.transactions = []; state.accounts = []; state.transfers = []; lastUsedAccountId = null; selectedAccountId = null;
   document.getElementById('accountDetailState').style.display = 'none';
   document.getElementById('accountListState').style.display = 'block'; state.budgets = []; state.goals = []; state.projects = []; state.rubriques = []; state.tontines = []; state.plannerEvents = []; state.chatMessages = []; state.customCategories = []; state.expandedRubriqueIds = new Set(); state.budgetProposal = null;
@@ -6730,10 +6809,12 @@ function switchToView(viewName){
 
 // Téléphone : sur l'accueil, la barre du haut dit bonjour et donne la date ;
 // ailleurs elle porte seulement le nom de la rubrique.
+// (et, le jour venu, la carte d'anniversaire au-dessus)
 function renderTopbarHome(){
   const home = (document.body.dataset.view || 'dashboard') === 'dashboard';
   const sub = document.getElementById('topbarSub');
   sub.hidden = !home;
+  renderAnniversaire();
   if(!home) return;
   const full = document.getElementById('view-dashboard').classList.contains('guide-full');
   const first = session.user && session.user.firstName;
@@ -6788,6 +6869,10 @@ document.getElementById('tabMenu').addEventListener('click', ()=> setMobileNavOp
    anglais dans TEXTES_EN, et le même numéro dans package.json.
    0.9 = testeurs, 1.0 = lancement public, 1.1 = nouveauté, 1.1.1 = correction. */
 const NOUVEAUTES = [
+  { version: '0.9.1', date: '2026-12-31', points: [
+    ['gift', '--s5', 'Votre photo et votre anniversaire', "Ajoutez votre photo et votre date de naissance dans Mon profil."],
+    ['cash', '--s2', 'Rappel du jour de paie', "Indiquez votre jour de paie : POOSSER vous rappelle de noter votre salaire."],
+  ] },
   { version: '0.9', date: '2026-12-30', points: [
     ['calendar', '--s1', 'Ma journée', "Notez le soir vos dépenses et vos entrées du lendemain."],
     ['wallet', '--s2', 'Caisse du projet', "Mettez de l'argent de côté pour un projet depuis un de vos comptes."],
@@ -8007,6 +8092,7 @@ function renderDashboard(){
     </div>`;
 
   renderDashAccountsCard();
+  renderJourDePaie();
 
   // Limites à 90 % et plus : dites sur la ligne de la catégorie quand elle est
   // parmi les trois affichées, sinon ici.
@@ -11183,9 +11269,12 @@ function renderParametresProfil(){
   const u = session.user;
   if(!u) return;
   // textContent partout : ces valeurs viennent de l'utilisateur.
-  // « Nom » veut dire ici le nom complet, pas le nom de famille du formulaire.
-  document.getElementById('setProfileNameLabel').textContent = langue === 'en' ? 'Name' : 'Nom';
   document.getElementById('setProfileName').textContent = [u.firstName, u.lastName].filter(Boolean).join(' ') || '—';
+  const mois = new Date(u.createdAt).toLocaleDateString(localeDate(), { month: 'long', year: 'numeric' });
+  document.getElementById('setProfileSince').textContent = trad('Membre depuis {mois}', { mois });
+  document.getElementById('setProfileBirth').textContent = u.birthDate ? dateVersion(u.birthDate) : trad('Non renseignée');
+  document.getElementById('setProfilePayDay').textContent = u.payDay ? libelleJourDePaie(u.payDay) : trad('Non renseigné');
+  renderPhoto();
   document.getElementById('setProfileType').textContent = trad(PROFIL_LIBELLES[u.profileType] || u.profileType || '—');
   document.getElementById('setProfilePhone').textContent = u.phone || '—';
   document.getElementById('setProfileEmail').textContent = u.email || trad('Aucune adresse enregistrée');
@@ -11206,12 +11295,158 @@ document.getElementById('setProfileEdit').addEventListener('click', ()=>{
   document.getElementById('setProfileFirstName').value = u.firstName || '';
   document.getElementById('setProfileLastName').value = u.lastName || '';
   document.getElementById('setProfileTypeSelect').value = PROFIL_LIBELLES[u.profileType] ? u.profileType : 'autre';
+  const naissance = document.getElementById('setProfileBirthDate');
+  naissance.max = todayISO(0);
+  naissance.value = u.birthDate || '';
+  const paie = document.getElementById('setProfilePayDaySelect');
+  paie.replaceChildren(new Option(trad('Pas de jour fixe'), ''), ...Array.from({ length: 31 }, (_, i) => new Option(libelleJourDePaie(i + 1), String(i + 1))));
+  paie.value = u.payDay ? String(u.payDay) : '';
   document.getElementById('setProfileView').hidden = true;
   document.getElementById('setProfileForm').hidden = false;
   document.getElementById('setProfileEdit').setAttribute('aria-expanded', 'true');
   document.getElementById('setProfileMsg').textContent = '';
   document.getElementById('setProfileFirstName').focus();
 });
+
+/* ---- Photo de profil ----
+ * Réduite ici à un petit carré JPEG avant l'envoi : peu de données mobiles, et
+ * les informations cachées de l'image (lieu, appareil) ne partent pas. */
+const PHOTO_COTE = 256, PHOTO_MAX_OCTETS = 22000;
+let photoUrl = null;
+function setPhotoAffichee(base64){
+  photoUrl = base64 ? 'data:image/jpeg;base64,' + base64 : null;
+  const barre = document.querySelector('.topbar-logo');
+  barre.src = photoUrl || 'icons/icon-192.png';
+  barre.classList.toggle('photo', !!photoUrl);
+  const menu = document.getElementById('sidebarPhoto');
+  menu.hidden = !photoUrl;
+  if(photoUrl) menu.src = photoUrl; else menu.removeAttribute('src');
+  renderPhoto();
+}
+function renderPhoto(){
+  const u = session.user;
+  if(!u) return;
+  const initiales = [u.firstName, u.lastName].map(n => (n || '').trim().charAt(0).toUpperCase()).join('');
+  document.getElementById('setPhotoBtn').innerHTML = (photoUrl ? `<img src="${photoUrl}" alt="">` : escapeHtml(initiales)) + `<i>${icon('camera')}</i>`;
+  document.getElementById('setPhotoChange').textContent = trad(photoUrl ? 'Changer la photo' : 'Ajouter une photo');
+  document.getElementById('setPhotoRemove').hidden = !photoUrl;
+}
+async function chargerPhoto(){
+  const id = session.user.id;
+  try {
+    const { photo } = await apiFetch('/auth/me/photo', { auth: true });
+    if(session.user && session.user.id === id) setPhotoAffichee(photo);
+  } catch { /* la photo ne doit jamais gêner l'ouverture de l'application */ }
+}
+async function reduirePhoto(fichier){
+  const source = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(fichier); });
+  const img = new Image();
+  img.src = source;
+  await img.decode();
+  const cote = Math.min(img.naturalWidth, img.naturalHeight);
+  const toile = document.createElement('canvas');
+  toile.width = toile.height = PHOTO_COTE;
+  const ctx = toile.getContext('2d');
+  ctx.fillStyle = '#fff'; // image à fond transparent
+  ctx.fillRect(0, 0, PHOTO_COTE, PHOTO_COTE);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, (img.naturalWidth - cote) / 2, (img.naturalHeight - cote) / 2, cote, cote, 0, 0, PHOTO_COTE, PHOTO_COTE);
+  for(const q of [.85, .7, .55, .4, .25, .1]){
+    const base64 = toile.toDataURL('image/jpeg', q).split(',')[1];
+    if(base64.length * 3 / 4 <= PHOTO_MAX_OCTETS) return base64;
+  }
+  throw new Error('image trop lourde');
+}
+for(const id of ['setPhotoBtn', 'setPhotoChange']) document.getElementById(id).addEventListener('click', () => document.getElementById('setPhotoFile').click());
+document.getElementById('setPhotoFile').addEventListener('change', async (e)=>{
+  const fichier = e.target.files[0];
+  e.target.value = ''; // permet de rechoisir la même image
+  if(!fichier) return;
+  let photo;
+  contactMsg(trad('Enregistrement…'), false);
+  try { photo = await reduirePhoto(fichier); }
+  catch { contactMsg(trad('Cette image ne peut pas être lue. Essayez une autre photo.'), true); return; }
+  try {
+    await apiFetch('/auth/me/photo', { method: 'PUT', auth: true, body: { photo } });
+    setPhotoAffichee(photo);
+    contactMsg('', false);
+    showToast({ title: trad('Photo enregistrée'), timeout: 6000 });
+  } catch(err){ contactMsg(authErrorMessage(err), true); }
+});
+document.getElementById('setPhotoRemove').addEventListener('click', async ()=>{
+  try {
+    await apiFetch('/auth/me/photo', { method: 'DELETE', auth: true });
+    setPhotoAffichee(null);
+    contactMsg('', false);
+    showToast({ title: trad('Photo retirée'), timeout: 6000 });
+  } catch(err){ contactMsg(authErrorMessage(err), true); }
+});
+
+/* ---- Anniversaire et jour de paie (accueil) ---- */
+const dernierJourDuMois = (y, m) => new Date(y, m, 0).getDate(); // m : 1 à 12
+function libelleJourDePaie(j){ return j === 31 ? trad('Le dernier jour du mois') : trad('Le {jour} de chaque mois', { jour: j }); }
+function lireMasque(cle){ try { return localStorage.getItem(cle); } catch { return null; } }
+function noterMasque(cle, valeur){ try { localStorage.setItem(cle, valeur); } catch {} }
+
+function renderAnniversaire(){
+  const bar = document.getElementById('birthdayBar');
+  const u = session.user, jour = todayISO(0), [y, m] = jour.split('-').map(Number);
+  // Né un 29 février : fêté le 28 les années sans 29.
+  const fete = u && u.birthDate && (u.birthDate.endsWith('-02-29') && dernierJourDuMois(y, 2) === 28 ? '02-28' : u.birthDate.slice(5));
+  const cle = u && 'poosser_anniversaire_masque_' + u.id;
+  const montrer = fete === jour.slice(5) && (document.body.dataset.view || 'dashboard') === 'dashboard'
+    && window.feteCarte && lireMasque(cle) !== String(y);
+  bar.hidden = !montrer;
+  bar.replaceChildren();
+  if(!montrer) return;
+  const carte = window.feteCarte({ decor: 'fleurs',
+    title: u.firstName ? trad('Joyeux anniversaire, {prenom} !', { prenom: u.firstName }) : trad('Joyeux anniversaire !'),
+    message: trad('Nous vous souhaitons une belle journée, la santé et la réussite de vos projets.'),
+    signature: trad("L'équipe POOSSER"), closeLabel: trad('Masquer ce message'),
+    onClose: () => { noterMasque(cle, String(y)); renderAnniversaire(); } });
+  carte.setAttribute('role', 'status');
+  bar.append(carte);
+}
+
+// Le jour de paie et les 3 jours suivants, tant qu'aucun salaire n'est noté
+// (ni les 5 jours d'avant : la paie tombe parfois plus tôt) et qu'aucune
+// échéance de salaire ne le rappelle déjà.
+function jourDePaieEnCours(){
+  const j = session.user && session.user.payDay;
+  if(!j) return null;
+  const jour = todayISO(0);
+  for(const recul of [0, 1, 2, 3]){
+    const iso = todayISO(-recul), [y, m, d] = iso.split('-').map(Number);
+    if(d !== Math.min(j, dernierJourDuMois(y, m))) continue;
+    const debut = todayISO(-recul - 5);
+    const note = state.transactions.some(t => t.type === 'revenu' && t.category === 'Salaire' && t.date >= debut && t.date <= jour);
+    const prevu = state.plannerEvents.some(e => e.type === 'revenu' && e.category === 'Salaire' && e.status === 'a_venir' && e.date >= debut && e.date <= todayISO(5));
+    return note || prevu ? null : iso;
+  }
+  return null;
+}
+function renderJourDePaie(){
+  const note = document.getElementById('payDayNote');
+  const paie = jourDePaieEnCours();
+  note.hidden = !paie || lireMasque('poosser_paie_masquee_' + session.user.id) === paie;
+  if(note.hidden) return;
+  document.getElementById('payDayOpen').innerHTML = `<span class="i">${icon('cash')}</span><span class="t">${escapeHtml(trad('Jour de paie : notez votre salaire'))}<small>${escapeHtml(trad("Vous pourrez ensuite répartir l'argent du mois."))}</small></span>${icon('next')}`;
+  document.getElementById('payDayDismiss').innerHTML = icon('x');
+}
+document.getElementById('payDayDismiss').addEventListener('click', ()=>{
+  noterMasque('poosser_paie_masquee_' + session.user.id, jourDePaieEnCours());
+  renderJourDePaie();
+});
+document.getElementById('payDayOpen').addEventListener('click', ()=>{
+  openQuickAdd();
+  for(const [id, valeur] of [['txType', 'revenu'], ['txCategory', 'Salaire']]){
+    const champ = document.getElementById(id);
+    champ.value = valeur;
+    champ.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+});
+// Application restée ouverte d'un jour à l'autre.
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && session.user){ renderAnniversaire(); renderJourDePaie(); } });
 
 document.getElementById('setProfileCancel').addEventListener('click', fermerFormulaireProfil);
 
@@ -11321,12 +11556,18 @@ document.getElementById('setProfileForm').addEventListener('submit', async (e)=>
   const profileTypeCode = document.getElementById('setProfileTypeSelect').value;
   msg.style.color = '';
   if(!firstName || !lastName){ msg.textContent = trad('Le prénom et le nom ne peuvent pas être vides.'); msg.style.color = 'var(--danger)'; return; }
+  const naissance = document.getElementById('setProfileBirthDate');
+  if(!naissance.checkValidity()){ msg.textContent = trad('Choisissez une date de naissance valide.'); msg.style.color = 'var(--danger)'; return; }
+  const birthDate = naissance.value || null;
+  const payDay = Number(document.getElementById('setProfilePayDaySelect').value) || null;
   const btn = document.getElementById('setProfileSubmit');
   btn.disabled = true;
   msg.textContent = trad('Enregistrement…');
   try {
-    const { user } = await apiFetch('/auth/me', { method:'PATCH', auth:true, body:{ firstName, lastName, profileTypeCode } });
+    const { user } = await apiFetch('/auth/me', { method:'PATCH', auth:true, body:{ firstName, lastName, profileTypeCode, birthDate, payDay } });
     session.user = user;
+    renderTopbarHome(); // prénom et anniversaire
+    renderJourDePaie();
     document.getElementById('sidebarUserName').textContent = nomAffiche(user);
     renderParametresProfil();
     fermerFormulaireProfil();
