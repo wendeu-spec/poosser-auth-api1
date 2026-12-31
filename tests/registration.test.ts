@@ -122,23 +122,35 @@ describe("POST /auth/register", () => {
     await pool.query(`DELETE FROM rate_limit_buckets WHERE key = $1`, [`otp_resend_cooldown:registration:${phone}`]);
     await request(app).post("/auth/request-otp").send({ phone, purpose: "registration" }).expect(200);
     code = sentOtps.get(phone)!;
-    verify = await request(app)
+    // Refusé dès le bon code tapé, sans attendre le choix du PIN.
+    const res = await request(app)
       .post("/auth/verify-otp")
       .send({ phone, purpose: "registration", code })
-      .expect(200);
-
-    const res = await request(app)
-      .post("/auth/register")
-      .send({
-        otpVerificationTicket: verify.body.otpVerificationTicket,
-        firstName: "Yannis",
-        lastName: "Bis",
-        profileTypeCode: "salarie",
-        pin: "111222",
-        pinConfirmation: "111222",
-        device: VALID_DEVICE(),
-      })
       .expect(409);
+    expect(res.body.error.code).toBe("PHONE_ALREADY_REGISTERED");
+    expect(res.body.otpVerificationTicket).toBeUndefined();
+  });
+
+  it("refuse aussi à la dernière étape si le numéro est pris entre-temps", async () => {
+    const phone = freshPhone();
+    const tickets: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      await pool.query(`DELETE FROM rate_limit_buckets`);
+      await request(app).post("/auth/request-otp").send({ phone, purpose: "registration" }).expect(200);
+      const v = await request(app)
+        .post("/auth/verify-otp")
+        .send({ phone, purpose: "registration", code: sentOtps.get(phone) })
+        .expect(200);
+      tickets.push(v.body.otpVerificationTicket);
+    }
+    const inscrire = (otpVerificationTicket: string) =>
+      request(app).post("/auth/register").send({
+        otpVerificationTicket,
+        firstName: "Yannis", lastName: "Bis", profileTypeCode: "salarie",
+        pin: "482913", pinConfirmation: "482913", device: VALID_DEVICE(),
+      });
+    await inscrire(tickets[0]!).expect(201);
+    const res = await inscrire(tickets[1]!).expect(409);
     expect(res.body.error.code).toBe("PHONE_ALREADY_REGISTERED");
   });
 

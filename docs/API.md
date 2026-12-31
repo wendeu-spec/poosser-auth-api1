@@ -43,7 +43,9 @@ Vérifie le code reçu par SMS.
 - **Réponse 200** : `{ otpVerificationTicket: string, expiresInSeconds: 600 }` — un JWT
   courte-durée attestant que ce téléphone vient d'être vérifié pour ce `purpose`.
 - **Erreurs** : `400 OTP_INVALID` (code faux, expiré, déjà consommé, ou aucun challenge
-  actif), `429 RATE_LIMITED` (trop de vérifications).
+  actif), `429 RATE_LIMITED` (trop de vérifications). Inscription, une fois le bon code
+  tapé : `409 PHONE_ALREADY_REGISTERED`, ou `409 EMAIL_ALREADY_REGISTERED` avec
+  `details.phoneEnding` (3 derniers chiffres du numéro du compte lié à cette adresse).
 - **Règles de sécurité** : comparaison via `argon2.verify` (jamais en clair) ; incrémente
   `attempts` à chaque échec, le challenge est définitivement invalidé après
   `max_attempts` (5) ; message d'erreur identique quel que soit le motif exact de

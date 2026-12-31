@@ -249,6 +249,8 @@ export async function verifyOtp(
     logger.info({ phoneE164, purpose }, "[otp] inscription par code d'invitation (période de test)");
   }
 
+  if (purpose === "registration") await assertNotAlreadyRegistered(phoneE164, viaInvite ? null : challenge.email);
+
   // L'adresse vérifiée voyage dans le ticket signé : c'est elle que
   // /auth/register enregistre, pas celle que le formulaire renverrait.
   const ticket = signOtpTicket({
@@ -258,6 +260,24 @@ export async function verifyOtp(
     ...(challenge.email ? { email: challenge.email } : {}),
   });
   return { otpVerificationTicket: ticket, expiresInSeconds: env.OTP_TICKET_TTL_SECONDS };
+}
+
+/**
+ * Inscription : dit dès le bon code tapé, et pas après le choix du PIN, que le
+ * numéro ou l'adresse a déjà un compte. Jamais avant le code (requestOtp répond
+ * toujours pareil). `email` = adresse dont la personne vient de prouver qu'elle
+ * lit la boîte, donc on peut lui rappeler la fin du numéro du compte ; null si
+ * rien n'a été prouvé (SMS, code d'invitation). /auth/register revérifie.
+ */
+async function assertNotAlreadyRegistered(phoneE164: string, email: string | null): Promise<void> {
+  const byPhone = await pool.query(`SELECT 1 FROM users WHERE phone_e164 = $1`, [phoneE164]);
+  if (byPhone.rows[0]) throw Errors.phoneAlreadyRegistered();
+  if (!email) return;
+  const byEmail = await pool.query<{ phone_e164: string }>(
+    `SELECT u.phone_e164 FROM user_profiles p JOIN users u ON u.id = p.user_id WHERE p.email = $1`,
+    [email],
+  );
+  if (byEmail.rows[0]) throw Errors.emailAlreadyRegistered({ phoneEnding: byEmail.rows[0].phone_e164.slice(-3) });
 }
 
 /**
