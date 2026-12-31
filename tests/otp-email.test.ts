@@ -76,13 +76,57 @@ describe("Code de vérification par e-mail (OTP_CHANNEL=email)", () => {
     expect(reg.body.user.email).toBe(email);
   });
 
-  it("refuse une adresse déjà utilisée par un autre compte", async () => {
+  it("adresse déjà utilisée : refusée dès le bon code, avec la fin du numéro du compte, jamais avant", async () => {
+    const email = freshEmail();
+    const premier = freshPhone();
+    expect((await inscrire(premier, email)).status).toBe(201);
+    await pool.query(`DELETE FROM rate_limit_buckets`);
+
+    const phone = freshPhone();
+    const demande = await request(app).post("/auth/request-otp").send({ phone, purpose: "registration", email }).expect(200);
+    expect(JSON.stringify(demande.body)).not.toContain("ALREADY");
+    const code = sentEmails.get(email)!;
+    const faux = await request(app)
+      .post("/auth/verify-otp")
+      .send({ phone, purpose: "registration", code: code === "000000" ? "000001" : "000000" });
+    expect(faux.body.error.code).toBe("OTP_INVALID");
+
+    const second = await request(app).post("/auth/verify-otp").send({ phone, purpose: "registration", code });
+    expect(second.status).toBe(409);
+    expect(second.body.error.code).toBe("EMAIL_ALREADY_REGISTERED");
+    expect(second.body.error.details).toEqual({ phoneEnding: premier.slice(-3) });
+  });
+
+  it("numéro déjà utilisé : refusé dès le bon code, sans rien dire de l'autre compte", async () => {
+    const phone = freshPhone();
+    expect((await inscrire(phone, freshEmail())).status).toBe(201);
+    await pool.query(`DELETE FROM rate_limit_buckets`);
+    const email = freshEmail();
+    await request(app).post("/auth/request-otp").send({ phone, purpose: "registration", email }).expect(200);
+    const res = await request(app)
+      .post("/auth/verify-otp")
+      .send({ phone, purpose: "registration", code: sentEmails.get(email) });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("PHONE_ALREADY_REGISTERED");
+    expect(res.body.error.details).toBeUndefined();
+  });
+
+  it("un code d'invitation ne prouve pas la boîte e-mail : la fin du numéro n'est pas donnée", async () => {
     const email = freshEmail();
     expect((await inscrire(freshPhone(), email)).status).toBe(201);
     await pool.query(`DELETE FROM rate_limit_buckets`);
-    const second = await inscrire(freshPhone(), email);
-    expect(second.status).toBe(409);
-    expect(second.body.error.code).toBe("EMAIL_ALREADY_REGISTERED");
+    env.PILOT_INVITE_CODE = "739251";
+    env.PILOT_INVITE_UNTIL = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    try {
+      const phone = freshPhone();
+      await request(app).post("/auth/request-otp").send({ phone, purpose: "registration", email }).expect(200);
+      const res = await request(app).post("/auth/verify-otp").send({ phone, purpose: "registration", code: "739251" });
+      expect(res.status).toBe(200);
+      expect(JSON.stringify(res.body)).not.toContain("phoneEnding");
+    } finally {
+      env.PILOT_INVITE_CODE = "";
+      env.PILOT_INVITE_UNTIL = "";
+    }
   });
 
   it("PIN oublié : le code part à l'e-mail du compte", async () => {

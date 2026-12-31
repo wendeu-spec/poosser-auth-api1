@@ -50,12 +50,8 @@ describe("Code d'invitation (période de test)", () => {
     const { phone } = await registerFreshUser();
     await pool.query(`DELETE FROM rate_limit_buckets`);
     const verify = await verifyWith(phone, "registration", INVITE);
-    const reg = await request(app).post("/auth/register").send({
-      otpVerificationTicket: verify.body.otpVerificationTicket,
-      firstName: "Intrus", lastName: "X", profileTypeCode: "salarie",
-      pin: "739184", pinConfirmation: "739184", device: VALID_DEVICE(),
-    });
-    expect(reg.status).toBe(409);
+    expect(verify.status).toBe(409);
+    expect(verify.body.otpVerificationTicket).toBeUndefined();
   });
 
   it("est inactif quand le réglage est vide, sans date de fin, ou après la date de fin", async () => {

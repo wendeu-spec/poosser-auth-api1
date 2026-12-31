@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { signOtpTicket } from "../src/lib/jwt.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { app, resetDb, registerFreshUser, requestOtpAndGetCode, freshFingerprint } from "./helpers.js";
@@ -76,22 +78,14 @@ describe("Récupération de compte (/auth/forgot-pin, /auth/reset-pin)", () => {
 
   it("refuse un ticket de vérification pour un motif différent (registration vs account_recovery)", async () => {
     const { phone } = await registerFreshUser();
-    // On demande un OTP d'inscription (mauvais "purpose") puis on tente un reset-pin avec.
-    // registerFreshUser() a déjà consommé le cooldown de renvoi pour ce numéro : on le
-    // vide pour isoler ce qu'on teste ici (le mismatch de purpose sur le ticket).
-    await pool.query(`DELETE FROM rate_limit_buckets WHERE key = $1`, [`otp_resend_cooldown:registration:${phone}`]);
-    await request(app).post("/auth/request-otp").send({ phone, purpose: "registration" }).expect(200);
-    const { sentOtps } = await import("./setup.js");
-    const code = sentOtps.get(phone)!;
-    const verify = await request(app)
-      .post("/auth/verify-otp")
-      .send({ phone, purpose: "registration", code })
-      .expect(200);
+    // verify-otp ne délivre plus de ticket d'inscription pour un numéro déjà
+    // inscrit : on en signe un ici, pour vérifier que reset-pin le refuse quand même.
+    const ticket = signOtpTicket({ phone, purpose: "registration", jti: randomUUID() });
 
     const res = await request(app)
       .post("/auth/reset-pin")
       .send({
-        otpVerificationTicket: verify.body.otpVerificationTicket,
+        otpVerificationTicket: ticket,
         newPin: "918273",
         newPinConfirmation: "918273",
         device: { fingerprint: freshFingerprint(), name: "X", platform: "web" },

@@ -1,6 +1,6 @@
 {
   "name": "poosser-auth-api",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "private": true,
   "description": "Système complet d'inscription, d'authentification et de sécurité de POOSSER (téléphone + OTP + PIN + tokens rotatifs + gestion des appareils).",
   "type": "module",

@@ -1375,6 +1375,21 @@
     </form>
 
     <!-- ===== Inscription — étape 3 : PIN ===== -->
+    <!-- ===== Inscription : numéro ou adresse ayant déjà un compte =====
+         Affiché une fois le bon code tapé, jamais avant : sinon cet écran
+         dirait à n'importe qui qui est client de POOSSER. Textes du cadre :
+         afficherDejaInscrit(). -->
+    <div id="registerTakenStep" class="auth-step" hidden>
+      <div class="auth-msg info" style="margin-bottom:16px;" role="alert">
+        <strong id="regTakenTitle" style="display:block; font-size:15px; margin-bottom:6px;"></strong>
+        <span id="regTakenText"></span>
+      </div>
+      <button type="button" class="btn btn-primary auth-submit" id="regTakenLogin">Se connecter</button>
+      <button type="button" class="auth-link" id="regTakenForgot" style="margin-top:12px; display:block;">PIN oublié ?</button>
+      <button type="button" class="auth-link" id="regTakenBack" style="margin-top:12px; display:block;"></button>
+      <p class="auth-intro" id="regTakenContact">Ce numéro est à vous mais vous n'avez jamais créé de compte ? Écrivez à contact@poosser.com.</p>
+    </div>
+
     <form id="registerPinForm" class="auth-step" hidden>
       <div class="auth-field">
         <label>Choisissez un PIN POOSSER (6 chiffres)</label>
@@ -3680,6 +3695,16 @@ const TEXTES_EN = {
   "Rester connecté sur cet appareil (30 jours)": "Stay signed in on this device (30 days)",
   "Se connecter": "Sign in to POOSSER",
   "PIN oublié ?": "Forgot your PIN?",
+  "Cette adresse e-mail a déjà un compte": "This email address already has an account",
+  "Ce numéro a déjà un compte": "This number already has an account",
+  "L'adresse {email} est liée au compte dont le numéro finit par {fin}. Connectez-vous avec ce numéro.": "The address {email} is linked to the account whose number ends in {fin}. Log in with that number.",
+  "L'adresse {email} est déjà liée à un compte. Connectez-vous avec le numéro de ce compte.": "The address {email} is already linked to an account. Log in with that account's number.",
+  "Le numéro {phone} est déjà inscrit sur POOSSER. Si c'est le vôtre, connectez-vous.": "The number {phone} is already registered on POOSSER. If it is yours, log in.",
+  "← Utiliser une autre adresse e-mail": "← Use another email address",
+  "← Corriger mon numéro": "← Correct my number",
+  "Ce numéro est à vous mais vous n'avez jamais créé de compte ? Écrivez à contact@poosser.com.": "Is this your number, but you never created an account? Write to contact@poosser.com.",
+  "Inscription plus claire": "Clearer sign-up",
+  "Si votre numéro ou votre adresse e-mail a déjà un compte, POOSSER vous le dit avant le choix du PIN.": "If your number or email address already has an account, POOSSER tells you before you choose a PIN.",
   "Tapez le numéro de votre compte. Nous enverrons à l'adresse e-mail de ce compte un lien pour choisir un nouveau PIN.": "Enter your account's phone number. We will send a link to that account's email address so you can choose a new PIN.",
   "Recevoir le lien par e-mail": "Email me the link",
   "← Revenir à la connexion": "← Back to sign in",
@@ -5365,6 +5390,8 @@ function retraduire(texte){
 }
 function localeDate(){ return langue === 'en' ? 'en-GB' : 'fr-FR'; }
 const textesFixes = [];
+// Écran « déjà un compte » de l'inscription : { cas: 'email'|'numero', email, phone, fin }.
+let dejaInscrit = null;
 function releverTextesFixes(){
   const connu = t => t.replace(/\s+/g, ' ').trim();
   const zones = [...ZONES_APPLI.map(id => document.getElementById(id)), document.querySelector('.mobile-topbar')];
@@ -5439,6 +5466,7 @@ function appliquerLangue(){
     });
   }
   appliquerTextesFixes();
+  afficherDejaInscrit();
   redessinerDansLaLangue();
   document.querySelectorAll('[data-lang-choice]').forEach((b)=>{
     b.setAttribute('aria-pressed', String(b.dataset.langChoice === langue));
@@ -6117,7 +6145,7 @@ function showAuthMsg(text, type='error'){
   document.getElementById('authMsg').innerHTML = text ? `<div class="auth-msg ${type}">${escapeHtml(text)}</div>` : '';
 }
 function setAuthStep(id){
-  ['loginForm','forgotPinForm','resetPinForm','addEmailForm','addEmailCodeForm','registerIdentityForm','registerOtpForm','registerPinForm'].forEach(fid=>{
+  ['loginForm','forgotPinForm','resetPinForm','addEmailForm','addEmailCodeForm','registerIdentityForm','registerOtpForm','registerTakenStep','registerPinForm'].forEach(fid=>{
     document.getElementById(fid).hidden = fid !== id;
   });
   // Changer d'étape referme toujours la saisie hors réseau : sinon deux
@@ -6226,6 +6254,53 @@ document.getElementById('registerIdentityForm').addEventListener('submit', async
   }
 });
 
+// Numéro ou adresse ayant déjà un compte : un écran qui dit quoi faire, au
+// lieu d'une phrase d'erreur sans issue. Le serveur répond ainsi au bon code
+// (ou à la création, si le compte est né entre-temps).
+function signalerDejaInscrit(err){
+  if(err.code !== 'EMAIL_ALREADY_REGISTERED' && err.code !== 'PHONE_ALREADY_REGISTERED') return false;
+  dejaInscrit = {
+    cas: err.code === 'EMAIL_ALREADY_REGISTERED' ? 'email' : 'numero',
+    email: regState.email, phone: regState.phone,
+    fin: err.details && err.details.phoneEnding,
+  };
+  afficherDejaInscrit();
+  showAuthMsg('');
+  setAuthStep('registerTakenStep');
+  return true;
+}
+function afficherDejaInscrit(){
+  if(!dejaInscrit) return;
+  const { cas, email, phone, fin } = dejaInscrit;
+  const parEmail = cas === 'email';
+  document.getElementById('regTakenTitle').textContent = parEmail ? trad('Cette adresse e-mail a déjà un compte') : trad('Ce numéro a déjà un compte');
+  const phrase = !parEmail ? trad("Le numéro {phone} est déjà inscrit sur POOSSER. Si c'est le vôtre, connectez-vous.")
+    : fin ? trad("L'adresse {email} est liée au compte dont le numéro finit par {fin}. Connectez-vous avec ce numéro.")
+    : trad("L'adresse {email} est déjà liée à un compte. Connectez-vous avec le numéro de ce compte.");
+  const valeurs = { email, phone, fin };
+  document.getElementById('regTakenText').innerHTML = escapeHtml(phrase)
+    .replace(/\{(\w+)\}/g, (_, nom) => `<b style="overflow-wrap:anywhere;">${escapeHtml(valeurs[nom] || '')}</b>`);
+  document.getElementById('regTakenBack').textContent = parEmail ? trad('← Utiliser une autre adresse e-mail') : trad('← Corriger mon numéro');
+  document.getElementById('regTakenContact').hidden = parEmail;
+}
+// Le numéro n'est recopié que s'il est bien celui du compte existant.
+document.getElementById('regTakenLogin').addEventListener('click', ()=>{
+  const parNumero = dejaInscrit.cas === 'numero';
+  document.getElementById('authTabLogin').click();
+  document.getElementById('loginPhone').value = parNumero ? dejaInscrit.phone : '';
+  document.getElementById(parNumero ? 'loginPin' : 'loginPhone').focus();
+});
+document.getElementById('regTakenForgot').addEventListener('click', ()=>{
+  document.getElementById('authTabLogin').click();
+  document.getElementById('forgotPinPhone').value = dejaInscrit.cas === 'numero' ? dejaInscrit.phone : '';
+  setAuthStep('forgotPinForm');
+});
+document.getElementById('regTakenBack').addEventListener('click', ()=>{
+  document.getElementById('regOtpCode').value = '';
+  setAuthStep('registerIdentityForm');
+  document.getElementById(dejaInscrit.cas === 'numero' ? 'regPhone' : 'regEmail').focus();
+});
+
 document.getElementById('registerOtpForm').addEventListener('submit', async (e)=>{
   e.preventDefault();
   showAuthMsg('');
@@ -6238,7 +6313,7 @@ document.getElementById('registerOtpForm').addEventListener('submit', async (e)=
     showAuthMsg('');
     setAuthStep('registerPinForm');
   } catch(err){
-    showAuthMsg(authErrorMessage(err));
+    if(!signalerDejaInscrit(err)) showAuthMsg(authErrorMessage(err));
   } finally {
     btn.disabled = false; btn.textContent = trad('Vérifier le code');
   }
@@ -6264,7 +6339,7 @@ document.getElementById('registerPinForm').addEventListener('submit', async (e)=
     if(langue !== 'fr') storageSet(LANGUE_A_ENVOYER_KEY, '1');
     await onAuthenticated(data);
   } catch(err){
-    showAuthMsg(authErrorMessage(err));
+    if(!signalerDejaInscrit(err)) showAuthMsg(authErrorMessage(err));
   } finally {
     btn.disabled = false; btn.textContent = trad('Créer mon compte');
   }
@@ -6910,6 +6985,9 @@ document.getElementById('tabMenu').addEventListener('click', ()=> setMobileNavOp
    anglais dans TEXTES_EN, et le même numéro dans package.json.
    0.9 = testeurs, 1.0 = lancement public, 1.1 = nouveauté, 1.1.1 = correction. */
 const NOUVEAUTES = [
+  { version: '0.9.4', date: '2026-12-31', points: [
+    ['user', '--s1', 'Inscription plus claire', "Si votre numéro ou votre adresse e-mail a déjà un compte, POOSSER vous le dit avant le choix du PIN."],
+  ] },
   { version: '0.9.3', date: '2026-12-31', points: [
     ['user', '--s1', 'Âge minimum : 18 ans', "POOSSER est réservé aux personnes de 18 ans et plus."],
   ] },
