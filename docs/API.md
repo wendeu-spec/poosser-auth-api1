@@ -207,7 +207,7 @@ les montants déjà enregistrés, qui ne sont PAS convertis.
 
 - **Body** : `{ currency?, locale?, firstName?, lastName?, profileTypeCode?, birthDate?, payDay? }` —
   `currency` parmi `XAF`, `XOF`, `EUR`, `USD`, `GBP`, `CAD` ; `locale` parmi
-  `fr`, `en` ; `birthDate` au format `AAAA-MM-JJ` ; `payDay` de 1 à 31
+  `fr`, `en` ; `birthDate` au format `AAAA-MM-JJ`, 18 ans au moins ; `payDay` de 1 à 31
   (31 = dernier jour du mois). `null` efface ces deux derniers.
 - **Réponse 200** : `{ user }` (même forme que la réponse de `/auth/login`,
   contrairement à `GET /me` qui renvoie l'objet nu).

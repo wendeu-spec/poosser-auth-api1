@@ -234,6 +234,15 @@ describe("Date de naissance et jour de paie (PATCH /auth/me)", () => {
     const futur = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
     for (const birthDate of ["1993-02-29", "1992-13-01", "14/03/1992", "", "1899-12-31", futur])
       await patch(body.accessToken, { birthDate }).expect(400);
+    // 18 ans au moins : anniversaire des 18 ans dans quelques jours → refusé,
+    // passé depuis quelques jours → accepté.
+    const ilYa18Ans = (jours: number) => {
+      const d = new Date(Date.now() + jours * 86_400_000);
+      d.setUTCFullYear(d.getUTCFullYear() - 18);
+      return d.toISOString().slice(0, 10);
+    };
+    await patch(body.accessToken, { birthDate: ilYa18Ans(5) }).expect(400);
+    await patch(body.accessToken, { birthDate: ilYa18Ans(-5) }).expect(200);
     for (const payDay of [0, 32, 1.5, "28"]) await patch(body.accessToken, { payDay }).expect(400);
   });
 });

@@ -125,8 +125,12 @@ export const stepUpSchema = z.object({
 // récupérer le compte, ils auront leur propre parcours (PIN + code).
 // `.strict()` : un champ inconnu (phone, email…) est refusé au lieu d'être
 // ignoré en silence.
-// Une vraie date, entre 1900 et aujourd'hui (un jour de marge pour les fuseaux
-// en avance sur le serveur).
+// Âge minimum pour utiliser POOSSER, aussi écrit sur la page de confidentialité
+// du site. Doit rester synchronisé avec AGE_MINIMUM côté frontend.
+export const MIN_AGE = 18;
+
+// Une vraie date, depuis 1900, donnant au moins MIN_AGE ans (un jour de marge
+// pour les fuseaux en avance sur le serveur).
 const birthDateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -136,7 +140,7 @@ const birthDateSchema = z
       !Number.isNaN(d.getTime()) &&
       d.toISOString().slice(0, 10) === v &&
       v >= "1900-01-01" &&
-      d.getTime() <= Date.now() + 24 * 60 * 60 * 1000
+      Date.UTC(d.getUTCFullYear() + MIN_AGE, d.getUTCMonth(), d.getUTCDate()) <= Date.now() + 24 * 60 * 60 * 1000
     );
   });
 
