@@ -774,8 +774,8 @@
   .card.flash { animation: poosserPulse .9s ease-out 1; }
   @media (prefers-reduced-motion: reduce) { .card.flash { animation: none; } .sidebar, .bar-fill { transition: none !important; } }
 
-  #pinDialog { border: 0; border-radius: 18px; padding: 22px; width: min(92vw, 380px); background: var(--surface-1); color: var(--text-primary); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); }
-  #pinDialog::backdrop { background: rgba(8,18,34,.55); }
+  #pinDialog, #camDialog { border: 0; border-radius: 18px; padding: 22px; width: min(92vw, 380px); background: var(--surface-1); color: var(--text-primary); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); }
+  #pinDialog::backdrop, #camDialog::backdrop { background: rgba(8,18,34,.55); }
   /* Dialogues maison (maj34) : remplacent confirm() et prompt(), qui ne
      savent ni se mettre aux couleurs de POOSSER, ni dire ce qu'une
      suppression fait perdre, ni se laisser tester. */
@@ -1012,6 +1012,12 @@
   .pf-top .w { min-width: 0; flex: 1; }
   .pf-top .w > b { display: block; font: 700 19px/1.25 var(--font-num); overflow-wrap: anywhere; }
   .pf-top .wm-link { display: block; white-space: normal; min-height: 40px; padding: 4px 0; text-align: left; }
+  .cam-cadre { position: relative; width: min(280px, 72vw, 46vh); aspect-ratio: 1; margin: 0 auto 16px; border-radius: 50%; overflow: hidden; background: #0c2340; }
+  .cam-cadre video, .cam-cadre img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cam-cadre video { transform: scaleX(-1); } /* comme dans un miroir */
+  #camDialog [hidden] { display: none; }
+  #camDialog .btn { width: 100%; min-height: 48px; justify-content: center; }
+  .cam-btns { display: grid; gap: 8px; }
   .pf-photo { display: flex; flex-wrap: wrap; column-gap: 18px; }
   .pf-av { position: relative; flex: none; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--s1) 14%, var(--surface-1)); color: var(--s1); font: 700 28px var(--font-num); cursor: pointer; }
   .pf-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
@@ -2691,6 +2697,7 @@
             <button type="button" class="wm-link" id="setProfileEdit" aria-expanded="false" aria-controls="setProfileForm">Modifier mes informations</button>
           </div>
           <input type="file" id="setPhotoFile" accept="image/jpeg,image/png,image/webp" hidden>
+          <input type="file" id="setPhotoCapture" accept="image/*" capture="user" hidden>
         </div>
         <div class="set-row">
           <div><strong>Date de naissance</strong><div class="sub" id="setProfileBirth">—</div></div>
@@ -3183,6 +3190,24 @@
 <!-- Changement du PIN de connexion (POST /auth/change-pin : le PIN actuel
      est vérifié côté serveur, avec le même verrouillage après plusieurs
      échecs que la connexion). -->
+<!-- Photo de profil : appareil photo dans l'application, ou image déjà enregistrée. -->
+<dialog id="camDialog" aria-labelledby="camTitle">
+  <h3 id="camTitle" style="margin:0 0 14px;">Votre photo</h3>
+  <div class="cam-cadre" id="camCadre" hidden>
+    <video id="camVideo" autoplay playsinline muted></video>
+    <img id="camApercu" alt="" aria-label="Aperçu de votre photo" hidden>
+  </div>
+  <p class="sub" id="camMsg" role="status" style="margin:0 0 14px;" hidden></p>
+  <div class="cam-btns">
+    <button type="button" class="btn btn-primary" id="camOuvrir">Prendre une photo</button>
+    <button type="button" class="btn btn-primary" id="camPrendre" hidden>Prendre la photo</button>
+    <button type="button" class="btn btn-primary" id="camGarder" hidden>Utiliser cette photo</button>
+    <button type="button" class="btn btn-ghost" id="camReprendre" hidden>Reprendre</button>
+    <button type="button" class="btn btn-ghost" id="camChoisir">Choisir une photo</button>
+    <button type="button" class="btn btn-ghost" id="camFermer">Annuler</button>
+  </div>
+</dialog>
+
 <dialog id="pinDialog" aria-labelledby="pinDialogTitle">
   <form id="pinForm" method="dialog">
     <h3 id="pinDialogTitle" style="margin:0 0 4px;">Changer mon PIN</h3>
@@ -3645,7 +3670,7 @@ const ZONES_TRADUITES = ['authScreen'];
 // « Transport » écrite par la personne ne doit jamais être traduite.
 const ZONES_APPLI = ['appSidebar', 'mobileTabbar', 'view-dashboard', 'view-transactions', 'view-comptes', 'view-budget', 'view-stats',
   'view-epargne', 'view-jour', 'view-planner', 'view-abonnement', 'view-parametres', 'view-nouveautes',
-  'view-projets', 'view-tontine', 'view-assistant', 'tontineDialog', 'caisseDialog', 'caisseProjetDialog', 'planDialog', 'catDialog', 'savingsDialog', 'pinDialog', 'delAccDialog'];
+  'view-projets', 'view-tontine', 'view-assistant', 'tontineDialog', 'caisseDialog', 'caisseProjetDialog', 'planDialog', 'catDialog', 'savingsDialog', 'pinDialog', 'camDialog', 'delAccDialog'];
 const TEXTES_EN = {
   "Où va votre argent": "Where your money goes",
   "Connexion": "Sign in",
@@ -4615,6 +4640,18 @@ const TEXTES_EN = {
   "Photo, nom, téléphone, e-mail": "Photo, name, phone, email",
   "Ajouter une photo": "Add a photo",
   "Changer la photo": "Change the photo",
+  "Votre photo": "Your photo",
+  "Aperçu de votre photo": "Preview of your photo",
+  "Prendre une photo": "Take a photo",
+  "Prendre la photo": "Take the photo",
+  "Utiliser cette photo": "Use this photo",
+  "Reprendre": "Take again",
+  "Choisir une photo": "Choose a photo",
+  "Autorisez l'appareil photo si votre téléphone le demande.": "Allow the camera if your phone asks.",
+  "L'appareil photo est bloqué. Autorisez-le pour POOSSER dans les réglages de votre téléphone ou du navigateur, ou choisissez une photo déjà enregistrée.": "The camera is blocked. Allow it for POOSSER in your phone or browser settings, or choose a saved photo.",
+  "L'appareil photo ne répond pas. Choisissez une photo déjà enregistrée.": "The camera is not responding. Choose a saved photo.",
+  "Photo prise dans l'application": "Photo taken in the app",
+  "Prenez votre photo de profil directement avec l'appareil photo, dans Mon profil.": "Take your profile photo directly with the camera, in My profile.",
   "Modifier mes informations": "Edit my details",
   "Date de naissance": "Date of birth",
   "Date de naissance (facultatif)": "Date of birth (optional)",
@@ -6055,6 +6092,7 @@ async function onAuthenticated(data){
 }
 
 function forceLogout(message){
+  document.getElementById('camDialog').close();
   Object.keys(notifTimers).forEach(k => { clearTimeout(notifTimers[k]); delete notifTimers[k]; });
   session = { accessToken: null, refreshToken: null, user: null, cookieMode: false };
   setPhotoAffichee(null);
@@ -6869,6 +6907,9 @@ document.getElementById('tabMenu').addEventListener('click', ()=> setMobileNavOp
    anglais dans TEXTES_EN, et le même numéro dans package.json.
    0.9 = testeurs, 1.0 = lancement public, 1.1 = nouveauté, 1.1.1 = correction. */
 const NOUVEAUTES = [
+  { version: '0.9.2', date: '2026-12-31', points: [
+    ['camera', '--s1', "Photo prise dans l'application", "Prenez votre photo de profil directement avec l'appareil photo, dans Mon profil."],
+  ] },
   { version: '0.9.1', date: '2026-12-31', points: [
     ['gift', '--s5', 'Votre photo et votre anniversaire', "Ajoutez votre photo et votre date de naissance dans Mon profil."],
     ['cash', '--s2', 'Rappel du jour de paie', "Indiquez votre jour de paie : POOSSER vous rappelle de noter votre salaire."],
@@ -11343,22 +11384,35 @@ async function reduirePhoto(fichier){
   const img = new Image();
   img.src = source;
   await img.decode();
-  const cote = Math.min(img.naturalWidth, img.naturalHeight);
+  return carrePhoto(img, img.naturalWidth, img.naturalHeight, false);
+}
+// Carré du milieu, en petit JPEG (base64). miroir : garde l'image comme vue à l'écran.
+function carrePhoto(image, largeur, hauteur, miroir){
+  const cote = Math.min(largeur, hauteur);
   const toile = document.createElement('canvas');
   toile.width = toile.height = PHOTO_COTE;
   const ctx = toile.getContext('2d');
   ctx.fillStyle = '#fff'; // image à fond transparent
   ctx.fillRect(0, 0, PHOTO_COTE, PHOTO_COTE);
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, (img.naturalWidth - cote) / 2, (img.naturalHeight - cote) / 2, cote, cote, 0, 0, PHOTO_COTE, PHOTO_COTE);
+  if(miroir){ ctx.translate(PHOTO_COTE, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(image, (largeur - cote) / 2, (hauteur - cote) / 2, cote, cote, 0, 0, PHOTO_COTE, PHOTO_COTE);
   for(const q of [.85, .7, .55, .4, .25, .1]){
     const base64 = toile.toDataURL('image/jpeg', q).split(',')[1];
     if(base64.length * 3 / 4 <= PHOTO_MAX_OCTETS) return base64;
   }
   throw new Error('image trop lourde');
 }
-for(const id of ['setPhotoBtn', 'setPhotoChange']) document.getElementById(id).addEventListener('click', () => document.getElementById('setPhotoFile').click());
-document.getElementById('setPhotoFile').addEventListener('change', async (e)=>{
+async function enregistrerPhoto(photo){
+  contactMsg(trad('Enregistrement…'), false);
+  try {
+    await apiFetch('/auth/me/photo', { method: 'PUT', auth: true, body: { photo } });
+    setPhotoAffichee(photo);
+    contactMsg('', false);
+    showToast({ title: trad('Photo enregistrée'), timeout: 6000 });
+  } catch(err){ contactMsg(authErrorMessage(err), true); }
+}
+for(const id of ['setPhotoFile', 'setPhotoCapture']) document.getElementById(id).addEventListener('change', async (e)=>{
   const fichier = e.target.files[0];
   e.target.value = ''; // permet de rechoisir la même image
   if(!fichier) return;
@@ -11366,13 +11420,75 @@ document.getElementById('setPhotoFile').addEventListener('change', async (e)=>{
   contactMsg(trad('Enregistrement…'), false);
   try { photo = await reduirePhoto(fichier); }
   catch { contactMsg(trad('Cette image ne peut pas être lue. Essayez une autre photo.'), true); return; }
-  try {
-    await apiFetch('/auth/me/photo', { method: 'PUT', auth: true, body: { photo } });
-    setPhotoAffichee(photo);
-    contactMsg('', false);
-    showToast({ title: trad('Photo enregistrée'), timeout: 6000 });
-  } catch(err){ contactMsg(authErrorMessage(err), true); }
+  await enregistrerPhoto(photo);
 });
+
+/* Appareil photo dans l'application. La caméra n'est allumée que pendant la
+ * prise de vue : coupée dès que la photo est prise, la fenêtre fermée ou
+ * l'application quittée. */
+const camDialog = document.getElementById('camDialog');
+let camFlux = null, camPhoto = null, camEssai = 0;
+function camCouper(){
+  camEssai++; // une autorisation accordée trop tard ne rallume rien
+  if(camFlux) camFlux.getTracks().forEach(t => t.stop());
+  camFlux = null;
+  document.getElementById('camVideo').srcObject = null;
+}
+// etape : 'choix', 'attente', 'camera', 'apercu'
+function camEtape(etape, message){
+  const montrer = (id, oui) => { document.getElementById(id).hidden = !oui; };
+  montrer('camCadre', etape === 'camera' || etape === 'apercu');
+  montrer('camVideo', etape === 'camera');
+  montrer('camApercu', etape === 'apercu');
+  montrer('camOuvrir', etape === 'choix');
+  montrer('camPrendre', etape === 'camera');
+  montrer('camGarder', etape === 'apercu');
+  montrer('camReprendre', etape === 'apercu');
+  montrer('camChoisir', etape === 'choix');
+  montrer('camMsg', !!message);
+  document.getElementById('camMsg').textContent = message || '';
+}
+async function camAllumer(){
+  // Navigateur sans accès direct à la caméra : l'appareil photo du téléphone.
+  if(!navigator.mediaDevices?.getUserMedia){ camDialog.close(); document.getElementById('setPhotoCapture').click(); return; }
+  camCouper();
+  const essai = camEssai;
+  camEtape('attente', trad("Autorisez l'appareil photo si votre téléphone le demande."));
+  let flux = null;
+  try {
+    flux = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } } });
+    if(essai !== camEssai){ flux.getTracks().forEach(t => t.stop()); return; }
+    camFlux = flux;
+    const video = document.getElementById('camVideo');
+    video.srcObject = flux;
+    camEtape('camera');
+    await video.play();
+    document.getElementById('camPrendre').focus();
+  } catch(err){
+    if(essai !== camEssai) return;
+    camCouper();
+    camEtape('choix', trad(err.name === 'NotAllowedError'
+      ? "L'appareil photo est bloqué. Autorisez-le pour POOSSER dans les réglages de votre téléphone ou du navigateur, ou choisissez une photo déjà enregistrée."
+      : "L'appareil photo ne répond pas. Choisissez une photo déjà enregistrée."));
+  }
+}
+for(const id of ['setPhotoBtn', 'setPhotoChange']) document.getElementById(id).addEventListener('click', () => { camEtape('choix'); camDialog.showModal(); });
+document.getElementById('camOuvrir').addEventListener('click', camAllumer);
+document.getElementById('camReprendre').addEventListener('click', camAllumer);
+document.getElementById('camPrendre').addEventListener('click', ()=>{
+  const video = document.getElementById('camVideo');
+  if(!video.videoWidth) return; // l'image n'est pas encore arrivée
+  camPhoto = carrePhoto(video, video.videoWidth, video.videoHeight, true);
+  document.getElementById('camApercu').src = 'data:image/jpeg;base64,' + camPhoto;
+  camCouper();
+  camEtape('apercu');
+  document.getElementById('camGarder').focus();
+});
+document.getElementById('camGarder').addEventListener('click', ()=>{ const photo = camPhoto; camDialog.close(); enregistrerPhoto(photo); });
+document.getElementById('camChoisir').addEventListener('click', ()=>{ camDialog.close(); document.getElementById('setPhotoFile').click(); });
+document.getElementById('camFermer').addEventListener('click', ()=> camDialog.close());
+camDialog.addEventListener('close', ()=>{ camCouper(); camPhoto = null; document.getElementById('camApercu').removeAttribute('src'); });
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden && camFlux){ camCouper(); camEtape('choix'); } });
 document.getElementById('setPhotoRemove').addEventListener('click', async ()=>{
   try {
     await apiFetch('/auth/me/photo', { method: 'DELETE', auth: true });
