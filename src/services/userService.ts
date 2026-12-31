@@ -28,6 +28,10 @@ export interface PublicUser {
   profileType: string;
   locale: string;
   currency: string;
+  /** AAAA-MM-JJ, facultative. */
+  birthDate: string | null;
+  /** 1 à 31 (31 = dernier jour du mois), facultatif. */
+  payDay: number | null;
   createdAt: string;
 }
 
@@ -58,7 +62,8 @@ export async function getPublicUser(
   const { rows } = await client.query(
     `
     SELECT u.id, u.phone_e164, u.created_at,
-           p.first_name, p.last_name, p.display_name, p.email, p.profile_type_code, p.locale, p.currency
+           p.first_name, p.last_name, p.display_name, p.email, p.profile_type_code, p.locale, p.currency,
+           to_char(p.birth_date, 'YYYY-MM-DD') AS birth_date, p.pay_day
     FROM users u
     JOIN user_profiles p ON p.user_id = u.id
     WHERE u.id = $1
@@ -77,12 +82,15 @@ export async function getPublicUser(
     profileType: row.profile_type_code,
     locale: row.locale,
     currency: row.currency,
+    birthDate: row.birth_date,
+    payDay: row.pay_day,
     createdAt: row.created_at.toISOString(),
   };
 }
 
 /**
- * Écran « Modifier mon profil » : prénom, nom, type de profil (et devise, langue).
+ * Écran « Modifier mon profil » : prénom, nom, type de profil, date de naissance,
+ * jour de paie (et devise, langue). `null` efface une information facultative.
  * Les montants déjà enregistrés ne sont jamais convertis quand la devise
  * change : POOSSER reste « devise unique par compte ».
  * Ne met à jour QUE les champs fournis, et uniquement sur la ligne de
@@ -95,6 +103,8 @@ export interface ProfileUpdate {
   firstName?: string;
   lastName?: string;
   profileTypeCode?: string;
+  birthDate?: string | null;
+  payDay?: number | null;
 }
 
 export async function updateUserProfile(
@@ -115,6 +125,8 @@ export async function updateUserProfile(
     firstName: "first_name",
     lastName: "last_name",
     profileTypeCode: "profile_type_code",
+    birthDate: "birth_date",
+    payDay: "pay_day",
   };
   const sets: string[] = [];
   const values: unknown[] = [];

@@ -14,6 +14,7 @@ import {
   logoutSchema,
   forgotPinSchema,
   resetPinSchema,
+  photoSchema,
   pinResetLinkCheckSchema,
   pinResetLinkSchema,
   emailRequestCodeSchema,
@@ -30,6 +31,7 @@ import {
 
 import { requestOtp, verifyOtp, consumeOtpTicket } from "../services/otpService.js";
 import { registerUser, findUserByPhone, findUserById, getPublicUser, updateUserProfile } from "../services/userService.js";
+import { getPhoto, setPhoto, deletePhoto } from "../services/photoService.js";
 import { requestEmailCode, confirmEmailCode } from "../services/emailVerificationService.js";
 import {
   requestEmailChange,
@@ -442,6 +444,23 @@ authRouter.patch("/me", requireAccessToken, validateBody(updateProfileSchema), a
   const user = await updateUserProfile(req.auth!.userId, req.body);
   if (!user) throw Errors.unauthorized();
   res.json({ user });
+});
+
+// ---------------------------------------------------------------------------
+// GET / PUT / DELETE /auth/me/photo   🔒 — toujours celle du compte connecté
+// ---------------------------------------------------------------------------
+authRouter.get("/me/photo", requireAccessToken, async (req, res) => {
+  res.json({ photo: await getPhoto(req.auth!.userId) });
+});
+
+authRouter.put("/me/photo", requireAccessToken, validateBody(photoSchema), async (req, res) => {
+  await setPhoto(req.auth!.userId, req.body.photo);
+  res.json({ success: true });
+});
+
+authRouter.delete("/me/photo", requireAccessToken, async (req, res) => {
+  await deletePhoto(req.auth!.userId);
+  res.json({ success: true });
 });
 
 // ---------------------------------------------------------------------------

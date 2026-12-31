@@ -193,24 +193,35 @@ l'exige à la connexion quand `OTP_CHANNEL=email`.
 
 🔒 Retourne le profil de l'utilisateur authentifié.
 
-- **Réponse 200** : `{ id, phone, firstName, lastName, displayName, email, profileType, locale, currency, createdAt }`
+- **Réponse 200** : `{ id, phone, firstName, lastName, displayName, email, profileType, locale, currency, birthDate, payDay, createdAt }`
   — jamais de hash, jamais de token.
 
 ## PATCH /auth/me
 
-🔒 Change la devise, la langue et/ou le prénom, le nom, le type de profil. Au
+🔒 Change la devise, la langue et/ou le prénom, le nom, le type de profil, la
+date de naissance, le jour de paie. Au
 moins un champ ; tout autre champ (e-mail, téléphone…) est refusé.
 
 Une seule devise à la fois par compte : elle s'applique à l'affichage de tous
 les montants déjà enregistrés, qui ne sont PAS convertis.
 
-- **Body** : `{ currency?, locale?, firstName?, lastName?, profileTypeCode? }` —
+- **Body** : `{ currency?, locale?, firstName?, lastName?, profileTypeCode?, birthDate?, payDay? }` —
   `currency` parmi `XAF`, `XOF`, `EUR`, `USD`, `GBP`, `CAD` ; `locale` parmi
-  `fr`, `en`.
+  `fr`, `en` ; `birthDate` au format `AAAA-MM-JJ` ; `payDay` de 1 à 31
+  (31 = dernier jour du mois). `null` efface ces deux derniers.
 - **Réponse 200** : `{ user }` (même forme que la réponse de `/auth/login`,
   contrairement à `GET /me` qui renvoie l'objet nu).
 - **Erreurs** : `VALIDATION_ERROR` (400) si aucun champ n'est fourni, ou si une valeur
   est hors de la liste supportée.
+
+## GET, PUT, DELETE /auth/me/photo
+
+🔒 Photo de profil, visible uniquement par son propriétaire.
+
+- **GET** → `{ photo }` : JPEG en base64, ou `null`.
+- **PUT** avec `{ photo }` : JPEG en base64, 22 000 octets au plus (l'application
+  réduit l'image avant l'envoi). Autre format ou image trop lourde : `400`.
+- **DELETE** : retire la photo.
 
 ## GET /auth/devices
 

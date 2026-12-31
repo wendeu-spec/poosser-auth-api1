@@ -125,6 +125,24 @@ export const stepUpSchema = z.object({
 // récupérer le compte, ils auront leur propre parcours (PIN + code).
 // `.strict()` : un champ inconnu (phone, email…) est refusé au lieu d'être
 // ignoré en silence.
+// Une vraie date, entre 1900 et aujourd'hui (un jour de marge pour les fuseaux
+// en avance sur le serveur).
+const birthDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((v) => {
+    const d = new Date(`${v}T00:00:00Z`);
+    return (
+      !Number.isNaN(d.getTime()) &&
+      d.toISOString().slice(0, 10) === v &&
+      v >= "1900-01-01" &&
+      d.getTime() <= Date.now() + 24 * 60 * 60 * 1000
+    );
+  });
+
+// JPEG en base64 ; la taille et le format réels sont vérifiés dans photoService.
+export const photoSchema = z.object({ photo: z.string().min(1).max(30_000).regex(/^[A-Za-z0-9+/]+={0,2}$/) }).strict();
+
 export const updateProfileSchema = z
   .object({
     currency: z.enum(SUPPORTED_CURRENCIES).optional(),
@@ -132,6 +150,8 @@ export const updateProfileSchema = z
     firstName: z.string().trim().min(1).max(80).optional(),
     lastName: z.string().trim().min(1).max(80).optional(),
     profileTypeCode: z.string().min(1).max(40).optional(),
+    birthDate: birthDateSchema.nullable().optional(),
+    payDay: z.number().int().min(1).max(31).nullable().optional(),
   })
   .strict()
   .refine((v) => Object.values(v).some((x) => x !== undefined), {
