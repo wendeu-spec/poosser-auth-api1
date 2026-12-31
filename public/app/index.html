@@ -2746,7 +2746,7 @@
         </div>
       </form>
 
-      <form id="setProfileForm" class="form-grid" hidden style="margin-top:12px;">
+      <form novalidate id="setProfileForm" class="form-grid" hidden style="margin-top:12px;">
         <div class="field">
           <label for="setProfileFirstName">Prénom</label>
           <input type="text" id="setProfileFirstName" maxlength="80" autocomplete="given-name" required>
@@ -4669,6 +4669,9 @@ const TEXTES_EN = {
   "Photo retirée": "Photo removed",
   "Cette image ne peut pas être lue. Essayez une autre photo.": "This image cannot be read. Try another photo.",
   "Choisissez une date de naissance valide.": "Choose a valid date of birth.",
+  "POOSSER est réservé aux personnes de {age} ans et plus.": "POOSSER is only for people aged {age} and over.",
+  "Âge minimum : 16 ans": "Minimum age: 16",
+  "POOSSER est réservé aux personnes de 16 ans et plus.": "POOSSER is only for people aged 16 and over.",
   "Joyeux anniversaire, {prenom} !": "Happy birthday, {prenom}!",
   "Joyeux anniversaire !": "Happy birthday!",
   "Nous vous souhaitons une belle journée, la santé et la réussite de vos projets.": "We wish you a lovely day, good health and success in your projects.",
@@ -6907,6 +6910,9 @@ document.getElementById('tabMenu').addEventListener('click', ()=> setMobileNavOp
    anglais dans TEXTES_EN, et le même numéro dans package.json.
    0.9 = testeurs, 1.0 = lancement public, 1.1 = nouveauté, 1.1.1 = correction. */
 const NOUVEAUTES = [
+  { version: '0.9.3', date: '2026-12-31', points: [
+    ['user', '--s1', 'Âge minimum : 16 ans', "POOSSER est réservé aux personnes de 16 ans et plus."],
+  ] },
   { version: '0.9.2', date: '2026-12-31', points: [
     ['camera', '--s1', "Photo prise dans l'application", "Prenez votre photo de profil directement avec l'appareil photo, dans Mon profil."],
   ] },
@@ -11331,13 +11337,15 @@ function fermerFormulaireProfil(){
   document.getElementById('setProfileMsg').textContent = '';
 }
 
+// Doit rester synchronisé avec MIN_AGE (src/validators/authSchemas.ts).
+const AGE_MINIMUM = 16;
 document.getElementById('setProfileEdit').addEventListener('click', ()=>{
   const u = session.user;
   document.getElementById('setProfileFirstName').value = u.firstName || '';
   document.getElementById('setProfileLastName').value = u.lastName || '';
   document.getElementById('setProfileTypeSelect').value = PROFIL_LIBELLES[u.profileType] ? u.profileType : 'autre';
   const naissance = document.getElementById('setProfileBirthDate');
-  naissance.max = todayISO(0);
+  naissance.max = (Number(todayISO(0).slice(0, 4)) - AGE_MINIMUM) + todayISO(0).slice(4);
   naissance.value = u.birthDate || '';
   const paie = document.getElementById('setProfilePayDaySelect');
   paie.replaceChildren(new Option(trad('Pas de jour fixe'), ''), ...Array.from({ length: 31 }, (_, i) => new Option(libelleJourDePaie(i + 1), String(i + 1))));
@@ -11673,6 +11681,7 @@ document.getElementById('setProfileForm').addEventListener('submit', async (e)=>
   msg.style.color = '';
   if(!firstName || !lastName){ msg.textContent = trad('Le prénom et le nom ne peuvent pas être vides.'); msg.style.color = 'var(--danger)'; return; }
   const naissance = document.getElementById('setProfileBirthDate');
+  if(naissance.validity.rangeOverflow){ msg.textContent = trad('POOSSER est réservé aux personnes de {age} ans et plus.', { age: AGE_MINIMUM }); msg.style.color = 'var(--danger)'; return; }
   if(!naissance.checkValidity()){ msg.textContent = trad('Choisissez une date de naissance valide.'); msg.style.color = 'var(--danger)'; return; }
   const birthDate = naissance.value || null;
   const payDay = Number(document.getElementById('setProfilePayDaySelect').value) || null;
