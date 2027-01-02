@@ -11995,6 +11995,9 @@ aideEl('aideListe').addEventListener('click', e => {
   const b = e.target.closest('[data-aide-id]');
   if(b) ouvrirConversation(b.dataset.aideId);
 });
+for(const [champ, erreur] of [['aideMessage', 'aideErreur'], ['aideSuite', 'aideSuiteErreur']]){
+  aideEl(champ).addEventListener('input', ()=>{ aideEl(erreur).textContent = ''; });
+}
 /** Envoi commun aux deux formulaires : le texte reste là si l'envoi échoue. */
 async function envoyerAide(champ, bouton, erreur, envoi){
   const message = aideEl(champ).value.trim();
