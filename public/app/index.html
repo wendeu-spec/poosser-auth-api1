@@ -1038,7 +1038,7 @@
     body:not([data-view]) .topbar-logo, body[data-view="dashboard"] .topbar-logo, body[data-view="parametres"] .topbar-logo.photo { display: block; }
     /* Le nom de la rubrique est déjà dans la barre du haut : le titre de la
        page ne reste que pour les lecteurs d'écran. */
-    :is(#view-dashboard, #accountListState, #projectListState, #view-budget, #view-epargne, #view-planner, #view-assistant, #view-stats, #view-abonnement, #view-parametres, #view-nouveautes) > .page-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    :is(#view-dashboard, #accountListState, #projectListState, #view-budget, #view-epargne, #view-planner, #view-assistant, #view-stats, #view-abonnement, #view-parametres, #view-nouveautes, #view-aide) > .page-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     #view-dashboard > .page-head, #view-stats > .page-head { display: contents; }
     .dash-hero { margin: -18px -16px 0; padding: 6px 18px 24px; border-radius: 0 0 28px 28px; }
     :is(#announcementsBar, #birthdayBar):not([hidden]) ~ .view .dash-hero { margin-top: 0; border-radius: 24px; margin-inline: 0; padding-top: 18px; }
@@ -1163,6 +1163,52 @@
   .news-top small { color: var(--text-secondary); font-size: 13px; }
   .news-box .hr { align-items: flex-start; cursor: default; }
   .news-box .hr :is(b, small) { white-space: normal; overflow: visible; }
+  /* Aide : bouton de la barre du haut, pastille rouge, messages */
+  .topbar-aide { display: none; }
+  .aide-dot { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 20px; background: #d92d33; color: #fff; font: 700 12px/20px var(--font-ui); text-align: center; }
+  .aide-dot[hidden] { display: none; }
+  .nav-btn .aide-dot { margin-left: auto; }
+  #view-aide > div { max-width: 640px; }
+  .aide-form .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+  .aide-form .chips[hidden] { display: none; }
+  .aide-form .chip { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 14.5px; font-weight: 600; }
+  .aide-form textarea { display: block; width: 100%; box-sizing: border-box; padding: 13px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); color: var(--text-primary); font: 16px/1.5 var(--font-ui); resize: vertical; }
+  .aide-form textarea:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .aide-form .btn-primary { width: 100%; min-height: 50px; margin-top: 12px; justify-content: center; font-size: 16px; }
+  .aide-form .err { margin: 8px 0 0; font-size: 14px; color: var(--out); }
+  .aide-form .err:empty { display: none; }
+  .aide-safe { display: flex; gap: 9px; margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+  .aide-safe svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+  .aide-cite { border-left: 3px solid var(--primary); background: var(--primary-soft); border-radius: 0 12px 12px 0; padding: 10px 13px; margin: 0 0 14px; font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; }
+  .aide-cite[hidden] { display: none; }
+  .aide-cite small { display: block; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 2px; }
+  .aide-cite b { font-weight: 600; }
+  .aide-st { flex: none; white-space: nowrap; font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 20px; background: var(--surface-2); color: var(--text-secondary); }
+  .aide-st.new { background: #d92d33; color: #fff; }
+  .aide-conv { display: flex; flex-direction: column; gap: 6px; padding: 16px 0 8px; }
+  .aide-conv .chat-bubble { font-size: 15px; }
+  .aide-conv time { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; }
+  .aide-conv time.me { align-self: flex-end; }
+  .aide-conv .who { font-size: 13px; font-weight: 600; color: var(--primary); }
+  .fete-rep { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 12px; padding: 0 20px; border: 0; border-radius: 14px; background: #e4eefb; color: #1f5fb5; font: 600 15px var(--font-ui); cursor: pointer; }
+  .fete .fete-rep svg { position: static; width: 18px; height: 18px; }
+  .fete-rep:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  /* L'écran Aide sert à écrire : l'annonce, déjà vue, n'y prend pas la place. */
+  body[data-view="aide"] :is(#announcementsBar, #birthdayBar) { display: none; }
+  .set-group > .hr + .set-acc { border-top: 1px solid var(--grid); }
+  @media (max-width: 900px) {
+    .topbar-aide { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: none; min-width: 44px; height: 44px; margin-left: auto; padding: 0 14px 0 11px; border: 0; border-radius: 14px; background: rgba(255,255,255,.13); color: #fff; font: 600 14px var(--font-ui); cursor: pointer; }
+    .topbar-aide svg { width: 21px; height: 21px; }
+    .topbar-aide:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .topbar-aide .aide-dot { position: absolute; top: -5px; right: -5px; box-shadow: 0 0 0 2px var(--navy); }
+    .topbar-add:not([hidden]) ~ .topbar-aide { margin-left: 8px; padding: 0; }
+    .topbar-add:not([hidden]) ~ .topbar-aide .lbl { display: none; }
+    .topbar-aide ~ .topbar-logo { margin-left: 10px; }
+    body[data-view="aide"] .topbar-aide { display: none; }
+    #view-aide .home-box.top { margin-top: 0; }
+  }
+  /* Très petit téléphone : le bouton d'ajout ne garde que son « + », le titre reste entier. */
+  @media (max-width: 350px) { .topbar-add:not([hidden]) { width: 44px; padding: 0 13px; font-size: 0; gap: 0; } }
   .topbar-back { width: 44px; height: 44px; margin: 0 2px 0 -12px; flex: none; background: none; border: 0; color: inherit; font-size: 22px; cursor: pointer; }
   .topbar-back[hidden] { display: none; }
   .set-group .set-acc-head { font-weight: 400; padding: 12px 0; justify-content: flex-start; }
@@ -1179,8 +1225,8 @@
     /* « Noter une opération » et le lien vers la liste tiennent sur une ligne. */
     #view-transactions > .page-head { flex-wrap: nowrap; align-items: center; margin-bottom: 10px; }
     #view-transactions > .page-head h1 { margin: 0; font-size: 17px; }
-    :is(#view-epargne, #view-assistant, #view-parametres, #view-nouveautes) > .page-head { display: contents; }
-    :is(#view-epargne, #view-assistant, #view-parametres, #view-nouveautes) > .page-head :is(p, .btn) { display: none; }
+    :is(#view-epargne, #view-assistant, #view-parametres, #view-nouveautes, #view-aide) > .page-head { display: contents; }
+    :is(#view-epargne, #view-assistant, #view-parametres, #view-nouveautes, #view-aide) > .page-head :is(p, .btn) { display: none; }
     #txList .tr-acts, #goalsGrid .tr-acts { padding-left: 0; }
     #txList .am small { display: none; }
     /* Long texte et long bouton : l'un sous l'autre. */
@@ -1419,9 +1465,10 @@
      menu repliable » dans le CSS) : bouton ☰ qui ouvre le menu latéral. -->
 <div class="mobile-topbar">
   <button type="button" class="menu-btn" id="menuToggle" aria-label="Ouvrir le menu" aria-controls="appSidebar" aria-expanded="false">☰</button>
-  <button type="button" class="topbar-back" id="topbarBack" aria-label="Retour aux paramètres" hidden>←</button>
+  <button type="button" class="topbar-back" id="topbarBack" aria-label="Retour" hidden>←</button>
   <div class="topbar-brand"><strong id="topbarViewTitle">Accueil</strong><span id="topbarSub" hidden></span></div>
   <button type="button" class="topbar-add" id="topbarAdd" hidden></button>
+  <button type="button" class="topbar-aide" id="topbarAide" aria-label="Aide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.4h.01"/></svg><span class="lbl">Aide</span><span class="aide-dot" data-aide-dot hidden></span></button>
   <img class="topbar-logo" src="icons/icon-192.png" alt="" width="40" height="40">
 </div>
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -1449,6 +1496,7 @@
     </div>
   </nav>
   <div class="sidebar-foot">
+    <button class="nav-btn" data-view="aide"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.4h.01"/></svg></span><span class="lbl">Aide</span><span class="aide-dot" data-aide-dot hidden></span></button>
     <button class="nav-btn" data-view="parametres"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="lbl">Paramètres</span></button>
     <div class="user-badge">
       <img id="sidebarPhoto" alt="" width="34" height="34" hidden>
@@ -2945,35 +2993,7 @@
 
     <div class="home-head"><h2>Aide</h2></div>
     <div class="home-box set-group">
-    <div class="card set-acc" data-set-section="avis">
-      <h3 class="set-acc-title"><button type="button" class="set-acc-head hr" data-tile="message" data-couleur="var(--s1)" aria-expanded="false" aria-controls="setAcc-avis"><span class="w"><b>Votre avis</b><small>Un problème, une question, une idée</small></span><span class="go set-acc-chev" data-icon="next" aria-hidden="true"></span></button></h3>
-      <div class="set-acc-body" id="setAcc-avis" hidden>
-      <div class="sub">Un problème, une question, une idée ? Écrivez-nous ici : l'équipe POOSSER lit chaque message. N'y mettez jamais votre code PIN.</div>
-      <form id="setFeedbackForm" class="form-grid" style="margin-top:14px; margin-bottom:0;">
-        <div class="field" style="grid-column: 1 / -1; max-width: 22rem;">
-          <label for="setFeedbackKind">Type</label>
-          <select id="setFeedbackKind">
-            <option value="bug">Quelque chose ne marche pas</option>
-            <option value="question">J'ai une question</option>
-            <option value="idee">J'ai une idée</option>
-          </select>
-        </div>
-        <div class="field" style="grid-column: 1 / -1;">
-          <label for="setFeedbackMessage">Votre message</label>
-          <textarea id="setFeedbackMessage" rows="4" maxlength="1000" required placeholder="Décrivez ce qui se passe, ou ce que vous aimeriez."></textarea>
-        </div>
-        <div class="field" style="grid-column: 1 / -1;">
-          <label style="display:flex; gap:8px; align-items:center; font-weight:500; text-transform:none; letter-spacing:0; font-size:13.5px; color:var(--text-secondary);">
-            <input type="checkbox" id="setFeedbackContact"> J'accepte que l'équipe POOSSER me recontacte sur mon numéro.
-          </label>
-        </div>
-        <div class="field">
-          <button type="submit" class="btn btn-primary" id="setFeedbackSubmit">Envoyer</button>
-        </div>
-      </form>
-      <div class="sub" id="setFeedbackMsg" role="status" style="margin-top:8px; min-height:18px;"></div>
-      </div>
-    </div>
+    <button type="button" class="hr" id="setOpenAide" data-tile="message" data-couleur="var(--s1)"><span class="w"><b>Écrire à l'équipe</b><small>Vos questions et nos réponses</small></span><span class="go" data-icon="next" aria-hidden="true"></span></button>
     <!-- Suppression du compte : tout en bas, à part, et en rouge. Le serveur
          redemande le PIN et le mot SUPPRIMER (POST /auth/delete-account). -->
     <div class="card set-acc" data-set-section="supprimer">
@@ -3001,6 +3021,43 @@
       <button type="button" class="btn btn-ghost" id="backFromNews">← Retour</button>
     </div>
     <div id="newsList"></div>
+  </section>
+
+  <!-- Aide : écrire à l'équipe, et lire ses réponses. -->
+  <section class="view" id="view-aide" data-title="Aide">
+    <div class="page-head">
+      <div>
+        <h1>Aide</h1>
+        <p>Posez votre question : l'équipe POOSSER vous répond ici.</p>
+      </div>
+      <button type="button" class="btn btn-ghost" id="aideRetour" hidden>← Retour</button>
+    </div>
+    <div id="aideAccueil">
+      <form class="home-box pad top aide-form" id="aideForm">
+        <div class="aide-cite" id="aideCite" hidden><small>Vous répondez à l'annonce</small><b id="aideCiteTitre"></b></div>
+        <div class="chips" id="aideKinds" role="group" aria-label="Type de message">
+          <button type="button" class="chip active" data-kind="question" aria-pressed="true">Question</button>
+          <button type="button" class="chip" data-kind="bug" aria-pressed="false">Problème</button>
+          <button type="button" class="chip" data-kind="idee" aria-pressed="false">Idée</button>
+        </div>
+        <textarea id="aideMessage" rows="4" maxlength="1000" aria-label="Votre message" placeholder="Écrivez votre message ici."></textarea>
+        <button type="submit" class="btn btn-primary" id="aideEnvoyer">Envoyer à l'équipe</button>
+        <p class="err" id="aideErreur" role="alert"></p>
+        <p class="aide-safe" data-icon="lock"><span>N'écrivez jamais votre code PIN. L'équipe ne voit ni vos comptes ni vos opérations.</span></p>
+      </form>
+      <div id="aideListeBox" hidden>
+        <div class="home-head"><h2>Mes messages</h2></div>
+        <div class="home-box" id="aideListe"></div>
+      </div>
+    </div>
+    <div id="aideConversation" hidden>
+      <div class="home-box top"><div class="aide-conv" id="aideFil"></div></div>
+      <form class="home-box pad aide-form" id="aideSuiteForm" style="margin-top:16px">
+        <textarea id="aideSuite" rows="3" maxlength="1000" aria-label="Votre message" placeholder="Écrire une suite…"></textarea>
+        <button type="submit" class="btn btn-primary" id="aideSuiteEnvoyer">Envoyer</button>
+        <p class="err" id="aideSuiteErreur" role="alert"></p>
+      </form>
+    </div>
   </section>
 
 </main>
@@ -3413,6 +3470,8 @@ const ICONS = {
   wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
   file: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
   user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  help: '<circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.4h.01"/>',
+  reply: '<path d="m9 17-5-5 5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
   sliders: '<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',
@@ -3684,7 +3743,7 @@ const ZONES_TRADUITES = ['authScreen'];
 // qu'aux textes FIXES relevés au démarrage, avant toute donnée. Une note
 // « Transport » écrite par la personne ne doit jamais être traduite.
 const ZONES_APPLI = ['appSidebar', 'mobileTabbar', 'view-dashboard', 'view-transactions', 'view-comptes', 'view-budget', 'view-stats',
-  'view-epargne', 'view-jour', 'view-planner', 'view-abonnement', 'view-parametres', 'view-nouveautes',
+  'view-epargne', 'view-jour', 'view-planner', 'view-abonnement', 'view-parametres', 'view-nouveautes', 'view-aide',
   'view-projets', 'view-tontine', 'view-assistant', 'tontineDialog', 'caisseDialog', 'caisseProjetDialog', 'planDialog', 'catDialog', 'savingsDialog', 'pinDialog', 'camDialog', 'delAccDialog'];
 const TEXTES_EN = {
   "Où va votre argent": "Where your money goes",
@@ -4762,14 +4821,34 @@ const TEXTES_EN = {
   "Projet": "Project",
   "Nouvelle rubrique": "New section",
   "Ex : Plomberie": "E.g. Plumbing",
-  "Votre avis": "Your feedback",
-  "Un problème, une question, une idée ? Écrivez-nous ici : l'équipe POOSSER lit chaque message. N'y mettez jamais votre code PIN.": "A problem, a question, an idea? Write to us here: the POOSSER team reads every message. Never include your PIN.",
-  "Quelque chose ne marche pas": "Something is not working",
-  "J'ai une question": "I have a question",
-  "J'ai une idée": "I have an idea",
+  "Écrire à l'équipe": "Write to the team",
+  "Vos questions et nos réponses": "Your questions and our answers",
+  "Posez votre question : l'équipe POOSSER vous répond ici.": "Ask your question: the POOSSER team replies here.",
+  "Vous répondez à l'annonce": "You are replying to the announcement",
+  "Type de message": "Message type",
+  "Question": "Question",
+  "Problème": "Problem",
+  "Idée": "Idea",
   "Votre message": "Your message",
-  "Décrivez ce qui se passe, ou ce que vous aimeriez.": "Describe what is happening, or what you would like.",
-  "J'accepte que l'équipe POOSSER me recontacte sur mon numéro.": "The POOSSER team may contact me on my phone number.",
+  "Écrivez votre message ici.": "Write your message here.",
+  "Envoyer à l'équipe": "Send to the team",
+  "N'écrivez jamais votre code PIN. L'équipe ne voit ni vos comptes ni vos opérations.": "Never write your PIN. The team cannot see your accounts or your transactions.",
+  "Mes messages": "My messages",
+  "Écrire une suite…": "Write a follow-up…",
+  "Répondre": "Reply",
+  "Votre conversation": "Your conversation",
+  "Réponse": "Reply",
+  "Répondu": "Answered",
+  "Envoyé": "Sent",
+  "Lu": "Read",
+  "Aujourd'hui, {heure}": "Today, {heure}",
+  "L'équipe vous répondra ici, dans Aide.": "The team will reply here, in Help.",
+  "{n} réponse à lire": "{n} reply to read",
+  "{n} réponses à lire": "{n} replies to read",
+  "Aide dans l'application": "Help inside the app",
+  "Touchez « Aide » en haut de l'écran pour écrire à l'équipe POOSSER et lire sa réponse.": "Tap “Help” at the top of the screen to write to the POOSSER team and read the reply.",
+  "Répondre aux annonces": "Reply to announcements",
+  "Un bouton « Répondre » est maintenant sous chaque annonce.": "There is now a “Reply” button under each announcement.",
   "Envoyer": "Send",
   "Supprimer mon compte": "Delete my account",
   "Efface définitivement votre compte et": "Erases your account for good, with",
@@ -4838,7 +4917,6 @@ const TEXTES_EN = {
   "Autres appareils déconnectés": "Other devices signed out",
   "Écrivez quelques mots avant d'envoyer.": "Write a few words before you send.",
   "Merci, votre message est bien parti": "Thank you, your message has been sent",
-  "L'équipe POOSSER va le lire.": "The POOSSER team will read it.",
   "Le code doit contenir exactement 6 chiffres.": "The code must be exactly 6 digits.",
   "Les deux codes ne correspondent pas.": "The two codes do not match.",
   "Code de transaction enregistré": "Transaction code saved",
@@ -5364,7 +5442,7 @@ const TEXTES_EN = {
   "Ce qui a changé dans POOSSER, version après version.": "What has changed in POOSSER, version by version.",
   "POOSSER, version {numero}": "POOSSER, version {numero}",
   "Version {numero}": "Version {numero}",
-  "Retour aux paramètres": "Back to settings",
+  "Retour": "Back",
 };
 let langue = storageGet(LANGUE_KEY) === 'en' ? 'en' : 'fr';
 // Texte affiché -> sa source, pour retraduire ce qui est déjà à l'écran
@@ -5446,6 +5524,7 @@ function redessinerDansLaLangue(){
   renderVersion();
   if(document.getElementById('view-parametres').classList.contains('active')) renderParametresAppareils();
   if(document.getElementById('budgetWizardCard').style.display !== 'none'){ renderWizardRows(); renderWizardTotals(); }
+  renderAide();
   renderAll();
   syncTxForm();
 }
@@ -6023,6 +6102,7 @@ async function bootstrapAfterAuth(){
   await loadSubscription();
   // Annonces de l'équipe : jamais bloquant, sans attendre la réponse.
   loadAnnouncements();
+  chargerAide();
   populateCategorySelect();
   populateBudgetCategorySelect();
   populateEventCategorySelect();
@@ -6056,6 +6136,10 @@ async function loadAnnouncements(){
       if(window.feteCarte){
         const fete = window.feteCarte({ decor: a.decor || a.level, title: titreAnnonce, message: a.message, signature: trad("L'équipe POOSSER"), closeLabel: trad('Masquer ce message'), onClose: masquer });
         fete.setAttribute('role', 'status');
+        const rep = document.createElement('button');
+        rep.type = 'button'; rep.className = 'fete-rep'; rep.innerHTML = icon('reply') + escapeHtml(trad('Répondre'));
+        rep.addEventListener('click', ()=> ouvrirAide({ id: a.id, titre: titreAnnonce }));
+        fete.querySelector('.fete').append(rep);
         bar.appendChild(fete);
         continue;
       }
@@ -6089,6 +6173,7 @@ let annoncesLuesA = 0;
 document.addEventListener('visibilitychange', ()=>{
   if(document.hidden || !session.user || Date.now() - annoncesLuesA < 60000) return;
   loadAnnouncements();
+  chargerAide();
 });
 
 async function onAuthenticated(data){
@@ -6109,6 +6194,7 @@ async function onAuthenticated(data){
   const label = [data.user.firstName, data.user.lastName].filter(Boolean).join(' ') || data.user.phone || 'Mon compte';
   document.getElementById('sidebarUserName').textContent = label;
   setPhotoAffichee(null);
+  viderAide();
   chargerPhoto();
   document.getElementById('currencySelect').value = currencyCode();
   applyCurrencyLabels();
@@ -6127,6 +6213,7 @@ function forceLogout(message){
   Object.keys(notifTimers).forEach(k => { clearTimeout(notifTimers[k]); delete notifTimers[k]; });
   session = { accessToken: null, refreshToken: null, user: null, cookieMode: false };
   setPhotoAffichee(null);
+  viderAide();
   state.transactions = []; state.accounts = []; state.transfers = []; lastUsedAccountId = null; selectedAccountId = null;
   document.getElementById('accountDetailState').style.display = 'none';
   document.getElementById('accountListState').style.display = 'block'; state.budgets = []; state.goals = []; state.projects = []; state.rubriques = []; state.tontines = []; state.plannerEvents = []; state.chatMessages = []; state.customCategories = []; state.expandedRubriqueIds = new Set(); state.budgetProposal = null;
@@ -6911,7 +6998,7 @@ function switchToView(viewName){
     if(libelle) title.textContent = libelle;
   }
   document.body.dataset.view = viewName;
-  document.getElementById('topbarBack').hidden = viewName !== 'nouveautes';
+  document.getElementById('topbarBack').hidden = viewName !== 'nouveautes' && viewName !== 'aide';
   if(viewName === 'parametres' || viewName === 'nouveautes') renderVersion();
   renderTopbarHome();
   renderTopbarAdd();
@@ -6980,11 +7067,15 @@ document.getElementById('tabMenu').addEventListener('click', ()=> setMobileNavOp
 
 /* ===================== VERSION ET NOUVEAUTÉS =====================
    La première ligne de la liste est la version en cours : c'est elle qui
-   s'affiche en bas de Paramètres et qui part avec « Votre avis ».
+   s'affiche en bas de Paramètres et qui part avec les messages d'« Aide ».
    À chaque mise en ligne visible : ajouter une version EN HAUT, les textes
    anglais dans TEXTES_EN, et le même numéro dans package.json.
    0.9 = testeurs, 1.0 = lancement public, 1.1 = nouveauté, 1.1.1 = correction. */
 const NOUVEAUTES = [
+  { version: '0.9.5', date: '2027-01-02', points: [
+    ['help', '--s1', "Aide dans l'application", "Touchez « Aide » en haut de l'écran pour écrire à l'équipe POOSSER et lire sa réponse."],
+    ['reply', '--s2', 'Répondre aux annonces', "Un bouton « Répondre » est maintenant sous chaque annonce."],
+  ] },
   { version: '0.9.4', date: '2026-12-31', points: [
     ['user', '--s1', 'Inscription plus claire', "Si votre numéro ou votre adresse e-mail a déjà un compte, POOSSER vous le dit avant le choix du PIN."],
   ] },
@@ -7020,7 +7111,7 @@ function ouvrirNouveautes(){ switchToView('nouveautes'); window.scrollTo(0, 0); 
 function fermerNouveautes(){ switchToView('parametres'); document.getElementById('openNews').scrollIntoView({ block: 'center' }); }
 document.getElementById('openNews').addEventListener('click', ouvrirNouveautes);
 document.getElementById('backFromNews').addEventListener('click', fermerNouveautes);
-document.getElementById('topbarBack').addEventListener('click', fermerNouveautes);
+document.getElementById('topbarBack').addEventListener('click', ()=> document.body.dataset.view === 'aide' ? retourAide() : fermerNouveautes());
 
 /* ===================== MON ABONNEMENT =====================
  * L'écran lit GET /api/subscription. Tout ce qu'il affiche (limites grisées,
@@ -7697,7 +7788,7 @@ document.getElementById('navMoreBtn').addEventListener('click', ()=> setNavMore(
 document.querySelectorAll('.nav-btn[data-view]').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     retourAccueilDeSection(btn.dataset.view);
-    switchToView(btn.dataset.view);
+    if(btn.dataset.view === 'aide') ouvrirAide(); else switchToView(btn.dataset.view);
   });
 });
 
@@ -11805,31 +11896,137 @@ document.getElementById('setRevokeOthers').addEventListener('click', async (e)=>
   finally { e.target.disabled = false; }
 });
 
-document.getElementById('setFeedbackForm').addEventListener('submit', async (e)=>{
-  e.preventDefault();
-  const msg = document.getElementById('setFeedbackMsg');
-  const message = document.getElementById('setFeedbackMessage').value.trim();
-  msg.style.color = '';
-  if(!message){ msg.textContent = trad('Écrivez quelques mots avant d\'envoyer.'); msg.style.color = 'var(--danger)'; return; }
-  const btn = document.getElementById('setFeedbackSubmit');
-  btn.disabled = true;
-  msg.textContent = trad('Envoi…');
+/* ---- Aide : messages à l'équipe et réponses ----
+ * Une conversation = un premier message, puis des suites et des réponses. Le
+ * serveur ne renvoie que celles de la personne connectée. */
+let aideItems = [], aideOuverte = null, aideAnnonce = null, aideKind = 'question', aideDepuis = 'dashboard';
+const aideEl = id => document.getElementById(id);
+
+function viderAide(){
+  aideItems = []; aideOuverte = null; aideAnnonce = null;
+  aideEl('aideMessage').value = ''; aideEl('aideSuite').value = '';
+  aideEl('aideErreur').textContent = ''; aideEl('aideSuiteErreur').textContent = '';
+  renderAide();
+}
+async function chargerAide(){
+  const qui = session.user && session.user.id;
   try {
-    await apiFetch('/api/feedback', { method:'POST', auth:true, body: {
-      kind: document.getElementById('setFeedbackKind').value,
-      message,
-      contactOk: document.getElementById('setFeedbackContact').checked,
-      appVersion: VERSION_APPLI,
-    }});
-    document.getElementById('setFeedbackForm').reset();
-    msg.textContent = '';
-    showToast({ title: trad('Merci, votre message est bien parti'), body: trad('L\'équipe POOSSER va le lire.') });
-  } catch(err){
-    msg.textContent = authErrorMessage(err);
-    msg.style.color = 'var(--danger)';
-  } finally {
-    btn.disabled = false;
+    const res = await apiFetch('/api/feedback', { auth: true });
+    if(!session.user || session.user.id !== qui) return; // compte changé entre-temps
+    aideItems = res.items || [];
+    renderAide();
+  } catch { /* sans réseau : on garde ce qui est affiché */ }
+}
+function aideQuand(iso){
+  const d = new Date(iso);
+  const heure = d.toLocaleTimeString(localeDate(), { hour: '2-digit', minute: '2-digit' });
+  if(d.toDateString() === new Date().toDateString()) return trad("Aujourd'hui, {heure}", { heure });
+  const annee = d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {};
+  return d.toLocaleDateString(localeDate(), { day: 'numeric', month: 'long', ...annee }) + ', ' + heure;
+}
+function renderAide(){
+  const n = aideItems.filter(i => i.unread).length;
+  document.querySelectorAll('[data-aide-dot]').forEach(d => { d.hidden = !n; d.textContent = n || ''; });
+  aideEl('topbarAide').setAttribute('aria-label', trad('Aide') + (n ? ', ' + trad(n > 1 ? '{n} réponses à lire' : '{n} réponse à lire', { n }) : ''));
+  aideEl('aideCite').hidden = !aideAnnonce;
+  aideEl('aideCiteTitre').textContent = aideAnnonce ? aideAnnonce.titre : '';
+  aideEl('aideKinds').hidden = !!aideAnnonce;
+  aideEl('aideKinds').querySelectorAll('[data-kind]').forEach(b => {
+    b.classList.toggle('active', b.dataset.kind === aideKind);
+    b.setAttribute('aria-pressed', String(b.dataset.kind === aideKind));
+  });
+  aideEl('aideListeBox').hidden = !aideItems.length;
+  aideEl('aideListe').innerHTML = aideItems.map(i => {
+    const dernier = i.messages[i.messages.length - 1];
+    const etat = i.unread ? 'Réponse' : dernier && dernier.author === 'equipe' ? 'Répondu' : i.handled ? 'Lu' : 'Envoyé';
+    return `<button type="button" class="hr" data-aide-id="${escapeHtml(i.id)}"><span class="w"><b>${escapeHtml(i.message)}</b><small>${escapeHtml(aideQuand(dernier ? dernier.createdAt : i.createdAt))}</small></span><span class="aide-st ${i.unread ? 'new' : ''}">${escapeHtml(trad(etat))}</span></button>`;
+  }).join('');
+  const conv = aideItems.find(i => i.id === aideOuverte);
+  aideEl('aideAccueil').hidden = !!conv;
+  aideEl('aideConversation').hidden = !conv;
+  aideEl('aideRetour').hidden = !conv && !aideAnnonce;
+  if(conv){
+    const cite = conv.announcement ? `<div class="aide-cite"><small>${escapeHtml(trad("Vous répondez à l'annonce"))}</small><b>${escapeHtml(conv.announcement.title || trad("Message de l'équipe POOSSER"))}</b></div>` : '';
+    aideEl('aideFil').innerHTML = cite + [{ author: 'user', message: conv.message, createdAt: conv.createdAt }, ...conv.messages].map(m => m.author === 'equipe'
+      ? `<span class="who">${escapeHtml(trad("L'équipe POOSSER"))}</span><div class="chat-bubble assistant">${escapeHtml(m.message)}</div><time>${escapeHtml(aideQuand(m.createdAt))}</time>`
+      : `<div class="chat-bubble user">${escapeHtml(m.message)}</div><time class="me">${escapeHtml(aideQuand(m.createdAt))}</time>`).join('');
   }
+  if(document.body.dataset.view === 'aide') aideEl('topbarViewTitle').textContent = trad(conv ? 'Votre conversation' : aideAnnonce ? 'Répondre' : 'Aide');
+}
+/** annonce : { id, titre } quand on vient du bouton « Répondre ». */
+function ouvrirAide(annonce){
+  const vue = document.body.dataset.view || 'dashboard';
+  if(vue !== 'aide') aideDepuis = vue;
+  aideAnnonce = annonce || null;
+  aideOuverte = null;
+  aideEl('aideErreur').textContent = '';
+  switchToView('aide');
+  renderAide();
+  window.scrollTo(0, 0);
+  chargerAide();
+}
+function retourAide(){
+  if(aideOuverte){ aideOuverte = null; renderAide(); window.scrollTo(0, 0); return; }
+  aideAnnonce = null;
+  switchToView(aideDepuis);
+  window.scrollTo(0, 0);
+}
+function remplacerAide(item){
+  aideItems = aideItems.map(i => i.id === item.id ? item : i);
+  renderAide();
+}
+async function ouvrirConversation(id){
+  if(id !== aideOuverte) aideEl('aideSuite').value = '';
+  aideOuverte = id;
+  aideEl('aideSuiteErreur').textContent = '';
+  renderAide();
+  window.scrollTo(0, 0);
+  try { remplacerAide((await apiFetch('/api/feedback/' + id + '/read', { method: 'POST', auth: true, body: {} })).item); }
+  catch { /* sans réseau : la pastille reste, la lecture sera notée la prochaine fois */ }
+}
+aideEl('topbarAide').addEventListener('click', ()=> ouvrirAide());
+aideEl('setOpenAide').addEventListener('click', ()=> ouvrirAide());
+aideEl('aideRetour').addEventListener('click', retourAide);
+aideEl('aideKinds').addEventListener('click', e => {
+  const b = e.target.closest('[data-kind]');
+  if(b){ aideKind = b.dataset.kind; renderAide(); }
+});
+aideEl('aideListe').addEventListener('click', e => {
+  const b = e.target.closest('[data-aide-id]');
+  if(b) ouvrirConversation(b.dataset.aideId);
+});
+for(const [champ, erreur] of [['aideMessage', 'aideErreur'], ['aideSuite', 'aideSuiteErreur']]){
+  aideEl(champ).addEventListener('input', ()=>{ aideEl(erreur).textContent = ''; });
+}
+/** Envoi commun aux deux formulaires : le texte reste là si l'envoi échoue. */
+async function envoyerAide(champ, bouton, erreur, envoi){
+  const message = aideEl(champ).value.trim();
+  aideEl(erreur).textContent = message ? '' : trad("Écrivez quelques mots avant d'envoyer.");
+  if(!message){ aideEl(champ).focus(); return; }
+  aideEl(bouton).disabled = true;
+  try { await envoi(message); aideEl(champ).value = ''; }
+  catch(err){ aideEl(erreur).textContent = authErrorMessage(err); }
+  finally { aideEl(bouton).disabled = false; }
+}
+aideEl('aideForm').addEventListener('submit', e => {
+  e.preventDefault();
+  envoyerAide('aideMessage', 'aideEnvoyer', 'aideErreur', async message => {
+    await apiFetch('/api/feedback', { method: 'POST', auth: true, body: {
+      kind: aideAnnonce ? 'question' : aideKind, message, appVersion: VERSION_APPLI,
+      ...(aideAnnonce ? { announcementId: aideAnnonce.id } : {}),
+    }});
+    aideAnnonce = null; aideKind = 'question';
+    renderAide();
+    showToast({ title: trad('Merci, votre message est bien parti'), body: trad("L'équipe vous répondra ici, dans Aide."), timeout: 6000 });
+    await chargerAide();
+  });
+});
+aideEl('aideSuiteForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const id = aideOuverte;
+  envoyerAide('aideSuite', 'aideSuiteEnvoyer', 'aideSuiteErreur', async message => {
+    remplacerAide((await apiFetch('/api/feedback/' + id + '/messages', { method: 'POST', auth: true, body: { message } })).item);
+  });
 });
 
 document.getElementById('setToggleTxPin').addEventListener('click', (e)=>{

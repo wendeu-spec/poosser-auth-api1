@@ -36,7 +36,7 @@ import { askAssistant } from "../services/assistantService.js";
 import * as budgetProposals from "../services/budgetProposalService.js";
 import * as accounts from "../services/accountService.js";
 import { parseMobileMoneySms } from "../lib/smsParser.js";
-import { createFeedback } from "../services/feedbackService.js";
+import { addUserMessage, createFeedback, listFeedbackForUser, openFeedback } from "../services/feedbackService.js";
 import { listActiveAnnouncements } from "../services/announcementService.js";
 import { checkRateLimit } from "../services/rateLimiter.js";
 import { z } from "zod";
@@ -480,7 +480,7 @@ businessRouter.delete("/planner-events/:id", async (req, res) => {
 // son moteur local existant (answerQuestion()) — ce n'est jamais une erreur.
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
-// Retours des utilisateurs (Paramètres › Votre avis) : bug, question ou idée.
+// Aide : messages à l'équipe (bug, question ou idée) et réponses reçues.
 // Rattaché au compte du jeton, jamais à un identifiant venu du corps.
 // ---------------------------------------------------------------------------
 const feedbackSchema = z.object({
@@ -490,7 +490,15 @@ const feedbackSchema = z.object({
   // Version affichée dans l'application. Absente des applications d'avant la 0.9 ;
   // illisible, on l'ignore : un avis ne doit jamais être perdu pour ça.
   appVersion: z.string().regex(/^\d{1,3}(\.\d{1,3}){1,2}$/).optional().catch(undefined),
+  // « Répondre » sous une annonce. Même règle : illisible, on l'ignore.
+  announcementId: z.string().uuid().optional().catch(undefined),
 });
+function feedbackId(id: string | string[] | undefined): string {
+  const parsed = z.string().uuid().safeParse(id);
+  if (!parsed.success) throw Errors.feedbackNotFound();
+  return parsed.data;
+}
+const feedbackMessageSchema = z.object({ message: z.string().trim().min(1).max(1000) });
 
 // Annonces de l'équipe POOSSER (bandeau en haut de l'application).
 businessRouter.get("/announcements", async (_req, res) => {
@@ -502,6 +510,26 @@ businessRouter.post("/feedback", validateBody(feedbackSchema), async (req, res) 
   if (!limit.allowed) throw Errors.rateLimited(limit.retryAfterSeconds);
   const body = req.body as z.infer<typeof feedbackSchema>;
   res.status(201).json(await createFeedback(req.auth!.userId, body));
+});
+
+businessRouter.get("/feedback", async (req, res) => {
+  res.json({ items: await listFeedbackForUser(req.auth!.userId) });
+});
+
+// Ouvrir une conversation : la réponse est lue, la pastille disparaît.
+businessRouter.post("/feedback/:id/read", async (req, res) => {
+  const item = await openFeedback(req.auth!.userId, feedbackId(req.params.id));
+  if (!item) throw Errors.feedbackNotFound();
+  res.json({ item });
+});
+
+businessRouter.post("/feedback/:id/messages", validateBody(feedbackMessageSchema), async (req, res) => {
+  const id = feedbackId(req.params.id);
+  const limit = await checkRateLimit(`feedback-suite:user:${req.auth!.userId}`, 20, 3600);
+  if (!limit.allowed) throw Errors.rateLimited(limit.retryAfterSeconds);
+  const item = await addUserMessage(req.auth!.userId, id, req.body.message);
+  if (!item) throw Errors.feedbackNotFound();
+  res.status(201).json({ item });
 });
 
 businessRouter.post("/assistant/ask", validateBody(askAssistantSchema), async (req, res) => {

@@ -149,7 +149,7 @@ const AVERTISSEMENTS: Record<Locale, {
     bonjour: "Bonjour,",
     siCeNestPasVous:
       "Si ce n'est pas vous, changez tout de suite votre code PIN dans POOSSER (Paramètres, Sécurité) " +
-      "et prévenez l'équipe POOSSER depuis Paramètres, « Votre avis ».",
+      "et prévenez l'équipe POOSSER depuis « Aide », dans l'application.",
     emailSujet: "L'adresse e-mail de votre compte POOSSER a changé",
     emailChange: (nouvelle) =>
       `L'adresse e-mail de votre compte POOSSER vient d'être remplacée par ${nouvelle}. ` +
@@ -162,7 +162,7 @@ const AVERTISSEMENTS: Record<Locale, {
     bonjour: "Hello,",
     siCeNestPasVous:
       "If this was not you, change your PIN in POOSSER right away (Settings, Security) " +
-      "and tell the POOSSER team under Settings, “Your feedback”.",
+      "and tell the POOSSER team under “Help” in the app.",
     emailSujet: "The email address of your POOSSER account has changed",
     emailChange: (nouvelle) =>
       `The email address of your POOSSER account has just been replaced by ${nouvelle}. ` +

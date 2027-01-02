@@ -73,6 +73,16 @@
   .fb:first-child { border-top: 0; padding-top: 0; }
   .fb-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--text-2); }
   .fb-msg { margin: 8px 0; white-space: pre-wrap; word-break: break-word; font-size: 14.5px; }
+  .pill.ver { background: var(--primary-soft); color: var(--primary); }
+  .fb-cite { border-left: 3px solid var(--primary); padding: 2px 0 2px 10px; margin: 10px 0 0; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+  .fb-suite { margin: 8px 0; padding: 9px 12px; border-radius: 10px; background: var(--grid); font-size: 14.5px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .fb-suite.moi { background: var(--primary-soft); margin-left: 22px; }
+  .fb-suite small { display: block; color: var(--text-2); font-size: 12.5px; margin-bottom: 2px; }
+  .fb-reply { margin-top: 10px; }
+  .fb-reply textarea { width: 100%; padding: 12px; border: 1px solid #c5cfdd; border-radius: 10px; font: inherit; font-size: 16px; resize: vertical; }
+  .fb-reply textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
+  .fb-reply .note { margin: 6px 0 10px; }
+  .fb-reply .send { background: var(--primary); color: #fff; }
   .fb-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
   .fb-tabs button { background: var(--primary-soft); color: var(--primary); padding: 6px 12px; font-size: 13px; }
   .fb-tabs button[aria-pressed="true"] { background: var(--primary); color: #fff; }
@@ -222,6 +232,20 @@
     </div>
 
     <div id="tab-aide" class="tab" hidden>
+    <h3>Messages des utilisateurs</h3>
+    <div class="grid">
+      <div class="card tile"><div class="label">À traiter</div><div class="value" id="fb-new">–</div><div class="hint" id="fb-new-hint"></div></div>
+      <div class="card tile"><div class="label">Traités</div><div class="value" id="fb-done">–</div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="fb-tabs">
+        <button type="button" data-fb="nouveau" aria-pressed="true">À traiter</button>
+        <button type="button" data-fb="" aria-pressed="false">Tous</button>
+      </div>
+      <div id="fb-list"></div>
+      <p class="note">Vous voyez le message, le prénom et le numéro masqué (entier seulement pour les anciens messages où la personne avait accepté d'être recontactée). Jamais les finances de la personne.</p>
+    </div>
+
     <h3>Aider un utilisateur</h3>
     <div class="card">
       <form id="search-form" class="search">
@@ -253,20 +277,6 @@
         </form>
       </div>
       <p class="note">Vous ne voyez que le nécessaire pour aider. Aucune donnée financière n'est accessible ici, et chaque recherche est inscrite au journal.</p>
-    </div>
-
-    <h3>Retours et support</h3>
-    <div class="grid">
-      <div class="card tile"><div class="label">À traiter</div><div class="value" id="fb-new">–</div><div class="hint" id="fb-new-hint"></div></div>
-      <div class="card tile"><div class="label">Traités</div><div class="value" id="fb-done">–</div></div>
-    </div>
-    <div class="card" style="margin-top:12px">
-      <div class="fb-tabs">
-        <button type="button" data-fb="nouveau" aria-pressed="true">À traiter</button>
-        <button type="button" data-fb="" aria-pressed="false">Tous</button>
-      </div>
-      <div id="fb-list"></div>
-      <p class="note">Les retours sont envoyés depuis l'application (Paramètres, « Votre avis »). Le numéro entier n'apparaît que si la personne a accepté d'être recontactée.</p>
     </div>
     </div>
 
@@ -460,7 +470,7 @@
   // ---- Aide aux utilisateurs --------------------------------------------
   let currentPhone = null;
   const fmtDate = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "Jamais";
-  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage", feedback_status: "Retour", announcement_create: "Annonce publiée", announcement_update: "Annonce modifiée", announcement_stop: "Annonce arrêtée ou annulée", email_added: "Ajout d'e-mail" };
+  const ACTIONS = { login: "Connexion admin", login_failed: "Mot de passe refusé", search: "Recherche", unlock: "Déblocage", feedback_status: "Message classé", feedback_reply: "Réponse envoyée", announcement_create: "Annonce publiée", announcement_update: "Annonce modifiée", announcement_stop: "Annonce arrêtée ou annulée", email_added: "Ajout d'e-mail" };
   const OUTCOMES = { found: "Trouvé", not_found: "Aucun compte", done: "Débloqué", not_locked: "N'était pas bloqué", traite: "Marqué traité", nouveau: "Remis à traiter", info: "Information", maintenance: "Maintenance", added: "Adresse ajoutée", already_set: "Avait déjà une adresse", taken: "Adresse déjà prise" };
 
   async function api(path, body) {
@@ -680,6 +690,76 @@
   const KINDS = { bug: ["ko", "Problème"], question: ["warn", "Question"], idee: ["ok", "Idée"] };
   let fbFilter = "nouveau";
 
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  // Réponses commencées, gardées si la liste se recharge avant l'envoi.
+  const fbDrafts = new Map();
+
+  function feedbackBox(f) {
+    const box = el("div", "fb");
+    const head = el("div", "fb-head");
+    const [cls, label] = KINDS[f.kind];
+    const who = (f.firstName || "–") + " · " + f.phone + (f.contactOk ? " · accepte d'être recontacté" : "") + " · " + fmtDate(f.createdAt);
+    head.append(el("span", "pill " + cls, label), el("span", "", who));
+    if (f.appVersion) head.append(el("span", "pill ver", "Version " + f.appVersion));
+    if (f.status === "traite") head.append(el("span", "pill ok", "Traité"));
+    box.append(head);
+    if (f.announcement) {
+      const cite = el("div", "fb-cite", "En réponse à l'annonce ");
+      cite.append(el("b", "", "«\u00a0" + (f.announcement.title || "sans titre") + "\u00a0»"));
+      box.append(cite);
+    }
+    box.append(el("div", "fb-msg", f.message));
+    for (const m of f.messages) {
+      const line = el("div", "fb-suite" + (m.author === "equipe" ? " moi" : ""));
+      line.append(el("small", "", (m.author === "equipe" ? "Votre réponse" : f.firstName || "La personne") + " · " + fmtDate(m.createdAt)), el("div", "", m.message));
+      box.append(line);
+    }
+
+    const form = el("form", "fb-reply"); form.hidden = !fbDrafts.has(f.id);
+    const lab = el("label", "", "Votre réponse"); lab.htmlFor = "fb-r-" + f.id;
+    const text = el("textarea"); text.id = lab.htmlFor; text.rows = 3; text.maxLength = 1000; text.required = true;
+    text.value = fbDrafts.get(f.id) || "";
+    text.addEventListener("input", () => fbDrafts.set(f.id, text.value));
+    const send = el("button", "btn-light send", "Envoyer la réponse"); send.type = "submit";
+    const cancel = el("button", "btn-light", "Annuler"); cancel.type = "button";
+    const formActions = el("div", "fb-actions"); formActions.append(send, cancel);
+    const msg = el("div", "msg ko"); msg.setAttribute("role", "status");
+    form.append(lab, text, el("p", "note", (f.firstName || "La personne") + " la lira dans l'application, avec une pastille rouge."), formActions, msg);
+
+    const actions = el("div", "fb-actions"); actions.hidden = !form.hidden;
+    const reply = el("button", "btn-light", "Répondre");
+    reply.addEventListener("click", () => { form.hidden = false; actions.hidden = true; fbDrafts.set(f.id, text.value); text.focus(); });
+    cancel.addEventListener("click", () => { form.hidden = true; actions.hidden = false; fbDrafts.delete(f.id); text.value = ""; msg.textContent = ""; });
+    const btn = el("button", "btn-light", f.status === "traite" ? "Remettre à traiter" : "Classer sans répondre");
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        const res = await api("/feedback/" + f.id + "/status", { status: f.status === "traite" ? "nouveau" : "traite" });
+        if (!res.ok) throw new Error();
+        loadFeedback(); loadJournal();
+      } catch { btn.disabled = false; }
+    });
+    actions.append(reply, btn);
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const message = text.value.trim();
+      if (!message) { msg.textContent = "Écrivez votre réponse."; return; }
+      send.disabled = true; msg.textContent = "";
+      try {
+        const res = await api("/feedback/" + f.id + "/reply", { message, seen: f.messages.filter((m) => m.author === "user").length });
+        if (res.ok) { fbDrafts.delete(f.id); loadJournal(); await loadFeedback(); return; }
+        const d = await res.json().catch(() => ({}));
+        // Nouveau message entre-temps : on recharge, la réponse commencée reste.
+        if (res.status === 409) { await loadFeedback(); const m2 = document.getElementById("fb-r-" + f.id)?.form.querySelector(".msg"); if (m2) m2.textContent = d.error?.message || "Nouveau message reçu : lisez-le avant de répondre."; return; }
+        msg.textContent = d.error?.message || "La réponse n'est pas partie. Réessayez.";
+      } catch { msg.textContent = "La réponse n'est pas partie. Réessayez."; }
+      send.disabled = false;
+    });
+    box.append(actions, form);
+    return box;
+  }
+
   async function loadFeedback() {
     try {
       const r = await api("/feedback" + (fbFilter ? "?status=" + fbFilter : ""));
@@ -687,41 +767,17 @@
       const d = await r.json();
       $("fb-new").textContent = fmt(d.summary.nouveau);
       $("badge-aide").textContent = fmt(d.summary.nouveau);
-      $("badge-aide").title = "Retours à traiter";
+      $("badge-aide").title = "Messages à traiter";
       $("badge-aide").hidden = !d.summary.nouveau;
       $("fb-new-hint").textContent = fmt(d.summary.bug) + " problème(s), " + fmt(d.summary.question) + " question(s), " + fmt(d.summary.idee) + " idée(s)";
       $("fb-done").textContent = fmt(d.summary.traite);
       const list = $("fb-list"); list.replaceChildren();
       if (!d.items.length) {
         const p = document.createElement("p"); p.className = "note"; p.style.marginTop = "0";
-        p.textContent = fbFilter ? "Aucun retour à traiter." : "Aucun retour pour l'instant.";
+        p.textContent = fbFilter ? "Aucun message à traiter." : "Aucun message pour l'instant.";
         list.appendChild(p);
       }
-      for (const f of d.items) {
-        const box = document.createElement("div"); box.className = "fb";
-        const head = document.createElement("div"); head.className = "fb-head";
-        const [cls, label] = KINDS[f.kind];
-        const pill = document.createElement("span"); pill.className = "pill " + cls; pill.textContent = label;
-        const who = document.createElement("span");
-        who.textContent = (f.firstName || "–") + " · " + f.phone + (f.contactOk ? " · accepte d'être recontacté" : "") + " · " + fmtDate(f.createdAt);
-        head.append(pill, who);
-        if (f.status === "traite") { const done = document.createElement("span"); done.className = "pill ok"; done.textContent = "Traité"; head.appendChild(done); }
-        const msg = document.createElement("div"); msg.className = "fb-msg"; msg.textContent = f.message;
-        const ver = document.createElement("div"); ver.style.marginBottom = "10px";
-        if (f.appVersion) { const v = document.createElement("span"); v.className = "pill"; v.style.cssText = "background:var(--primary-soft);color:var(--primary)"; v.textContent = "Version " + f.appVersion; ver.appendChild(v); }
-        const btn = document.createElement("button"); btn.className = "btn-light";
-        btn.textContent = f.status === "traite" ? "Remettre à traiter" : "Marquer comme traité";
-        btn.addEventListener("click", async () => {
-          btn.disabled = true;
-          try {
-            const res = await api("/feedback/" + f.id + "/status", { status: f.status === "traite" ? "nouveau" : "traite" });
-            if (!res.ok) throw new Error();
-            loadFeedback(); loadJournal();
-          } catch { btn.disabled = false; }
-        });
-        box.append(head, msg); if (f.appVersion) box.append(ver); box.append(btn);
-        list.appendChild(box);
-      }
+      for (const f of d.items) list.appendChild(feedbackBox(f));
     } catch { /* session expirée : déjà gérée par api() */ }
   }
   document.querySelectorAll("[data-fb]").forEach((b) => b.addEventListener("click", () => {
