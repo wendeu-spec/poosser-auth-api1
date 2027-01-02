@@ -424,7 +424,7 @@ describe("Espace administrateur : santé du système en période de test", () =>
   });
 });
 
-describe("Retours des utilisateurs (Votre avis) et fenêtre Retours et support", () => {
+describe("Retours des utilisateurs (Aide) et fenêtre Messages", () => {
   it("un utilisateur envoie un retour ; il faut être connecté", async () => {
     const user = await registerFreshUser();
     expect((await request(app).post("/api/feedback").send({ kind: "bug", message: "x" })).status).toBe(401);
@@ -513,6 +513,78 @@ describe("Retours des utilisateurs (Votre avis) et fenêtre Retours et support",
     const journal = (await request(app).get("/admin/api/journal").set("Authorization", `Bearer ${token}`)).body.entries;
     expect(journal[0]).toMatchObject({ action: "feedback_status", outcome: "traite" });
     expect(JSON.stringify(journal)).not.toContain(user.phone);
+  });
+});
+
+describe("Aide : conversations entre une personne et l'équipe", () => {
+  const as = (t: string) => ({ Authorization: `Bearer ${t}` });
+  const ecrire = async (t: string, body: object = {}) =>
+    (await request(app).post("/api/feedback").set(as(t)).send({ kind: "question", message: "Comment faire ?", ...body }).expect(201)).body.id as string;
+  const lire = async (t: string) => (await request(app).get("/api/feedback").set(as(t)).expect(200)).body.items;
+
+  it("réponse de l'équipe : signalée, lue, puis une suite remet la conversation à traiter", async () => {
+    const user = (await registerFreshUser()).body.accessToken;
+    const token = await adminToken();
+    const id = await ecrire(user);
+    expect(await lire(user)).toMatchObject([{ id, unread: false, handled: false, announcement: null, messages: [] }]);
+
+    await request(app).post(`/admin/api/feedback/${id}/reply`).set(as(token)).send({ message: "  Ouvrez Comptes. ", seen: 0 }).expect(201);
+    const [recu] = await lire(user);
+    expect(recu).toMatchObject({ unread: true, handled: true, messages: [{ author: "equipe", message: "Ouvrez Comptes." }] });
+    expect(new Date(recu.messages[0].createdAt).getTime()).toBeGreaterThan(Date.now() - 60_000);
+
+    const lu = await request(app).post(`/api/feedback/${id}/read`).set(as(user)).send({}).expect(200);
+    expect(lu.body.item.unread).toBe(false);
+    expect((await lire(user))[0].unread).toBe(false);
+
+    const suite = await request(app).post(`/api/feedback/${id}/messages`).set(as(user)).send({ message: "Merci, et ensuite ?" }).expect(201);
+    expect(suite.body.item.messages.map((m: { author: string }) => m.author)).toEqual(["equipe", "user"]);
+    const liste = (await request(app).get("/admin/api/feedback?status=nouveau").set(as(token))).body;
+    expect(liste.items[0].messages[1]).toMatchObject({ author: "user", message: "Merci, et ensuite ?" });
+
+    const journal = (await request(app).get("/admin/api/journal").set(as(token))).body.entries;
+    expect(journal[0]).toMatchObject({ action: "feedback_reply" });
+    expect(JSON.stringify(journal)).not.toContain("Ouvrez Comptes");
+  });
+
+  it("l'équipe ne peut pas répondre sans avoir vu le dernier message", async () => {
+    const user = (await registerFreshUser()).body.accessToken;
+    const token = await adminToken();
+    const id = await ecrire(user);
+    await request(app).post(`/api/feedback/${id}/messages`).set(as(user)).send({ message: "J'ajoute un détail" }).expect(201);
+    const refus = await request(app).post(`/admin/api/feedback/${id}/reply`).set(as(token)).send({ message: "Réponse", seen: 0 });
+    expect(refus.status).toBe(409);
+    expect(await lire(user)).toMatchObject([{ unread: false, handled: false, messages: [{ author: "user" }] }]);
+    await request(app).post(`/admin/api/feedback/${id}/reply`).set(as(token)).send({ message: "Réponse", seen: 1 }).expect(201);
+  });
+
+  it("personne ne lit ni n'écrit dans la conversation d'un autre, et seul l'admin répond", async () => {
+    const a = (await registerFreshUser()).body.accessToken;
+    const b = (await registerFreshUser()).body.accessToken;
+    const id = await ecrire(a);
+    expect(await lire(b)).toEqual([]);
+    expect((await request(app).get("/api/feedback")).status).toBe(401);
+    expect((await request(app).post(`/api/feedback/${id}/read`).set(as(b)).send({})).status).toBe(404);
+    expect((await request(app).post(`/api/feedback/${id}/messages`).set(as(b)).send({ message: "x" })).status).toBe(404);
+    expect((await request(app).post(`/api/feedback/pas-un-id/read`).set(as(a)).send({})).status).toBe(404);
+    expect((await request(app).post(`/admin/api/feedback/${id}/reply`).set(as(a)).send({ message: "x", seen: 0 })).status).toBe(401);
+    const token = await adminToken();
+    expect((await request(app).post(`/admin/api/feedback/${id}/reply`).set(as(token)).send({ message: " ", seen: 0 })).status).toBe(400);
+    expect((await request(app).post("/admin/api/feedback/3f2b8c1e-1234-4abc-9def-0123456789ab/reply").set(as(token)).send({ message: "x", seen: 0 })).status).toBe(404);
+    expect((await lire(a))[0].messages).toEqual([]);
+  });
+
+  it("répondre à une annonce : son titre suit le message ; annonce inconnue, le message passe quand même", async () => {
+    const user = (await registerFreshUser()).body.accessToken;
+    const token = await adminToken();
+    const annonce = (await request(app).post("/admin/api/announcements").set(as(token)).send({ title: "Budget plus simple", message: "Votre avis ?" }).expect(201)).body.id;
+    await ecrire(user, { message: "lié", announcementId: annonce });
+    await ecrire(user, { message: "inconnue", announcementId: "3f2b8c1e-1234-4abc-9def-0123456789ab" });
+    await ecrire(user, { message: "illisible", announcementId: "x" });
+    const attendu = { "lié": { title: "Budget plus simple" }, inconnue: null, illisible: null };
+    const parMessage = (items: { message: string; announcement: unknown }[]) => Object.fromEntries(items.map((i) => [i.message, i.announcement]));
+    expect(parMessage(await lire(user))).toEqual(attendu);
+    expect(parMessage((await request(app).get("/admin/api/feedback").set(as(token))).body.items)).toEqual(attendu);
   });
 });
 

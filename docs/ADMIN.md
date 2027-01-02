@@ -95,16 +95,23 @@ Compteurs SMS et erreurs en mémoire (`src/lib/healthMonitor.ts`) : ils
 repartent de zéro à chaque redémarrage. Les sauvegardes de la base se
 vérifient sur Render.
 
-## Fenêtre « Retours et support »
+## Fenêtre « Messages des utilisateurs » (onglet Aide)
 
-- Dans l'application : Paramètres › « Votre avis » (problème, question ou
-  idée, 1 000 caractères, case « J'accepte d'être recontacté »). Route
-  `POST /api/feedback`, rattachée au compte du jeton, 10 envois par heure.
-  La version de l'application (`appVersion`, ex. « 0.9 ») part avec l'avis et
-  s'affiche dessous (migration 055).
-- Dans /admin : retours à traiter et traités, avec prénom et numéro masqué ;
-  le numéro entier seulement si la personne a coché la case. Bouton « Marquer
-  comme traité », inscrit au journal. Table `feedback`, migration 041.
+- Dans l'application : bouton « Aide » sur chaque écran (question, problème ou
+  idée, 1 000 caractères) et « Répondre » sous chaque annonce. La personne
+  retrouve ses messages et les réponses au même endroit, avec une pastille rouge
+  tant qu'une réponse n'est pas lue. Aucun e-mail ne la prévient.
+- Routes, toujours pour le compte du jeton : `GET` et `POST /api/feedback` (10
+  envois par heure), `POST /api/feedback/:id/messages` (20 par heure),
+  `POST /api/feedback/:id/read`.
+- Dans /admin : messages à traiter et traités, avec prénom, numéro masqué,
+  version de l'application et annonce concernée. « Envoyer la réponse » classe
+  le message ; « Classer sans répondre » aussi. Une suite de la personne le
+  remet à traiter. Si elle écrit pendant la réponse, l'envoi est refusé (409)
+  pour que ce nouveau message soit lu. Le journal note l'action, pas le texte.
+- Le numéro entier n'apparaît que pour les anciens messages où la personne
+  avait coché « J'accepte d'être recontacté » (case retirée en 0.9.5).
+- Tables `feedback` (migrations 041, 055) et `feedback_messages` (057).
 
 ## Fenêtre « Annonces dans l'application »
 

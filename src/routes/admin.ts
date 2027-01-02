@@ -13,7 +13,7 @@ import { getAdminSubscriptions } from "../services/adminSubscriptionsService.js"
 import { getAdminHealth } from "../services/adminHealthService.js";
 import { getAdminUsage } from "../services/adminUsageService.js";
 import { getAdminSecurity } from "../services/adminSecurityService.js";
-import { listFeedbackForAdmin, setFeedbackStatus } from "../services/feedbackService.js";
+import { listFeedbackForAdmin, replyToFeedback, setFeedbackStatus } from "../services/feedbackService.js";
 import {
   ANNOUNCEMENT_DECORS,
   createAnnouncement,
@@ -203,6 +203,27 @@ adminApiRouter.post("/feedback/:id/status", requireAdminToken, async (req, res, 
       ip: req.ip ?? null,
     });
     res.json({ status: parsed.data.status });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const feedbackReplySchema = z.object({
+  message: z.string().trim().min(1).max(1000),
+  seen: z.number().int().min(0),
+});
+
+// Répondre dans l'application. Le texte n'entre pas au journal, l'action oui.
+adminApiRouter.post("/feedback/:id/reply", requireAdminToken, async (req, res, next) => {
+  try {
+    const id = req.params["id"];
+    const parsed = feedbackReplySchema.safeParse(req.body);
+    if (typeof id !== "string" || !UUID_RE.test(id) || !parsed.success) throw Errors.validation({ field: "message" });
+    const done = await replyToFeedback(id, parsed.data.message, parsed.data.seen);
+    if (!done) throw Errors.feedbackNotFound();
+    if (done === "changed") throw Errors.feedbackChanged();
+    await recordAdminAction({ action: "feedback_reply", userId: done.userId, phoneMasked: done.phoneMasked, ip: req.ip ?? null });
+    res.status(201).json({ status: "traite" });
   } catch (err) {
     next(err);
   }

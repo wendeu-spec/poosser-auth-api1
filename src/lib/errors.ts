@@ -53,6 +53,7 @@ export const Errors = {
   refreshReuseDetected: () => new AppError("REFRESH_REUSE_DETECTED", 401),
   deviceNotFound: () => new AppError("DEVICE_NOT_FOUND", 404),
   userNotFound: () => new AppError("USER_NOT_FOUND", 404),
+  feedbackChanged: () => new AppError("FEEDBACK_CHANGED", 409),
   feedbackNotFound: () => new AppError("FEEDBACK_NOT_FOUND", 404),
   announcementAlreadyPublished: () => new AppError("ANNOUNCEMENT_ALREADY_PUBLISHED", 409),
   announcementNotFound: () => new AppError("ANNOUNCEMENT_NOT_FOUND", 404),
